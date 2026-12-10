@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="./css/campaign.css?v=gmg_gt3">
   <link rel="stylesheet" href="./css/compass.css?v=gmg_pp1">
   <link rel="stylesheet" href="./css/match_setup.css?v=gmg_vs2">
-  <link rel="stylesheet" href="./css/hud.css?v=gmg_bh1">
+  <link rel="stylesheet" href="./css/hud.css?v=gmg_fx3">
   <link rel="stylesheet" href="./css/match_result.css?v=gmg_rs1">
   <link rel="stylesheet" href="./css/trophy_cabinet.css?v=gmg_hb2">
   <script src="./js/tailwind.cdn.js"></script>
@@ -2820,6 +2820,16 @@
 
           // Rival names without the school nicknames ("Bunty 'Backbencher'" -> "BUNTY")
           const rivalName = stg => String(stg.name || '').replace(/\s*'[^']*'\s*$/, '').toUpperCase();
+          // Real match data for each stage: rival pen from CAMPAIGN_OPPONENTS (what launchStageMatch loads),
+          // pen stats from the Pen Pouch data, difficulty = the bot difficulty the player has set.
+          const realPen = id => {
+            const opp = (typeof window.pfCampaignOpponent === 'function' && window.pfCampaignOpponent(id)) || { pen: 'NATARAJ 621' };
+            let pen = null;
+            try { if (typeof window.pfPenData === 'function') pen = window.pfPenData(SETUP_PEN_KEY_MAP[opp.pen] || 'trimax'); } catch (e) {}
+            return Object.assign({ mass: 50, agility: 50, grip: 50, weight: '' }, pen || {}, { name: opp.pen });
+          };
+          const botDiff = (parsed && parsed.settings && parsed.settings.difficulty) || 'normal';
+          const diffLabel = T('vs.' + botDiff, botDiff.toUpperCase());
           const linkSvg = (dir, cls) => `<div class="gt-link ${cls || ''}" aria-hidden="true"><svg viewBox="0 0 100 40" fill="none"><path d="${dir ? 'M 25 0 Q 30 40 70 40' : 'M 75 0 Q 60 40 25 40'}" stroke="currentColor" stroke-dasharray="4 4" stroke-width="3"></path></svg></div>`;
           const starRow = n => {
             let s = '';
@@ -2857,7 +2867,7 @@
                   <div class="gt-card">
                     <div class="gt-card__row"><span class="gt-tag hq-label">${T('gt.stage', 'STAGE')} ${pad(id)}</span>${starRow(starsOf(id))}</div>
                     <div class="gt-card__row"><span class="gt-name">${rivalName(stg)}</span><span class="gt-ok hq-label">${T('gt.cleared', 'CLEARED')}</span></div>
-                    <div class="gt-card__row"><span class="gt-pen hq-label">${stg.penDisplay}</span>
+                    <div class="gt-card__row"><span class="gt-pen hq-label">${realPen(id).name}</span>
                       <button type="button" class="gt-replay hq-label hq-press" onclick="window.launchStageMatch(${id})"><span class="pf-icon" aria-hidden="true">replay</span>${T('gt.replay', 'REPLAY')}</button></div>
                   </div>
                 </div>`;
@@ -2878,24 +2888,24 @@
                         <span class="gt-boss__name hq-display">${rivalName(stg)}</span>
                       </span>
                     </div>
-                    <div class="gt-haz-head hq-label"><span>${T('gt.rival_stats', 'RIVAL STATS')}</span><span class="gt-risk">${T('gt.diff', 'DIFFICULTY')}: ${String(stg.diff || '').toUpperCase()}</span></div>
+                    <div class="gt-haz-head hq-label"><span>${T('gt.rival_stats', 'RIVAL STATS')}</span><span class="gt-risk">${T('gt.diff', 'DIFFICULTY')}: ${diffLabel}</span></div>
                     <div class="gt-haz">
                       <div class="gt-haz__tile gt-haz__tile--force">
-                        <span class="gt-haz__k hq-label"><span class="pf-icon" aria-hidden="true">bolt</span>${T('gt.force', 'FLICK FORCE')}</span>
-                        <span class="gt-haz__v">${stg.flickForce}</span>
-                        <span class="gt-haz__bar"><i style="width:${stg.flickPct}%"></i></span>
+                        <span class="gt-haz__k hq-label"><span class="pf-icon" aria-hidden="true">bolt</span>${T('vs.m_agility', 'FLICK SPEED')}</span>
+                        <span class="gt-haz__v">${realPen(id).agility}/100</span>
+                        <span class="gt-haz__bar"><i style="width:${realPen(id).agility}%"></i></span>
                       </div>
                       <div class="gt-haz__tile gt-haz__tile--grip">
-                        <span class="gt-haz__k hq-label"><span class="pf-icon" aria-hidden="true">back_hand</span>${T('gt.grip', 'GRIP')}</span>
-                        <span class="gt-haz__v">${stg.grip}</span>
-                        <span class="gt-haz__bar"><i style="width:${stg.gripPct}%"></i></span>
+                        <span class="gt-haz__k hq-label"><span class="pf-icon" aria-hidden="true">back_hand</span>${T('vs.m_grip', 'DESK GRIP')}</span>
+                        <span class="gt-haz__v">${realPen(id).grip}/100</span>
+                        <span class="gt-haz__bar"><i style="width:${realPen(id).grip}%"></i></span>
                       </div>
                     </div>
                     <div class="gt-weapon">
                       <span class="gt-weapon__l"><span class="pf-icon" aria-hidden="true">edit</span>
-                        <span><span class="hq-label">${T('gt.rival_pen', 'RIVAL PEN')}</span><span class="gt-weapon__v">${stg.penDisplay} // ${stg.massVal || ''}</span></span>
+                        <span><span class="hq-label">${T('gt.rival_pen', 'RIVAL PEN')}</span><span class="gt-weapon__v">${realPen(id).name}${realPen(id).weight ? ' // ' + realPen(id).weight : ''}</span></span>
                       </span>
-                      <span class="gt-diff hq-label">${stg.diffStars || ''}</span>
+                      <span class="gt-diff hq-label">${T('vs.m_mass', 'MASS')} ${realPen(id).mass}</span>
                     </div>
                     <div class="gt-actions">
                       <button type="button" class="gt-fight hq-display hq-press" onclick="window.launchStageMatch(${id})"><span class="pf-icon" aria-hidden="true">sports_martial_arts</span>${T('gt.fight', 'FIGHT!')}</button>
@@ -2907,9 +2917,9 @@
               html += `<div class="gt-step ${lr}">
                   <div class="gt-node gt-node--next"><span class="pf-icon" aria-hidden="true">lock_open</span></div>
                   <div class="gt-card">
-                    <div class="gt-card__row"><span class="gt-tag hq-label">${T('gt.stage', 'STAGE')} ${pad(id)} // ${T('gt.up_next', 'UP NEXT')}</span><span class="gt-next hq-label">${stg.diff ? String(stg.diff).toUpperCase() : ''}</span></div>
+                    <div class="gt-card__row"><span class="gt-tag hq-label">${T('gt.stage', 'STAGE')} ${pad(id)} // ${T('gt.up_next', 'UP NEXT')}</span><span class="gt-next hq-label">${diffLabel}</span></div>
                     <span class="gt-name">${rivalName(stg)}</span>
-                    <span class="gt-muted">${T('gt.rival_pen', 'RIVAL PEN')}: <b>${stg.penDisplay}</b> • ${T('gt.beat_to_unlock', 'Beat the active stage to unlock')}</span>
+                    <span class="gt-muted">${T('gt.rival_pen', 'RIVAL PEN')}: <b>${realPen(id).name}</b> • ${T('gt.beat_to_unlock', 'Beat the active stage to unlock')}</span>
                   </div>
                 </div>`;
             } else if (isFinal) {
@@ -2921,7 +2931,7 @@
                       <span style="min-width:0"><span class="gt-final__k hq-label">${T('gt.final_k', 'FINAL CONQUEST')}</span><h2 class="hq-display">${rivalName(stg)}</h2></span>
                       <span class="gt-final__skull"><span class="pf-icon" aria-hidden="true">skull</span></span>
                     </div>
-                    <div class="gt-final__foot hq-label"><span>${T('gt.rival_pen', 'RIVAL PEN')}: ${stg.penDisplay}</span><span class="gt-final__w">${String(stg.diff || '').toUpperCase()}</span></div>
+                    <div class="gt-final__foot hq-label"><span>${T('gt.rival_pen', 'RIVAL PEN')}: ${realPen(id).name}</span><span class="gt-final__w">${T('gt.final_boss', 'FINAL BOSS')}</span></div>
                   </div>
                 </div>`;
             }
@@ -3685,7 +3695,7 @@
   </script>
 
   <script src="./js/i18n.js?v=gmg_ht1"></script>
-  <script src="./js/hud.js?v=gmg_p3"></script>
+  <script src="./js/hud.js?v=gmg_fx3"></script>
   <script src="./js/match_result.js?v=gmg_p3"></script>
   <script src="./js/trophy_cabinet.js?v=gmg_rs1"></script>
   <script src="./js/attendance_ui.js?v=gmg_ld1"></script>

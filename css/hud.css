@@ -62,6 +62,7 @@
 .bh-avatar__tag { position: absolute; bottom: -5px; left: 50%; transform: translateX(-50%); padding: 1px 4px; border-radius: 3px; background: var(--bh-ink); color: var(--acc); font-size: 8px; line-height: 11px; white-space: nowrap; }
 .bh-player__info { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .bh-player--p2 .bh-player__info { align-items: flex-end; }
+/* One line; js/hud.js (fitName) shrinks the font for long names ("GULLY FIGHTER") before falling back to "…" */
 .bh-player__name { font-family: var(--bh-display); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: 14px; line-height: 16px; color: var(--acc); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .bh-player__pen { color: var(--bh-on-variant); font-size: 8.5px; line-height: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; letter-spacing: 0.06em; }
 .bh-pips { display: flex; gap: 4px; margin-top: 2px; }

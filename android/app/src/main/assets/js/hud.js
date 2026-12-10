@@ -673,11 +673,40 @@
     }
   }
 
+  // Long fighter names: shrink the font (down to 10px) until the name fits on one line; "…" only after that.
+  // Names are set from several places (hud.js and index.html), so a MutationObserver re-fits on every change.
+  function fitName(el) {
+    if (!el || !el.isConnected) return;
+    el.style.fontSize = '';
+    if (!el.clientWidth) return;
+    let size = parseFloat(getComputedStyle(el).fontSize) || 14;
+    while (el.scrollWidth > el.clientWidth + 1 && size > 10) {
+      size -= 0.5;
+      el.style.fontSize = size + 'px';
+    }
+  }
+  function fitAllNames() {
+    ['hud-p1-name', 'hud-p2-name'].forEach(id => fitName(document.getElementById(id)));
+  }
+  hudController.fitNames = fitAllNames;
+  function watchNames() {
+    if (typeof MutationObserver !== 'function') return;
+    const mo = new MutationObserver(() => requestAnimationFrame(fitAllNames));
+    ['hud-p1-name', 'hud-p2-name'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) mo.observe(el, { childList: true, characterData: true, subtree: true });
+    });
+    hudController.on('show', () => requestAnimationFrame(fitAllNames));
+    window.addEventListener('resize', () => requestAnimationFrame(fitAllNames));
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitAllNames);
+  }
+
   // Auto-init on DOMContentLoaded or immediate if already loaded
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', bindEventListeners);
+    document.addEventListener('DOMContentLoaded', () => { bindEventListeners(); watchNames(); });
   } else {
     bindEventListeners();
+    watchNames();
   }
 
   // Expose global controller
