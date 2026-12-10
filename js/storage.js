@@ -15,7 +15,7 @@ const CURRENT_SCHEMA_VERSION = 2;
 export const DEFAULT_SAVE_STATE = {
   version: CURRENT_SCHEMA_VERSION,
   profile: {
-    name: "Student Fighter",
+    name: "GULLY FIGHTER",
     selectedPlayerPen: "reynolds045",
     selectedOpponentPen: "trimax"
   },
@@ -114,7 +114,14 @@ export class StorageManager {
     if (!this.isAvailable()) return false;
 
     try {
-      const current = this.cachedState || this.load();
+      // Always merge onto the latest stored data: other screens (sign-up, avatar picker, settings) write
+      // localStorage directly, and an old cached copy would overwrite their changes.
+      let current = null;
+      try {
+        const raw = window.localStorage.getItem(this.storageKey);
+        if (raw) current = this._sanitizeAndMigrate(JSON.parse(raw));
+      } catch (e) {}
+      if (!current) current = this.cachedState || JSON.parse(JSON.stringify(DEFAULT_SAVE_STATE));
       const updated = {
         ...current,
         ...partialState,
@@ -148,8 +155,12 @@ export class StorageManager {
     // Profile
     if (parsed.profile) {
       state.profile.name = String(parsed.profile.name || state.profile.name);
+      // Old school-theme default name -> new default (only if the player never changed it)
+      if (state.profile.name === 'Student Fighter') state.profile.name = DEFAULT_SAVE_STATE.profile.name;
       state.profile.selectedPlayerPen = String(parsed.profile.selectedPlayerPen || state.profile.selectedPlayerPen);
       state.profile.selectedOpponentPen = String(parsed.profile.selectedOpponentPen || state.profile.selectedOpponentPen);
+      // Keep every other profile field (avatar, avatarCustom, avatarFighter, house, schoolName, schoolMedium, ...)
+      state.profile = Object.assign({}, parsed.profile, state.profile);
     }
 
     // Progression
@@ -165,6 +176,7 @@ export class StorageManager {
       state.progression.passAndPlayCount = Math.max(0, Number(parsed.progression.passAndPlayCount) || 0);
       state.progression.pensUsed = Array.isArray(parsed.progression.pensUsed) ? parsed.progression.pensUsed : ['reynolds045'];
       state.progression.unlockedBadges = Array.isArray(parsed.progression.unlockedBadges) ? parsed.progression.unlockedBadges : [];
+      state.progression = Object.assign({}, parsed.progression, state.progression);
     }
 
     // Unlocked Pens
@@ -179,7 +191,11 @@ export class StorageManager {
       state.settings.soundEnabled = parsed.settings.soundEnabled !== false;
       state.settings.sfxVolume = typeof parsed.settings.sfxVolume === 'number' ? Math.max(0, Math.min(100, parsed.settings.sfxVolume)) : 100;
       state.settings.ambianceVolume = typeof parsed.settings.ambianceVolume === 'number' ? Math.max(0, Math.min(100, parsed.settings.ambianceVolume)) : 45;
+      state.settings = Object.assign({}, parsed.settings, state.settings);
     }
+
+    // Keep any other top-level data written by other parts of the game
+    Object.keys(parsed).forEach(k => { if (!(k in state)) state[k] = parsed[k]; });
 
     return state;
   }

@@ -1,5 +1,5 @@
 // js/audio_manager.js - Central Sound & Ambience Manager for Pen Fight: Desk Wars
-// Manages 100% offline audio pooling, dynamic velocity scaling, classroom ambience, and synth fallbacks
+// Manages 100% offline audio pooling, dynamic velocity scaling, arena ambience, and synth fallbacks
 
 import { audioSynth } from './audio_synth.js';
 
@@ -27,10 +27,12 @@ class AudioManager {
       ui_click: { fallback: () => audioSynth.playClick() },
       round_win: { src: 'assets/audio/cheer.mp3', poolSize: 1, fallback: () => audioSynth.playBell() },
       round_loss: { src: 'assets/audio/boo.mp3', poolSize: 1, fallback: () => audioSynth.playThud(2.0) },
-      match_bell: { src: 'assets/audio/school-bell.mp3', poolSize: 1, fallback: () => audioSynth.playBell() },
+      // Result chime: synthesized arcade ding (the old school-bell.mp3 recording is no longer used)
+      match_bell: { fallback: () => audioSynth.playBell() },
       level_up: { src: 'assets/audio/sfx_level_up.mp3', poolSize: 1, fallback: () => audioSynth.playBell() },
       badge_unlock: { src: 'assets/audio/sfx_badge_unlock.mp3', poolSize: 1, fallback: () => audioSynth.playClick() },
-      arena_ambience: { src: 'assets/audio/school-hubbub.mp3', loop: true }
+      // Arena ambience: generated offline at runtime (the old classroom school-hubbub.mp3 is no longer used)
+      arena_ambience: { src: null, loop: true }
     };
 
     this.initMobileUnlock();
@@ -264,13 +266,50 @@ class AudioManager {
     this.play('match_bell');
   }
 
-  // 6. Arena Classroom Ambience Controller
+  // Builds a soft, seamless 8-second "arena hum" loop (filtered brown noise with a slow swell) as a WAV blob URL.
+  getGeneratedAmbienceUrl() {
+    if (this._ambienceUrl) return this._ambienceUrl;
+    try {
+      const rate = 22050, secs = 8, n = rate * secs, fade = rate; // 1 s crossfade for a seamless loop
+      const raw = new Float32Array(n + fade);
+      let brown = 0, lp = 0;
+      for (let i = 0; i < raw.length; i++) {
+        brown = (brown + (Math.random() * 2 - 1) * 0.02) * 0.998;
+        lp += (brown - lp) * 0.08;
+        const swell = 0.75 + 0.25 * Math.sin((i / rate) * Math.PI * 2 / secs * 2);
+        raw[i] = lp * swell;
+      }
+      const out = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        if (i < fade) { const k = i / fade; out[i] = raw[i] * k + raw[n + i] * (1 - k); }
+        else out[i] = raw[i];
+      }
+      let peak = 0;
+      for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(out[i]));
+      const gain = peak > 0 ? 0.35 / peak : 0;
+      const buf = new ArrayBuffer(44 + n * 2);
+      const v = new DataView(buf);
+      const str = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+      str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVE'); str(12, 'fmt ');
+      v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+      str(36, 'data'); v.setUint32(40, n * 2, true);
+      for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, out[i] * gain)) * 0x7fff, true);
+      this._ambienceUrl = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+    } catch (e) {
+      this._ambienceUrl = '';
+    }
+    return this._ambienceUrl;
+  }
+
+  // 6. Arena Ambience Controller
   startArenaAmbience(customSrc = null) {
     if (!this.soundEnabled) return;
     this.unlockAudio();
     this.isAmbienceActive = true;
 
-    const src = customSrc || this.soundRegistry.arena_ambience.src;
+    const src = customSrc || this.soundRegistry.arena_ambience.src || this.getGeneratedAmbienceUrl();
+    if (!src) return;
 
     if (!this.arenaAmbienceAudio) {
       this.arenaAmbienceAudio = new Audio();

@@ -1,188 +1,159 @@
-/* ========================================================================== */
-/* D:\FInal\css\hud.css                                                       */
-/* Step 3.7: Live 3D Arena - Slingshot HUD & Pause Drawer Modal Styles        */
-/* Standalone, 100% offline compliant, scoped under #game-hud-overlay         */
-/* ========================================================================== */
+/* css/hud.css — Redesign Screen 7: In-Game Battle HUD + Pause menu
+ * Stitch 09 / 02 Battle HUD (Gully Manga Gauntlet dark comic). School wording removed.
+ * The HUD root never takes touches (pointer-events: none) so drags on the 3D desk always reach
+ * the canvas; only the pause button and the two avatar buttons turn pointer events back on.
+ */
+.bh-root, .bh-pausemodal {
+  --bh-ink: #0e0e0e;
+  --bh-surface: #131313;
+  --bh-low: #1c1b1b;
+  --bh-container: #201f1f;
+  --bh-high: #2a2a2a;
+  --bh-variant: #353534;
+  --bh-on: #e5e2e1;
+  --bh-on-variant: #d5c4ac;
+  --bh-primary: #ffdba0;
+  --bh-mustard: #ffb703;
+  --bh-on-mustard: #422c00;
+  --bh-red: #ad0224;
+  --bh-pink: #ffb3b1;
+  --bh-teal: #1efbda;
+  --bh-teal-deep: #00dcbe;
+  --bh-on-teal: #00382f;
+  --bh-display: 'Anybody', 'Titan One', 'Arial Black', Impact, sans-serif;
+  --bh-body: 'Space Grotesk', 'Nunito Sans', system-ui, sans-serif;
+  font-family: var(--bh-body);
+  color: var(--bh-on);
+  -webkit-font-smoothing: antialiased;
+}
+.bh-root *, .bh-pausemodal * { box-sizing: border-box; }
+.bh-root button, .bh-pausemodal button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.bh-label { font-family: var(--bh-body); font-size: 10px; line-height: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
 
-/* 1. ROOT HUD OVERLAY SCOPE & POINTER EVENTS */
-#game-hud-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  pointer-events: none !important;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-  transition: opacity 0.25s ease-out;
-}
+/* ---- Root: never blocks the desk ---- */
+#game-hud-overlay.bh-root { position: fixed; inset: 0; z-index: 50; display: flex; pointer-events: none !important; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: opacity 0.25s ease-out; }
+#game-hud-overlay .bh-pause, #game-hud-overlay .bh-avatar { pointer-events: auto; touch-action: manipulation; }
+.bh-wrap { position: relative; width: 100%; max-width: 480px; height: 100%; margin: 0 auto; display: flex; flex-direction: column; justify-content: space-between; }
 
-#game-hud-overlay * {
-  box-sizing: border-box;
-}
+/* ---- Top bar ---- */
+.bh-top { padding: 8px 10px 0; display: flex; flex-direction: column; gap: 6px; }
+.bh-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bh-chip { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 5px 9px; border-radius: 4px; background: var(--bh-mustard); color: var(--bh-on-mustard); box-shadow: 2px 2px 0 var(--bh-ink); transform: rotate(-1.5deg); }
+.bh-chip--red { background: var(--bh-red); color: #fff; }
+.bh-clock { flex: none; display: flex; flex-direction: column; align-items: center; padding: 3px 12px; border-radius: 4px; background: rgba(19, 19, 19, 0.88); box-shadow: 2px 2px 0 var(--bh-ink); }
+.bh-clock .bh-label { color: var(--bh-pink); font-size: 9px; }
+.bh-clock__time { display: inline-flex; align-items: center; gap: 3px; font-family: var(--bh-display); font-weight: 900; font-size: 17px; line-height: 20px; color: var(--bh-on); }
+.bh-clock__time .pf-icon { font-size: 15px; color: var(--bh-mustard); }
+.bh-pause { flex: none; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--bh-mustard) !important; color: var(--bh-on-mustard) !important; box-shadow: 3px 3px 0 var(--bh-ink); }
+.bh-pause .pf-icon { font-size: 26px; }
+.bh-pause:active { transform: translate(2px, 2px); box-shadow: none; }
 
-/* Turn banner should never block pointer interactions with the 3D canvas */
-#hud-turn-banner {
-  pointer-events: none !important;
-  transition: opacity 0.2s ease-out, transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
+/* ---- Player cards ---- */
+.bh-players { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 4px; }
+.bh-player { --acc: var(--bh-teal); --acc-bg: var(--bh-teal-deep); --on-acc: var(--bh-on-teal); position: relative; min-width: 0; display: flex; align-items: center; gap: 7px; padding: 6px; border-radius: 6px; background: rgba(28, 27, 27, 0.9); box-shadow: 3px 3px 0 var(--bh-ink); transform: rotate(-1deg); transition: box-shadow 0.2s, transform 0.2s; }
+.bh-player--p2 { --acc: var(--bh-pink); --acc-bg: var(--bh-red); --on-acc: #fff; transform: rotate(1deg); justify-content: flex-end; text-align: right; }
+.bh-player::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; border-radius: 6px 6px 0 0; background: var(--acc-bg); }
+.bh-player.is-turn { box-shadow: 3px 3px 0 var(--bh-ink), 0 0 0 2px var(--acc), 0 0 14px color-mix(in srgb, var(--acc) 55%, transparent); }
+.bh-avatar { position: relative; flex: none; width: 48px; height: 48px; border-radius: 5px; overflow: visible; background: var(--acc-bg) !important; box-shadow: 2px 2px 0 var(--bh-ink); }
+.bh-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 5px; }
+.bh-avatar__icon { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; font-size: 26px; color: var(--on-acc); }
+.bh-avatar.is-icon img { display: none; }
+.bh-avatar.is-icon .bh-avatar__icon { display: flex; }
+.bh-avatar__tag { position: absolute; bottom: -5px; left: 50%; transform: translateX(-50%); padding: 1px 4px; border-radius: 3px; background: var(--bh-ink); color: var(--acc); font-size: 8px; line-height: 11px; white-space: nowrap; }
+.bh-player__info { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bh-player--p2 .bh-player__info { align-items: flex-end; }
+.bh-player__name { font-family: var(--bh-display); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: 14px; line-height: 16px; color: var(--acc); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.bh-player__pen { color: var(--bh-on-variant); font-size: 8.5px; line-height: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; letter-spacing: 0.06em; }
+.bh-pips { display: flex; gap: 4px; margin-top: 2px; }
+.bh-pip { width: 12px; height: 12px; border-radius: 3px; background: var(--bh-variant); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6); transform: rotate(45deg) scale(0.8); transition: background 0.2s, transform 0.2s; }
+.bh-pip.is-won { background: var(--acc-bg); box-shadow: 0 0 6px var(--acc); transform: rotate(45deg) scale(1); }
+.bh-pip.is-lost { background: #4a4a48; }
+.bh-vs { font-family: var(--bh-display); font-weight: 900; font-style: italic; font-size: 16px; color: var(--bh-on-mustard); background: var(--bh-mustard); padding: 1px 6px; border-radius: 3px; transform: rotate(4deg) skewX(-10deg); box-shadow: 2px 2px 0 var(--bh-ink); }
 
-/* Re-enable pointer events only for interactive components */
-#game-hud-overlay .pointer-events-auto,
-#game-hud-overlay button,
-#game-hud-overlay #hud-pause-btn,
-#game-hud-overlay #hud-power-card,
-#game-hud-overlay #hud-aim-btn,
-#game-hud-overlay #hud-flick-cta,
-#game-hud-overlay #hud-spin-btn {
-  pointer-events: auto !important;
-}
+/* ---- Whose turn ---- */
+.bh-turnrow { display: flex; justify-content: space-between; min-height: 22px; }
+.bh-turn { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 4px; box-shadow: 2px 2px 0 var(--bh-ink); }
+.bh-turn.is-hidden { visibility: hidden; }
+.bh-turn--p1 { background: var(--bh-teal-deep); color: var(--bh-on-teal); }
+.bh-turn--p2 { margin-left: auto; background: var(--bh-red); color: #fff; }
+.bh-turn__dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: bh-blink 1s ease-in-out infinite; }
+@keyframes bh-blink { 50% { opacity: 0.25; } }
 
-/* 2. TURN BANNER SPRING ANIMATIONS */
-@keyframes hudBannerPop {
-  0% {
-    transform: scale(0.8) translateY(-10px) rotate(-3deg);
-    opacity: 0;
-  }
-  60% {
-    transform: scale(1.05) translateY(2px) rotate(1deg);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(1) translateY(0) rotate(-1deg);
-    opacity: 1;
-  }
-}
+/* ---- Referee sticker ---- */
+.bh-center { flex: 1; display: flex; align-items: center; justify-content: center; padding: 0 20px; }
+#hud-turn-banner { pointer-events: none !important; }
+.bh-banner { position: relative; max-width: 320px; padding: 14px 20px 12px; border-radius: 6px; background: var(--bh-mustard); color: var(--bh-on-mustard); box-shadow: 5px 5px 0 var(--bh-ink); transform: rotate(-2deg); text-align: center; }
+.bh-banner.is-bad { background: var(--bh-red); color: #fff; }
+.bh-banner.is-tie { background: var(--bh-teal-deep); color: var(--bh-on-teal); }
+.bh-banner__stamp { position: absolute; top: -12px; right: -10px; padding: 2px 8px; border-radius: 4px; background: var(--bh-ink); color: var(--bh-teal); transform: rotate(8deg); box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.5); }
+.bh-banner__stamp:empty { display: none; }
+.bh-banner__title { display: block; font-family: var(--bh-display); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: 30px; line-height: 32px; text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.2); }
+.bh-banner__sub { display: block; margin-top: 4px; font-size: 13px; line-height: 17px; font-weight: 700; }
+@keyframes hudBannerPop { 0% { transform: rotate(-2deg) scale(0.4); opacity: 0; } 100% { transform: rotate(-2deg) scale(1); opacity: 1; } }
 
-@keyframes hudBannerIdle {
-  0%, 100% {
-    transform: translateY(0px) rotate(-1deg);
-  }
-  50% {
-    transform: translateY(-3px) rotate(0.5deg);
-  }
-}
+/* ---- Power meter (left edge, display only) ---- */
+.bh-power { position: absolute; left: 10px; top: 46%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 5px; pointer-events: none !important; }
+.bh-power__badge { min-width: 44px; text-align: center; padding: 2px 6px; border-radius: 4px; background: rgba(19, 19, 19, 0.9); color: var(--bh-mustard); box-shadow: 2px 2px 0 var(--bh-ink); }
+.bh-power__tube { position: relative; width: 18px; height: 180px; border-radius: 9px; background: rgba(14, 14, 14, 0.78); box-shadow: 2px 2px 0 var(--bh-ink), inset 0 2px 4px rgba(0, 0, 0, 0.7); padding: 3px; display: flex; align-items: flex-end; }
+.bh-power__fill { width: 100%; border-radius: 6px; background: linear-gradient(to top, var(--bh-teal-deep) 0%, var(--bh-mustard) 55%, var(--bh-red) 100%); background-size: 100% 180px; background-position: bottom; transition: height 0.06s linear; }
+.bh-power__line { position: absolute; left: 3px; right: 3px; height: 2px; background: rgba(255, 255, 255, 0.35); }
+.bh-power__mark { position: absolute; left: 24px; transform: translateY(50%) rotate(-4deg); font-size: 8px; line-height: 10px; padding: 1px 4px; border-radius: 3px; background: rgba(14, 14, 14, 0.8); color: var(--bh-on-variant); white-space: nowrap; opacity: 0; transition: opacity 0.2s; }
+.bh-power.is-active .bh-power__mark { opacity: 1; }
+.bh-power__label { color: var(--bh-on-variant); font-size: 8px; background: rgba(14, 14, 14, 0.8); padding: 1px 4px; border-radius: 3px; }
+#hud-power-card.power-overdrive .bh-power__tube { box-shadow: 2px 2px 0 var(--bh-ink), 0 0 12px var(--bh-red); }
+#hud-power-card.power-overdrive .bh-power__badge { background: var(--bh-red); color: #fff; }
 
-#hud-turn-banner {
-  animation: hudBannerPop 0.38s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
+/* ---- Bottom hint ---- */
+.bh-bottom { display: flex; justify-content: center; padding: 0 16px 14px; }
+.bh-hint { padding: 8px 14px; border-radius: 4px; background: rgba(19, 19, 19, 0.9); color: var(--bh-primary); box-shadow: 3px 3px 0 var(--bh-ink); text-align: center; letter-spacing: 0.06em; font-size: 11px; line-height: 15px; }
 
-#hud-turn-banner.banner-active-idle {
-  animation: hudBannerIdle 3s ease-in-out infinite;
-}
+/* ---- Pause menu ---- */
+#pause-menu-modal.bh-pausemodal { position: fixed; inset: 0; z-index: 120; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(8, 8, 8, 0.72); backdrop-filter: blur(3px); opacity: 0; transition: opacity 0.24s ease-out; touch-action: pan-y; }
+#pause-menu-modal.pause-modal-open { opacity: 1; }
+.bh-pausecard { width: 100%; max-width: 380px; max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 18px 16px 16px; border-radius: 6px; background: var(--bh-low); box-shadow: 5px 5px 0 var(--bh-ink); transform: rotate(-0.5deg) translateY(14px); transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1); scrollbar-width: none; }
+#pause-menu-modal.pause-modal-open .bh-pausecard { transform: rotate(-0.5deg); }
+.bh-pausecard__head { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.bh-pausecard__title { margin: 0; font-family: var(--bh-display); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: 32px; line-height: 34px; color: var(--bh-primary); text-shadow: 3px 3px 0 var(--bh-ink); }
+.bh-score { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; padding: 10px; border-radius: 4px; background: var(--bh-ink); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6); }
+.bh-score__side { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bh-score__side.is-right { align-items: flex-end; text-align: right; }
+.bh-score__side .bh-label { color: var(--bh-on-variant); font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.bh-score__name { font-family: var(--bh-display); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.bh-score__name.is-teal { color: var(--bh-teal); }
+.bh-score__name.is-pink { color: var(--bh-pink); }
+.bh-score__mid { display: flex; flex-direction: column; align-items: center; padding: 4px 10px; border-radius: 4px; background: var(--bh-mustard); color: var(--bh-on-mustard); transform: rotate(-2deg); box-shadow: 2px 2px 0 #000; }
+.bh-score__mid #pause-score-summary { font-family: var(--bh-display); font-weight: 900; font-size: 22px; line-height: 24px; }
+.bh-score__mid .bh-label { font-size: 8.5px; }
+.bh-prow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 4px; background: var(--bh-container); box-shadow: 2px 2px 0 var(--bh-ink); }
+.bh-prow--col { flex-direction: column; align-items: stretch; }
+.bh-prow__top { display: flex; justify-content: space-between; align-items: center; }
+.bh-prow > .bh-label, .bh-prow__top > .bh-label:first-child { display: inline-flex; align-items: center; gap: 6px; color: var(--bh-on); }
+.bh-prow .pf-icon { font-size: 18px; color: var(--bh-teal); }
+.bh-label.is-mustard { color: var(--bh-mustard); }
+.bh-seg { display: flex; gap: 6px; }
+.bh-seg--3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.bh-seg__btn { min-height: 48px; min-width: 72px; padding: 0 10px; display: flex; align-items: center; justify-content: center; border-radius: 4px; background: var(--bh-high) !important; color: var(--bh-on) !important; box-shadow: 2px 2px 0 var(--bh-ink); text-transform: none; letter-spacing: 0.04em; font-size: 12px; }
+.bh-seg--3 .bh-seg__btn { min-width: 0; text-transform: uppercase; }
+.bh-seg__btn.is-on { background: var(--bh-mustard) !important; color: var(--bh-on-mustard) !important; }
+.bh-seg__btn:active { transform: translate(2px, 2px); box-shadow: none; }
+.bh-switch { position: relative; flex: none; width: 60px; height: 48px; display: flex; align-items: center; justify-content: center; }
+.bh-switch::before { content: ''; width: 54px; height: 30px; border-radius: 15px; background: var(--bh-variant); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6); transition: background 0.2s; }
+.bh-switch > div { position: absolute; left: 7px; top: 13px; width: 22px; height: 22px; border-radius: 50%; background: var(--bh-on-variant); transition: transform 0.2s, background 0.2s; }
+.bh-switch[data-state="on"]::before { background: var(--bh-teal-deep); }
+.bh-switch[data-state="on"] > div { transform: translateX(24px); background: var(--bh-ink); }
+.bh-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 2px; }
+.bh-btn { min-height: 50px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 4px; background: var(--bh-high) !important; color: var(--bh-on) !important; box-shadow: 3px 3px 0 var(--bh-ink); font-family: var(--bh-display) !important; font-weight: 900; font-style: italic; text-transform: uppercase; font-size: 16px; }
+.bh-btn .pf-icon { font-size: 22px; font-style: normal; }
+.bh-btn--go { min-height: 58px; background: var(--bh-mustard) !important; color: var(--bh-on-mustard) !important; font-size: 21px; }
+.bh-btn--quit { background: transparent !important; color: var(--bh-pink) !important; box-shadow: inset 0 0 0 2px rgba(173, 2, 36, 0.7); }
+.bh-btn:active { transform: translate(3px, 3px); box-shadow: none; }
 
-/* Turn state variations */
-#hud-turn-banner.turn-p1 {
-  border-color: #00288e;
+@media (max-width: 370px) {
+  .bh-player__name { font-size: 12.5px; }
+  .bh-avatar { width: 42px; height: 42px; }
+  .bh-banner__title { font-size: 25px; line-height: 28px; }
+  .bh-power__tube { height: 150px; }
 }
-#hud-turn-banner.turn-p1 #hud-turn-title {
-  color: #00288e;
-}
-
-#hud-turn-banner.turn-bot,
-#hud-turn-banner.turn-p2 {
-  border-color: #b91c1c;
-}
-#hud-turn-banner.turn-bot #hud-turn-title,
-#hud-turn-banner.turn-p2 #hud-turn-title {
-  color: #b91c1c;
-}
-
-/* 3. SLINGSHOT POWER METER & GAUGE (VERTICAL SCHOOL RULER) */
-#hud-power-card {
-  box-shadow: none !important;
-  background: transparent !important;
-  border: none !important;
-}
-
-#hud-power-bar-fill {
-  transition: height 0.08s ease-out;
-}
-
-/* Power Overdrive (>80%) Glow */
-@keyframes hudPowerOverdrive {
-  0%, 100% {
-    box-shadow: 0 0 8px rgba(239, 68, 68, 0.7), inset 0 1px 2px rgba(255, 255, 255, 0.5);
-  }
-  50% {
-    box-shadow: 0 0 18px rgba(239, 68, 68, 0.95), inset 0 1px 4px rgba(255, 255, 255, 0.8);
-  }
-}
-
-#hud-power-card.power-overdrive #hud-power-bar-fill {
-  animation: hudPowerOverdrive 0.6s ease-in-out infinite;
-}
-
-/* 4. ROUND SCORE PIPS */
-.round-pip-won {
-  background-color: #16a34a !important;
-  border-color: #14532d !important;
-  box-shadow: 0 0 6px rgba(22, 163, 74, 0.6) !important;
-}
-
-.round-pip-lost {
-  background-color: #ef4444 !important;
-  border-color: #7f1d1d !important;
-}
-
-.round-pip-pending {
-  background-color: #e2e8f0 !important;
-  border-color: #94a3b8 !important;
-}
-
-/* 5. TACTILE 3D BUTTON STATES */
-#hud-flick-cta:active,
-#hud-aim-btn:active,
-#hud-spin-btn:active {
-  transform: translateY(3px) !important;
-  box-shadow: 0 1px 0 #0f172a !important;
-}
-
-#hud-aim-btn.aim-locked {
-  background-color: #eff6ff !important;
-  border-color: #1d4ed8 !important;
-  color: #1d4ed8 !important;
-}
-
-#hud-spin-btn.spin-active {
-  background-color: #fef3c7 !important;
-  border-color: #b45309 !important;
-  color: #b45309 !important;
-}
-
-/* 6. PAUSE MODAL STYLING */
-#pause-menu-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  background-color: rgba(15, 23, 42, 0.65);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-#pause-menu-modal.pause-modal-open {
-  opacity: 1;
-  pointer-events: auto !important;
-}
-
-#pause-menu-modal .relative {
-  transform: scale(0.92) translateY(12px) rotate(-1deg);
-  transition: transform 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
-
-#pause-menu-modal.pause-modal-open .relative {
-  transform: scale(1) translateY(0) rotate(-1deg);
-}
-
-/* Toggle Switches */
-#pause-sfx-toggle[data-state="off"],
-#pause-haptic-toggle[data-state="off"] {
-  background-color: #cbd5e1 !important;
-}
-
-#pause-sfx-toggle[data-state="off"] div,
-#pause-haptic-toggle[data-state="off"] div {
-  transform: translateX(0px) !important;
+@media (prefers-reduced-motion: reduce) {
+  .bh-turn__dot { animation: none; }
 }

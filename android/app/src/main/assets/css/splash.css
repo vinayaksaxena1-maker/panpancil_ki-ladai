@@ -1,5 +1,5 @@
 /* css/splash.css - Step 3.2: Splash Screen & Student ID Card (Stitch Exact Reproduction) */
-@import url('../assets/fonts/fonts.css');
+@import url('../assets/fonts/fonts.css?v=gmg_f1');
 
 #splash-screen-overlay {
   position: fixed;

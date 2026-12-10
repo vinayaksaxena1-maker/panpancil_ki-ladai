@@ -7,3 +7,17 @@ android/.idea/
 *.apk
 
 .vercel
+
+# Secrets / signing keys
+android/debug.keystore
+*.keystore
+*.jks
+.env
+# Local tool settings
+.claude/
+# Large or unused files (kept locally, not in repo)
+assets/NEw_user .mp4
+assets/NEw_user .png
+stitch-pen-fight/screens/
+mockups/
+handoff/fetched_data/fonts/*.woff2

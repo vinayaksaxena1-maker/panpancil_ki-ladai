@@ -1,398 +1,281 @@
 /**
- * D:\FInal\js\match_result.js
- * Step 3.8: Match Result Certificate & Promotion System Controller
- * 
- * Manages the School Report Card Certificate modal with 3 dynamic states:
- * 1. Victory State: Passed with Distinction, Recess Round Log, XP & Canteen Fund Rewards, Teacher Note.
- * 2. Defeat State: Table Fall Out, Detention Slip Penalty, Samosa Fine, PT Tiwari Sir warning.
- * 3. Promotion State: Official Promotion Chit, Rank Level Up, Stat Boosts, New Weapon Unlocked, Samosa Coupon.
- * 
- * Invariant: Zero physics mutation. Clean event-driven bridge to GameEngine & UI Orchestrator.
+ * js/match_result.js — Match Result controller
+ * Redesign Screen 8 (Stitch 12 Match Result, Gully Manga Gauntlet dark comic). Markup in index.html,
+ * styles in css/match_result.css. School wording removed.
+ *
+ * Public API (unchanged): show(matchData), hide(), switchView(), rematch(), nextOpponent(),
+ * returnToHub(), onLanguageChange(). New: openHonors().
+ * Invariant: no physics mutation; data comes from main.js matchData + the save + the live HUD.
  */
-
 (function initMatchResultController() {
-  const state = {
-    visible: false,
-    currentView: 'victory', // 'victory' | 'defeat' | 'promotion'
-    matchData: null
-  };
+  // Same XP thresholds as LEVELS in js/progression.js (locked file) — used to detect a level-up.
+  const LEVEL_MIN_XP = [0, 100, 250, 450, 700, 1050, 1500, 2050, 2700, 3450, 4300];
+  // School-free rank names shown in the redesigned UI (progression.js titles stay as data only).
+  const RANK_TITLES = ['ROOKIE', 'CORNER FLICKER', 'STREET SCRAPPER', 'GULLY CONTENDER', 'DESK BRAWLER',
+    'INK SLINGER', 'EDGE SPECIALIST', 'HEAVY CHALLENGER', 'TRIMAX VETERAN', 'ARENA MASTER', 'DESK WARS LEGEND'];
 
+  const T = (k, fb, vars) => {
+    if (typeof window.t !== 'function') return fb;
+    const v = window.t(k, vars || {});
+    return (v && v !== k) ? v : fb;
+  };
+  const fill = (s, vars) => String(s).replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] != null) ? vars[k] : m);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function levelFromXp(xp) {
+    let lvl = 1;
+    LEVEL_MIN_XP.forEach((min, i) => { if (xp >= min) lvl = i + 1; });
+    return lvl;
+  }
+  function rankTitle(level) {
+    const n = Math.max(1, Math.min(RANK_TITLES.length, parseInt(level, 10) || 1));
+    return T('rs.rank.' + n, RANK_TITLES[n - 1]);
+  }
+  window.pfRankTitle = rankTitle;
+
+  const state = { visible: false, currentView: 'victory', matchData: null, snapshot: null };
   const DOM = {};
+  const $ = id => document.getElementById(id);
 
   function cacheDOM() {
-    DOM.overlay = document.getElementById('match-result-overlay');
+    DOM.overlay = $('match-result-overlay');
     if (!DOM.overlay) return false;
-
-    // View Containers
-    DOM.victoryView = document.getElementById('result-view-victory');
-    DOM.defeatView = document.getElementById('result-view-defeat');
-    DOM.promotionView = document.getElementById('result-view-promotion');
-
-    // Header Meta
-    DOM.benchPill = document.getElementById('result-bench-pill');
-    DOM.pageNo = document.getElementById('result-page-no');
-    DOM.dateStamp = document.getElementById('result-date-stamp');
-    DOM.dDateStamp = document.getElementById('result-d-date-stamp');
-    DOM.pDateStamp = document.getElementById('result-p-date-stamp');
-    DOM.rollBadge = document.getElementById('result-roll-badge');
-    DOM.vSchoolName = document.getElementById('result-v-school-name');
-    DOM.dSchoolName = document.getElementById('result-d-school-name');
-    DOM.pSchoolName = document.getElementById('result-p-school-name');
-
-    // Victory Elements
-    DOM.vP1Name = document.getElementById('result-v-p1-name');
-    DOM.vP1Pen = document.getElementById('result-v-p1-pen');
-    DOM.vP1Score = document.getElementById('result-v-p1-score');
-    DOM.vP2Name = document.getElementById('result-v-p2-name');
-    DOM.vP2Pen = document.getElementById('result-v-p2-pen');
-    DOM.vP2Score = document.getElementById('result-v-p2-score');
-    DOM.vRoundList = document.getElementById('result-v-round-list');
-    DOM.vXpBonus = document.getElementById('result-v-xp-bonus');
-    DOM.vRankLabel = document.getElementById('result-v-rank-label');
-    DOM.vXpFill = document.getElementById('result-v-xp-fill');
-    DOM.vXpText = document.getElementById('result-v-xp-text');
-    DOM.vPromotionNotice = document.getElementById('result-v-promotion-notice');
-    DOM.vTeacherNote = document.getElementById('result-v-teacher-note');
-    DOM.vTeacherSign = document.getElementById('result-v-teacher-sign');
-
-    // Defeat Elements
-    DOM.dP1Name = document.getElementById('result-d-p1-name');
-    DOM.dP1Pen = document.getElementById('result-d-p1-pen');
-    DOM.dP1Score = document.getElementById('result-d-p1-score');
-    DOM.dP2Name = document.getElementById('result-d-p2-name');
-    DOM.dP2Pen = document.getElementById('result-d-p2-pen');
-    DOM.dP2Score = document.getElementById('result-d-p2-score');
-    DOM.dSurrenderMsg = document.getElementById('result-d-surrender-msg');
-    DOM.dRoundList = document.getElementById('result-d-round-list');
-    DOM.dTeacherNote = document.getElementById('result-d-teacher-note');
-
-    // Promotion Elements
-    DOM.pOldRank = document.getElementById('result-p-old-rank');
-    DOM.pNewRank = document.getElementById('result-p-new-rank');
-    DOM.pWeaponName = document.getElementById('result-p-weapon-name');
-    DOM.pWeaponSub = document.getElementById('result-p-weapon-sub');
-
-    // Button Dock
-    DOM.btnNext = document.getElementById('result-btn-next');
-    DOM.btnRematch = document.getElementById('result-btn-rematch');
-    DOM.btnHub = document.getElementById('result-btn-hub');
-
+    ['rs-context-text', 'rs-title', 'rs-sub-text', 'rs-sub-icon', 'rs-p1', 'rs-p2', 'rs-p1-avatar', 'rs-p2-avatar',
+      'rs-p1-name', 'rs-p2-name', 'rs-p1-pen', 'rs-p2-pen', 'rs-score', 'rs-rounds', 'rs-xp', 'rs-levelup',
+      'rs-levelup-name', 'rs-rank', 'rs-xp-text', 'rs-xp-fill', 'rs-streak', 'rs-record', 'rs-badges', 'rs-badges-list',
+      'rs-sfx-a', 'rs-sfx-b', 'result-btn-next', 'result-btn-next-text', 'result-btn-rematch', 'result-btn-rematch-text',
+      'result-btn-honors', 'result-btn-hub'].forEach(id => { DOM[id] = $(id); });
     return true;
   }
 
+  function readSave() {
+    try { return JSON.parse(localStorage.getItem('penfight_save_v2') || '{}'); } catch (e) { return {}; }
+  }
+
+  // Names, pens and avatars as the HUD showed them during the match (it is set by every launch path).
+  function snapshotFighters(data) {
+    const txt = id => { const el = $(id); return el ? el.textContent.trim() : ''; };
+    const src = id => { const el = $(id); return el && el.getAttribute('src') ? el.src : ''; };
+    const p2Btn = $('hud-p2-profile-btn');
+    const is2P = data.mode === 'pass_and_play';
+    const save = readSave();
+    const profile = save.profile || {};
+    return {
+      p1Name: txt('hud-p1-name') || profile.name || T('vs.p1', 'PLAYER 1'),
+      p1Pen: txt('hud-p1-pen') || 'REYNOLDS 045',
+      p1Avatar: src('hud-p1-avatar') || profile.avatarCustom || ((window.pfDefaultAvatar && window.pfDefaultAvatar()) || ''),
+      p2Name: is2P ? T('vs.p2', 'PLAYER 2') : (txt('hud-p2-name') || T('rs.rival', 'RIVAL')),
+      p2Pen: txt('hud-p2-pen') || 'NATARAJ 621',
+      p2Avatar: is2P ? '' : src('hud-p2-avatar'),
+      p2Icon: is2P || !!(p2Btn && p2Btn.classList.contains('is-icon')),
+      stage: (window.gameEngine && window.gameEngine.currentStageId) || (save.progression && save.progression.currentStageId) || 1,
+      difficulty: (window.gameEngine && window.gameEngine.difficulty) || (save.settings && save.settings.difficulty) || 'normal'
+    };
+  }
+
   const matchResultController = {
-    /**
-     * Show Certificate with specified data
-     */
-    show: function(matchData = {}) {
+    show: function (matchData = {}) {
       if (!cacheDOM()) return;
       state.matchData = matchData;
+      // Snapshot before the HUD is hidden/reset
+      state.snapshot = snapshotFighters(matchData);
       state.visible = true;
 
-      // Ensure in-game HUD hides
-      if (window.hudController) {
-        window.hudController.hide();
-      }
+      if (window.hudController) window.hudController.hide();
 
-      // Populate Meta
-      const today = new Date();
-      const dd = String(today.getDate()).padStart(2, '0');
-      const mm = String(today.getMonth() + 1).padStart(2, '0');
-      if (DOM.dateStamp) DOM.dateStamp.textContent = `${dd}/${mm}/98`;
-      if (DOM.dDateStamp) DOM.dDateStamp.textContent = `${dd}/${mm}/98`;
-      if (DOM.pDateStamp) DOM.pDateStamp.textContent = `${dd}/${mm}/98 • RECESS BELL FINAL • DESK WARS`;
-      if (DOM.pageNo) DOM.pageNo.textContent = '07';
+      this.render();
 
-      // Load Saved Profile Data
-      let saved = {};
-      try { saved = JSON.parse(localStorage.getItem('penfight_save_v2') || '{}'); } catch(e) {}
-      const profile = saved.profile || {};
-      const progression = saved.progression || {};
-      const currentStage = (window.gameEngine && window.gameEngine.currentStageId) || progression.currentStageId || 1;
-
-      if (DOM.rollBadge) DOM.rollBadge.textContent = `#${profile.rollNo || '14'}`;
-      let period = 1;
-      if (currentStage >= 10) period = 4;
-      else if (currentStage >= 7) period = 3;
-      else if (currentStage >= 4) period = 2;
-      const periodLabel = (period === 4) ? `RECESS` : `PERIOD ${period}`;
-      if (DOM.benchPill) DOM.benchPill.textContent = `${periodLabel}: BENCH #${currentStage}`;
-
-      const isWin = !!matchData.isWin;
-      const isLevelUp = !!(matchData.progResult && matchData.progResult.isLevelUp);
-
-      // Determine initial state
-      if (matchData.forcePromotion) {
-        this.switchView('promotion');
-      } else if (isWin) {
-        this.switchView('victory');
-      } else {
-        this.switchView('defeat');
-      }
-
-      // Stop arena background hubbub while inspecting certificate
       if (window.AudioManager) {
         window.AudioManager.stopArenaAmbience();
-      }
-
-      // Play nostalgic school period bell when match certificate opens!
-      if (window.AudioManager) {
         window.AudioManager.playBell();
       }
 
-      // Progression reward audio triggers (tracked so they never leak into subsequent matches)
+      // Progression reward audio (tracked so it never leaks into later matches)
       this.clearPendingAudioTimers();
-      if (matchData.progResult) {
-        if (matchData.progResult.isLevelUp || matchData.forcePromotion) {
-          this._levelUpTimer = setTimeout(() => {
-            if (window.AudioManager) window.AudioManager.play('level_up');
-          }, 1200);
-        }
-        if (matchData.progResult.newBadges && matchData.progResult.newBadges.length > 0) {
-          this._badgeTimer = setTimeout(() => {
-            if (window.AudioManager) window.AudioManager.play('badge_unlock');
-          }, 2200);
-        }
+      const prog = matchData.progResult || {};
+      if (this._isLevelUp(prog) || matchData.forcePromotion) {
+        this._levelUpTimer = setTimeout(() => { if (window.AudioManager) window.AudioManager.play('level_up'); }, 1200);
+      }
+      if (prog.newBadges && prog.newBadges.length > 0) {
+        this._badgeTimer = setTimeout(() => { if (window.AudioManager) window.AudioManager.play('badge_unlock'); }, 2200);
       }
 
+      const scroller = DOM.overlay.querySelector('.rs-scroll');
+      if (scroller) scroller.scrollTop = 0;
       DOM.overlay.style.display = 'flex';
-      requestAnimationFrame(() => {
-        DOM.overlay.classList.remove('result-dismissed');
-      });
+      requestAnimationFrame(() => DOM.overlay.classList.remove('result-dismissed'));
     },
 
-    /**
-     * Switch between victory, defeat, or promotion view
-     */
-    switchView: function(viewName) {
-      if (!cacheDOM()) return;
-      state.currentView = viewName;
+    _isLevelUp: function (prog) {
+      if (!prog || typeof prog.totalXp !== 'number') return !!(prog && prog.isLevelUp);
+      return prog.isLevelUp || levelFromXp(prog.totalXp) > levelFromXp(prog.totalXp - (prog.earnedXp || 0));
+    },
 
-      if (DOM.victoryView) DOM.victoryView.style.display = (viewName === 'victory') ? 'block' : 'none';
-      if (DOM.defeatView) DOM.defeatView.style.display = (viewName === 'defeat') ? 'block' : 'none';
-      if (DOM.promotionView) DOM.promotionView.style.display = (viewName === 'promotion') ? 'block' : 'none';
+    // Kept for compatibility: older code asked for 'victory' | 'defeat' | 'promotion'. One screen now covers all.
+    switchView: function (viewName) {
+      state.currentView = viewName || state.currentView;
+      if (state.visible) this.render();
+    },
 
-      const data = state.matchData || {};
-      let saved = {};
-      try { saved = JSON.parse(localStorage.getItem('penfight_save_v2') || '{}'); } catch(e) {}
-      const profile = saved.profile || {};
-      const progResult = data.progResult || {};
-
-      // Dynamic School Name Injection
-      const schoolDisplayName = (profile.schoolName && profile.schoolName.trim().length > 0)
-        ? profile.schoolName.trim().toUpperCase()
-        : 'SARASWATI VIDYALAYA';
-      if (DOM.vSchoolName) DOM.vSchoolName.textContent = schoolDisplayName;
-      if (DOM.dSchoolName) DOM.dSchoolName.textContent = schoolDisplayName;
-      if (DOM.pSchoolName) DOM.pSchoolName.textContent = `★ ${schoolDisplayName} • OFFICIAL PROMOTION CHIT ★`;
-
-      const penDisplayNames = {
-        reynolds045: 'Reynolds 045',
-        nataraj621: 'Nataraj 621',
-        butterflow: 'Butterflow',
-        pilotV5: 'Pilot V5',
-        trimax: 'Trimax Gold',
-        apsaraPlatinum: 'Apsara Platinum'
-      };
-
-      const p1PenName = penDisplayNames[data.playerPen] || 'Reynolds 045';
-      const p2PenName = penDisplayNames[data.opponentPen] || 'Trimax Gold';
+    render: function () {
+      if (!cacheDOM() || !state.matchData) return;
+      const data = state.matchData;
+      const f = state.snapshot || snapshotFighters(data);
+      const prog = data.progResult || {};
+      const is2P = data.mode === 'pass_and_play';
+      const isWin = !!data.isWin;
       const p1Score = (data.score && data.score.player) || 0;
       const p2Score = (data.score && data.score.opponent) || 0;
-      const oppName = data.opponentName || "Bunty 'Backbencher'";
+      const loser = isWin ? f.p2Name : f.p1Name;
 
-      const is2P = (data.mode === 'pass_and_play');
+      DOM.overlay.classList.toggle('is-loss', !is2P && !isWin);
 
-      if (viewName === 'victory') {
-        if (DOM.btnNext) {
-          if (is2P) {
-            DOM.btnNext.style.display = 'none'; // 2-Player duel has no campaign next classmate!
+      // Context chip
+      if (DOM['rs-context-text']) {
+        DOM['rs-context-text'].textContent = is2P
+          ? T('hud.mode_pass', 'PASS & PLAY')
+          : `${T('gt.stage', 'STAGE')} ${String(f.stage).padStart(2, '0')} • ${T('vs.' + f.difficulty, String(f.difficulty).toUpperCase())}`;
+      }
+
+      // Headline + sub sticker
+      let title, sub, icon = 'near_me_disabled';
+      if (is2P) {
+        title = isWin ? T('rs.p1_wins', 'P1 WINS!') : T('rs.p2_wins', 'P2 WINS!');
+        sub = fill(T('rs.sub_off', '{name} FLICKED OFF THE DESK!'), { name: loser });
+      } else if (isWin) {
+        title = p2Score === 0 ? T('rs.win_sweep', 'FATAAK! CLEAN SWEEP!') : T('rs.win_title', 'FATAAK! YOU WIN!');
+        sub = fill(T('rs.sub_off', '{name} FLICKED OFF THE DESK!'), { name: f.p2Name });
+      } else {
+        title = T('rs.lose_title', 'DEFEATED!');
+        sub = fill(T('rs.sub_lost', '{name} KNOCKED YOU OFF THE DESK!'), { name: f.p2Name });
+        icon = 'heart_broken';
+      }
+      const hist = Array.isArray(data.roundHistory) ? data.roundHistory : [];
+      const last = hist[hist.length - 1];
+      if (last && last.reason === 'TIME_OUT') {
+        sub = fill(T('rs.sub_time', '{name} ran out of time!'), { name: loser });
+        icon = 'timer_off';
+      }
+      if (DOM['rs-title']) DOM['rs-title'].textContent = title;
+      if (DOM['rs-sub-text']) DOM['rs-sub-text'].textContent = sub.toUpperCase();
+      if (DOM['rs-sub-icon']) DOM['rs-sub-icon'].textContent = icon;
+      if (DOM['rs-sfx-a']) DOM['rs-sfx-a'].textContent = (isWin || is2P) ? 'DHISHUM!' : 'OUCH!';
+      if (DOM['rs-sfx-b']) DOM['rs-sfx-b'].textContent = (isWin || is2P) ? 'KABOOM!' : 'THUD!';
+
+      // Scoreboard
+      const setImg = (img, srcUrl) => { if (img && srcUrl) { img.src = srcUrl; img.style.visibility = ''; } };
+      setImg(DOM['rs-p1-avatar'], f.p1Avatar);
+      setImg(DOM['rs-p2-avatar'], f.p2Avatar);
+      if (DOM['rs-p1-name']) DOM['rs-p1-name'].textContent = f.p1Name;
+      if (DOM['rs-p2-name']) DOM['rs-p2-name'].textContent = f.p2Name;
+      if (DOM['rs-p1-pen']) DOM['rs-p1-pen'].textContent = f.p1Pen;
+      if (DOM['rs-p2-pen']) DOM['rs-p2-pen'].textContent = f.p2Pen;
+      if (DOM['rs-p1']) DOM['rs-p1'].classList.toggle('is-winner', isWin);
+      if (DOM['rs-p2']) {
+        DOM['rs-p2'].classList.toggle('is-winner', !isWin);
+        DOM['rs-p2'].classList.toggle('is-icon', f.p2Icon || !f.p2Avatar);
+      }
+      if (DOM['rs-score']) DOM['rs-score'].textContent = `${p1Score} - ${p2Score}`;
+
+      // Round log
+      if (DOM['rs-rounds']) {
+        const rounds = Array.isArray(data.roundHistory) ? data.roundHistory : [];
+        DOM['rs-rounds'].innerHTML = rounds.length ? rounds.map((r, i) => {
+          const winner = (r && r.winner) || r;
+          const p1Won = winner === 'player';
+          const timed = r && r.reason === 'TIME_OUT';
+          let line;
+          if (timed) {
+            line = fill(T('rs.r_time', '{name} ran out of time'), { name: p1Won ? f.p2Name : f.p1Name });
           } else {
-            DOM.btnNext.style.display = 'flex';
-            const nextText = (window.t ? window.t('result.next_classmate') : 'NEXT CLASSMATE');
-            DOM.btnNext.innerHTML = `<span>${nextText}</span><span class="material-symbols-outlined text-[17px] ml-1.5">arrow_forward</span>`;
-            DOM.btnNext.onclick = () => this.nextOpponent();
+            line = fill(T('rs.r_ko', '{winner} knocked {loser} off'), { winner: p1Won ? f.p1Name : f.p2Name, loser: p1Won ? f.p2Name : f.p1Name });
+          }
+          const tag = is2P ? (p1Won ? 'P1' : 'P2') : (p1Won ? T('rs.won', 'WON') : T('rs.lost', 'LOST'));
+          return `<li class="rs-round"><span class="rs-round__no">R${(r && r.round) || i + 1}</span>` +
+            `<span class="rs-round__txt">${esc(line)}</span>` +
+            (timed ? '<span class="rs-round__time pf-icon" aria-hidden="true">timer_off</span>' : '') +
+            `<span class="rs-round__tag rs-label ${p1Won ? 'is-p1' : 'is-p2'}">${esc(tag)}</span></li>`;
+        }).join('') : `<li class="rs-rounds__empty">${esc(T('rs.no_rounds', 'No rounds recorded.'))}</li>`;
+      }
+
+      // Loot / progress
+      const earned = prog.earnedXp || 0;
+      if (DOM['rs-xp']) DOM['rs-xp'].textContent = `+${earned} XP`;
+      const li = prog.levelInfo || {};
+      const level = li.level || levelFromXp(prog.totalXp || 0);
+      const rankLine = `${T('rs.lvl', 'LVL')} ${level} • ${rankTitle(level)}`;
+      if (DOM['rs-rank']) DOM['rs-rank'].textContent = rankLine;
+      const isMax = !li.nextLevelMinXp || li.nextLevelMinXp <= li.levelMinXp;
+      if (DOM['rs-xp-text']) {
+        DOM['rs-xp-text'].textContent = isMax
+          ? T('rs.max', 'MAX RANK')
+          : `${(li.currentXp || 0) - (li.levelMinXp || 0)} / ${li.nextLevelMinXp - (li.levelMinXp || 0)} XP`;
+      }
+      if (DOM['rs-xp-fill']) {
+        const pct = Math.round(Math.max(0, Math.min(1, li.progress != null ? li.progress : 1)) * 100);
+        DOM['rs-xp-fill'].style.width = '0%';
+        requestAnimationFrame(() => requestAnimationFrame(() => { if (DOM['rs-xp-fill']) DOM['rs-xp-fill'].style.width = pct + '%'; }));
+      }
+      const levelUp = this._isLevelUp(prog) || !!data.forcePromotion;
+      if (DOM['rs-levelup']) DOM['rs-levelup'].hidden = !levelUp;
+      if (DOM['rs-levelup-name']) DOM['rs-levelup-name'].textContent = rankLine;
+      if (DOM['rs-streak']) DOM['rs-streak'].textContent = String(prog.winStreak != null ? prog.winStreak : 0);
+      if (DOM['rs-record']) DOM['rs-record'].textContent = `${prog.matchesWon || 0} / ${prog.matchesPlayed || 0}`;
+
+      const badges = Array.isArray(prog.newBadges) ? prog.newBadges : [];
+      if (DOM['rs-badges']) DOM['rs-badges'].hidden = badges.length === 0;
+      if (DOM['rs-badges-list']) {
+        DOM['rs-badges-list'].innerHTML = badges.map(b => {
+          const info = (typeof window.pfBadgeInfo === 'function' && window.pfBadgeInfo(b.id)) || { icon: b.icon, title: b.title, sub: '', tone: 'mustard' };
+          return `<div class="rs-badge"><span class="rs-badge__icon is-${esc(info.tone || 'mustard')}" aria-hidden="true">${esc(info.icon || '🏅')}</span>` +
+            `<div class="rs-badge__txt"><strong>${esc(info.title || b.id)}</strong><span>${esc(info.sub || '')}</span></div></div>`;
+        }).join('');
+      }
+
+      // Buttons
+      const next = DOM['result-btn-next'];
+      const nextText = DOM['result-btn-next-text'];
+      const canNext = !is2P && isWin;
+      if (next) {
+        next.style.display = canNext ? 'flex' : 'none';
+        if (canNext && nextText) {
+          if (f.stage >= 11) {
+            nextText.textContent = T('rs.to_gauntlet', 'GAUNTLET');
+          } else {
+            const opp = typeof window.pfCampaignOpponent === 'function' ? window.pfCampaignOpponent(f.stage + 1) : null;
+            nextText.textContent = opp && opp.name
+              ? fill(T('rs.next_named', 'NEXT: {name}'), { name: opp.name })
+              : T('rs.next', 'NEXT RIVAL');
           }
         }
-        if (DOM.btnRematch) {
-          DOM.btnRematch.style.display = 'flex';
-          const rematchText = is2P
-            ? (window.t ? window.t('result.rematch_2p') : 'REMATCH (P1 vs P2) ⚔️')
-            : (window.t ? window.t('result.rematch_1p') : 'REMATCH (RETRY DUEL) 🔄');
-          DOM.btnRematch.innerHTML = `<span class="material-symbols-outlined text-[16px] text-blue-700 mr-1.5">refresh</span><span>${rematchText}</span>`;
-        }
-        if (DOM.btnHub) {
-          DOM.btnHub.style.display = 'flex';
-          const hubText = (window.t ? window.t('result.return_hub') : 'RETURN TO CLASSROOM HUB 🚪');
-          DOM.btnHub.innerHTML = `<span class="material-symbols-outlined text-[16px] mr-1.5">logout</span><span>${hubText}</span>`;
-        }
-
-        if (DOM.vP1Name) DOM.vP1Name.textContent = profile.name || (is2P ? 'Player 1' : 'Student Fighter');
-        if (DOM.vP1Pen) DOM.vP1Pen.textContent = p1PenName;
-        if (DOM.vP1Score) DOM.vP1Score.textContent = `${p1Score} WINS`;
-
-        if (DOM.vP2Name) DOM.vP2Name.textContent = is2P ? 'Player 2 (Rival)' : oppName;
-        if (DOM.vP2Pen) DOM.vP2Pen.textContent = p2PenName;
-        if (DOM.vP2Score) DOM.vP2Score.textContent = `${p2Score} WINS`;
-
-        // Dynamic Teacher Remark & Signature based on performance
-        if (DOM.vTeacherNote && DOM.vTeacherSign) {
-          if (p2Score === 0) {
-            DOM.vTeacherNote.textContent = `"Remark: Exceptional wrist precision! Clean sweep without conceding a single round. Master of Desk Wars!"`;
-            DOM.vTeacherSign.textContent = `— Sharma Sir (Maths & Examination Proctor)`;
-          } else if (p1Score - p2Score === 1) {
-            DOM.vTeacherNote.textContent = `"Remark: Sensational clutch comeback under extreme table pressure! Outstanding fighting spirit."`;
-            DOM.vTeacherSign.textContent = `— Sharmila Ma'am (Class Teacher & Proctor)`;
-          } else {
-            DOM.vTeacherNote.textContent = `"Remark: Solid wrist flick trajectory. Keep pens safely inside geometry box during period changes!"`;
-            DOM.vTeacherSign.textContent = `— Sharmila Ma'am (Class Teacher & Proctor)`;
-          }
-        }
-
-        // Populate Round History List
-        if (DOM.vRoundList) {
-          const rounds = data.roundHistory || [
-            { winner: 'player', note: 'Reynolds Direct Flick ➔ Table Fall' },
-            { winner: 'player', note: 'Rebound Clash ➔ Spin Glider' },
-            { winner: 'opponent', note: 'Edge Balance Check ➔ Quick Tap' },
-            { winner: 'player', note: '68% Duel Rocket ➔ Teak Knockout!' }
-          ];
-
-          DOM.vRoundList.innerHTML = rounds.map((r, i) => {
-            const isRoundWin = (r === 'player' || (r && r.winner === 'player'));
-            const noteText = (r && r.note) || (isRoundWin ? 'Tactical Flick ➔ Boundary Fall' : 'Edge Slip ➔ Counter Knock');
-            const badgeClass = isRoundWin ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-slate-100 text-slate-600 border-slate-300';
-            const badgeText = isRoundWin ? 'WIN' : 'LOSS';
-            return `
-              <div class="flex items-center justify-between text-[11px] py-1 border-b border-dashed border-slate-300">
-                <span class="font-bold text-slate-800">R${i + 1}: ${noteText}</span>
-                <span class="px-2 py-0.2 rounded font-black text-[9px] border ${badgeClass}" style="font-family: 'Permanent Marker', cursive;">${badgeText}</span>
-              </div>
-            `;
-          }).join('');
-        }
-
-        const earnedXp = progResult.earnedXp || 350;
-        if (DOM.vXpBonus) DOM.vXpBonus.textContent = `+${earnedXp} XP`;
-
-        if (progResult.levelInfo && DOM.vRankLabel) {
-          DOM.vRankLabel.textContent = `Rank: ${progResult.levelInfo.title}`;
-        }
-        if (DOM.vXpFill) DOM.vXpFill.style.width = '100%';
-
-        // Level Up notice pill
-        if (DOM.vPromotionNotice) {
-          DOM.vPromotionNotice.style.display = progResult.isLevelUp ? 'flex' : 'none';
-        }
-      } else if (viewName === 'defeat') {
-        if (DOM.btnNext) DOM.btnNext.style.display = 'none';
-        if (DOM.btnRematch) {
-          DOM.btnRematch.style.display = 'flex';
-          const rematchText = is2P
-            ? (window.t ? window.t('result.rematch_2p') : 'REMATCH (P1 vs P2) ⚔️')
-            : (window.t ? window.t('result.rematch_defeat') : 'REMATCH! RECLAIM BENCH ⚔️');
-          DOM.btnRematch.innerHTML = `<span class="material-symbols-outlined text-[16px] text-rose-700 mr-1.5">swords</span><span>${rematchText}</span>`;
-        }
-        if (DOM.btnHub) {
-          DOM.btnHub.style.display = 'flex';
-          const hubText = (window.t ? window.t('result.return_hub') : 'RETURN TO CLASSROOM HUB 🚪');
-          DOM.btnHub.innerHTML = `<span class="material-symbols-outlined text-[16px] mr-1.5">logout</span><span>${hubText}</span>`;
-        }
-
-        if (DOM.dP1Name) DOM.dP1Name.textContent = profile.name || (is2P ? 'Player 1' : 'Student Fighter');
-        if (DOM.dP1Pen) DOM.dP1Pen.textContent = p1PenName;
-        if (DOM.dP1Score) DOM.dP1Score.textContent = `${p1Score} WINS`;
-
-        if (DOM.dP2Name) DOM.dP2Name.textContent = is2P ? 'Player 2 (Rival)' : oppName;
-        if (DOM.dP2Pen) DOM.dP2Pen.textContent = p2PenName;
-        if (DOM.dP2Score) DOM.dP2Score.textContent = `${p2Score} WINS`;
-
-        if (DOM.dSurrenderMsg) {
-          DOM.dSurrenderMsg.textContent = is2P
-            ? `BENCH CLAIMED BY PLAYER 2`
-            : `BENCH SURRENDERED TO ${oppName.toUpperCase()}`;
-        }
-
-        if (DOM.dTeacherNote) {
-          if (p1Score === 0) {
-            DOM.dTeacherNote.textContent = `"Remark: Table se pen neeche gira diya! Agle recess tak zero duel permission! Murga bano corridor me!"`;
-          } else {
-            DOM.dTeacherNote.textContent = `"Remark: Close match but lost bench grip! Work on table edge deflection angles before next recess."`;
-          }
-        }
-
-        if (DOM.dRoundList) {
-          DOM.dRoundList.innerHTML = `
-            <div class="flex items-center justify-between text-[11px] py-1 border-b border-dashed border-slate-300">
-              <span class="font-bold text-slate-800">R1: Corner Trap Defense</span>
-              <span class="px-2 py-0.2 rounded font-black text-[9px] border bg-slate-100 text-slate-600 border-slate-300">LOSS</span>
-            </div>
-            <div class="flex items-center justify-between text-[11px] py-1 border-b border-dashed border-slate-300">
-              <span class="font-bold text-slate-800">R2: Table Edge Balance Slip</span>
-              <span class="px-2 py-0.2 rounded font-black text-[9px] border bg-rose-100 text-rose-800 border-rose-300">OUT</span>
-            </div>
-          `;
-        }
-      } else if (viewName === 'promotion') {
-        if (DOM.btnNext) {
-          DOM.btnNext.style.display = 'flex';
-          DOM.btnNext.innerHTML = `<span>CLAIM ARSENAL REWARD & ADVANCE</span><span class="material-symbols-outlined text-[17px]">military_tech</span>`;
-          DOM.btnNext.onclick = () => {
-            if (window.showCompassBox) {
-              window.matchResultController.hide();
-              setTimeout(() => window.showCompassBox(), 150);
-            } else {
-              this.returnToHub();
-            }
-          };
-        }
-        if (DOM.btnRematch) DOM.btnRematch.style.display = 'none';
-        if (DOM.btnHub) DOM.btnHub.style.display = 'flex';
-
-        const lvl = (progResult.levelInfo) || { level: 2, title: 'Middle Row Rival' };
-        if (DOM.pNewRank) DOM.pNewRank.textContent = `🎖️ ${lvl.title.toUpperCase()} 🎖️`;
-        if (DOM.pOldRank) DOM.pOldRank.textContent = `Naya Admission (Lvl ${Math.max(1, lvl.level - 1)})`;
-        if (DOM.pWeaponName) DOM.pWeaponName.textContent = 'Cello Gripper 0.5mm';
+      }
+      if (DOM['result-btn-rematch']) DOM['result-btn-rematch'].classList.toggle('rs-btn--go', !canNext);
+      if (DOM['result-btn-rematch-text']) {
+        DOM['result-btn-rematch-text'].textContent = (!is2P && !isWin) ? T('rs.rematch_lost', 'RUN IT BACK') : T('rs.rematch', 'REMATCH');
       }
     },
 
-    clearPendingAudioTimers: function() {
-      if (this._levelUpTimer) {
-        clearTimeout(this._levelUpTimer);
-        this._levelUpTimer = null;
-      }
-      if (this._badgeTimer) {
-        clearTimeout(this._badgeTimer);
-        this._badgeTimer = null;
-      }
+    clearPendingAudioTimers: function () {
+      if (this._levelUpTimer) { clearTimeout(this._levelUpTimer); this._levelUpTimer = null; }
+      if (this._badgeTimer) { clearTimeout(this._badgeTimer); this._badgeTimer = null; }
     },
 
-    /**
-     * Hide certificate modal
-     */
-    hide: function() {
+    hide: function () {
       this.clearPendingAudioTimers();
       if (!DOM.overlay) cacheDOM();
       if (!DOM.overlay) return;
       DOM.overlay.classList.add('result-dismissed');
+      state.visible = false;
       setTimeout(() => {
-        DOM.overlay.style.display = 'none';
-        state.visible = false;
+        if (!state.visible && DOM.overlay) DOM.overlay.style.display = 'none';
       }, 300);
     },
 
-    /**
-     * Rematch action
-     */
-    rematch: function() {
+    rematch: function () {
       this.hide();
       setTimeout(() => {
-        if (window.gameEngine) {
-          window.gameEngine.resetSandbox();
-        }
-        if (window.AudioManager) {
-          window.AudioManager.startArenaAmbience();
-        }
+        if (window.gameEngine) window.gameEngine.resetSandbox();
+        if (window.AudioManager) window.AudioManager.startArenaAmbience();
         if (window.hudController) {
           window.hudController.show();
           window.hudController.updateScore(0, 0, 3);
@@ -401,55 +284,43 @@
       }, 150);
     },
 
-    /**
-     * Next Opponent / Stage action (Stay in Arena for Next Bench)
-     */
-    nextOpponent: function() {
+    nextOpponent: function () {
       this.hide();
       setTimeout(() => {
-        let saved = {};
-        try { saved = JSON.parse(localStorage.getItem('penfight_save_v2') || '{}'); } catch(e) {}
-        const progression = saved.progression || {};
+        const save = readSave();
+        const progression = save.progression || {};
         const currentStage = (window.gameEngine && window.gameEngine.currentStageId) || progression.currentStageId || 1;
-        
         if (currentStage >= 11) {
-          if (window.showCampaignMap) window.showCampaignMap();
+          if (window.pfNavigate) window.pfNavigate('gauntlet');
+          else if (window.showCampaignMap) window.showCampaignMap();
           else if (window.showMainMenu) window.showMainMenu();
           return;
         }
-
-        const nextStage = currentStage + 1;
-        if (typeof window.launchStageMatch === 'function') {
-          window.launchStageMatch(nextStage);
-        } else if (window.showCampaignMap) {
-          window.showCampaignMap();
-        }
+        if (typeof window.launchStageMatch === 'function') window.launchStageMatch(currentStage + 1);
+        else if (window.showCampaignMap) window.showCampaignMap();
       }, 150);
     },
 
-    /**
-     * Return to Main Menu Hub
-     */
-    returnToHub: function() {
+    openHonors: function () {
       this.hide();
       setTimeout(() => {
-        if (window.showMainMenu) {
-          window.showMainMenu();
-        }
+        if (window.pfNavigate) window.pfNavigate('honors');
+        else if (window.showTrophyCabinet) window.showTrophyCabinet('trophies');
       }, 150);
     },
 
-    /**
-     * React to language change
-     */
-    onLanguageChange: function(lang) {
+    returnToHub: function () {
+      this.hide();
+      setTimeout(() => {
+        if (window.showMainMenu) window.showMainMenu();
+      }, 150);
+    },
+
+    onLanguageChange: function () {
       if (!cacheDOM()) return;
-      if (state.visible && state.matchData) {
-        this.switchView(state.currentView);
-      }
+      if (state.visible && state.matchData) this.render();
     }
   };
 
-  // Expose global controller
   window.matchResultController = matchResultController;
 })();

@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import RAPIER from 'rapier';
-import { createDeskMesh, updateBlackboardDisplay } from './desk.js?v=sv1998_pbr_v2';
+import { createDeskMesh, updateBlackboardDisplay } from './desk.js?v=gmg_p2';
 import { PEN_CONFIGS, createPenMesh } from './pens.js?v=pbr_restitution_048';
 import { synth } from './sound.js';
 import { ProgressionEngine, CAMPAIGN_STAGES, BADGES, LEVELS } from './progression.js?v=p2_s4';
-import { storage } from './storage.js?v=p2_s5';
+import { storage } from './storage.js?v=gmg_fix1';
 import { MatchRules, MatchState } from './rules.js?v=p3_s17_alt_turns';
 import { PCOpponentController } from './bot.js?v=p3_s20_friction060';
 
@@ -610,7 +610,8 @@ class GameEngine {
     const outcome = this.rules.evaluateTurnOutcome(this.playerPen.isFallen, this.opponentPen.isFallen);
     const is2P = this.rules.mode === 'pass_and_play';
     const p1Label = is2P ? "P1" : "PLAYER";
-    const p2Label = is2P ? "P2" : "OPPONENT";
+    const p2Label = is2P ? "P2" : "RIVAL";
+    const tr = (k, fb) => (typeof window.t === 'function' && window.t(k) !== k) ? window.t(k) : fb;
 
     // 1. Blackboard chalk announcement
     if (outcome.type === 'DRAW_REFLICK') {
@@ -635,9 +636,9 @@ class GameEngine {
     if (window.hudController && outcome.score) {
       window.hudController.updateScore(outcome.score.player, outcome.score.opponent, this.rules.targetWins || 3);
       if (outcome.winner === 'player') {
-        window.hudController.setBanner('KNOCKOUT! 💥', `${p1Label} scored a point!`, 'POINT');
+        window.hudController.setBanner('KNOCKOUT! 💥', is2P ? tr('hud.ko_p1', 'Player 1 scored a point!') : tr('hud.ko_you', 'You scored a point!'), 'POINT');
       } else if (outcome.winner === 'opponent') {
-        window.hudController.setBanner('KNOCKOUT! 💥', `${p2Label} scored a point!`, 'POINT');
+        window.hudController.setBanner('KNOCKOUT! 💥', is2P ? tr('hud.ko_p2', 'Player 2 scored a point!') : tr('hud.ko_rival', 'The rival scored a point!'), 'POINT');
       } else if (outcome.reFlick) {
         window.hudController.setBanner('DOUBLE FALL! 🔄', 'Both pens fell! Re-flick round!', 'TIE');
       }
@@ -672,8 +673,8 @@ class GameEngine {
         this.storage.save({ progression: this.progression.getState() });
 
         const chalkMsg = isWin 
-          ? `VICTORY! +${progResult.earnedXp} XP (${progResult.levelInfo.title})`
-          : `DEFEAT! +${progResult.earnedXp} XP (${progResult.levelInfo.title})`;
+          ? `VICTORY! +${progResult.earnedXp} XP (${window.pfRankName ? window.pfRankName(progResult.levelInfo.level) : progResult.levelInfo.title})`
+          : `DEFEAT! +${progResult.earnedXp} XP (${window.pfRankName ? window.pfRankName(progResult.levelInfo.level) : progResult.levelInfo.title})`;
         updateBlackboardDisplay(chalkMsg);
 
         // Step 3.8: Trigger School Report Card Certificate modal after knockout celebration
@@ -687,7 +688,7 @@ class GameEngine {
               progResult,
               playerPen: this.playerPenConfigKey || 'reynolds045',
               opponentPen: this.opponentPenConfigKey || 'trimax',
-              opponentName: is2P ? 'Player 2 (Rival)' : (window.currentStageOpponent?.name || "Bunty 'Backbencher'")
+              opponentName: is2P ? ((typeof window.t === 'function' && window.t('vs.p2') !== 'vs.p2') ? window.t('vs.p2') : 'PLAYER 2') : (((window.pfCampaignOpponent && window.pfCampaignOpponent(this.currentStageId || 1)) || {}).name || 'RIVAL')
             });
           }
         }, 2200);
@@ -742,8 +743,8 @@ class GameEngine {
       this.storage.save({ progression: this.progression.getState() });
 
       const chalkMsg = isWin 
-        ? `VICTORY! +${progResult.earnedXp} XP (${progResult.levelInfo.title})`
-        : `DEFEAT! +${progResult.earnedXp} XP (${progResult.levelInfo.title})`;
+        ? `VICTORY! +${progResult.earnedXp} XP (${window.pfRankName ? window.pfRankName(progResult.levelInfo.level) : progResult.levelInfo.title})`
+        : `DEFEAT! +${progResult.earnedXp} XP (${window.pfRankName ? window.pfRankName(progResult.levelInfo.level) : progResult.levelInfo.title})`;
       updateBlackboardDisplay(chalkMsg);
 
       setTimeout(() => {
@@ -756,7 +757,7 @@ class GameEngine {
             progResult,
             playerPen: this.playerPenConfigKey || 'reynolds045',
             opponentPen: this.opponentPenConfigKey || 'trimax',
-            opponentName: is2P ? 'Player 2 (Rival)' : (window.currentStageOpponent?.name || "Bunty 'Backbencher'")
+            opponentName: is2P ? ((typeof window.t === 'function' && window.t('vs.p2') !== 'vs.p2') ? window.t('vs.p2') : 'PLAYER 2') : (((window.pfCampaignOpponent && window.pfCampaignOpponent(this.currentStageId || 1)) || {}).name || 'RIVAL')
           });
         }
       }, 2200);
@@ -769,12 +770,18 @@ class GameEngine {
     if (window.hudController) {
       if (this.rules.matchOver) {
         const isWin = this.rules.winner === 'player';
-        window.hudController.setBanner(
-          isWin ? 'VICTORY! 🏆' : 'DEFEATED! 💀',
-          isWin ? 'Great match! Bench belongs to you!' : 'Defeated by rival! Better luck next recess!',
-          isWin ? 'WINNER' : 'FALLEN',
-          4000
-        );
+        const tr = (k, fb, v) => (typeof window.t === 'function' && window.t(k, v || {}) !== k) ? window.t(k, v || {}) : fb;
+        if (is2P) {
+          const who = isWin ? tr('vs.p1', 'PLAYER 1') : tr('vs.p2', 'PLAYER 2');
+          window.hudController.setBanner(tr('hud.pp_win_title', `${who} WINS!`, { p: who }), tr('hud.pp_win_sub', 'Hand over the phone for a rematch!'), 'WINNER', 4000);
+        } else {
+          window.hudController.setBanner(
+            isWin ? 'VICTORY! 🏆' : 'DEFEATED! 💀',
+            isWin ? 'Great match! The desk is yours!' : 'The rival took this one. Run it back!',
+            isWin ? 'WINNER' : 'FALLEN',
+            4000
+          );
+        }
       } else if (this.rules.state === MatchState.P1_AIMING) {
         window.hudController.setTurn('P1');
       } else if (this.rules.state === MatchState.OPPONENT_AIMING) {

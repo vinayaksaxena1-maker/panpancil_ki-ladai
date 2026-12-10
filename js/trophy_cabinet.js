@@ -1,432 +1,338 @@
 /**
- * D:\FInal\js\trophy_cabinet.js
- * Step 3.9: Trophy Cabinet & Offline Settings Controller
- * 
- * Manages:
- * 1. 16-Badge Classroom Enamel Pin Grid (Unlocked shiny pins vs Locked pencil sketches)
- * 2. Enamel Pin Inspect Modal Sheet (Metallic badge, lore feat, teacher red ink sign, pin to profile)
- * 3. Audio & Rules Settings Drawer (SFX Volume, Ambiance, Whistle, Official Code of Conduct, Clear Career Data)
- * 
- * Invariant: 100% Decoupled, reads/writes persistent storage cleanly.
+ * js/trophy_cabinet.js — Redesign Screen 5: Honors (badges) + Settings controller
+ * Stitch 04 "Stealth Badges" layout, Gully Manga Gauntlet dark comic. School wording removed.
+ *
+ * - 16 badge cards. Badge IDs match js/progression.js (locked file), which is what unlocks them.
+ * - Unlocked / locked filter, mastery meter, tier, player card (real stats from the save).
+ * - Settings: language pack, SFX / ambience volume, fight rules, reset progress.
+ * Reads penfight_save_v2 directly. 100% offline.
  */
-
 (function initTrophyCabinetController() {
+  // tone: mustard | teal | red. rarity: common | rare | epic | legend.
+  // progress(save) → [current, target] for locked badges where the save can show it.
+  const stageProg = target => s => [Math.max(0, ((s.progression && s.progression.highestStageUnlocked) || 1) - 1), target];
   const BADGES_METADATA = [
-    {
-      id: "FIRST_BLOOD",
-      no: "#01",
-      title: "Pehli Jeet",
-      sub: "First Match Victory",
-      tier: "gold",
-      icon: "🩸",
-      feat: "Pehli baar kisi match me jeet darj ki!",
-      bonus: "+50 Khiladi XP • Pehla Kadam",
-      note: '"Monitor ki shikayat bekar gayi. Fair game! - Signed Sharma Sir"',
-      defaultUnlocked: false
-    },
-    {
-      id: "CLEAN_SWEEP",
-      no: "#02",
-      title: "3-0 White Wash",
-      sub: "Undefeated Clean Sweep",
-      tier: "blue",
-      icon: "🧹",
-      feat: "Bina ek bhi round haare 3-0 se match jeeta!",
-      bonus: "+75 Khiladi XP • Clean Sweep",
-      note: '"Opponent ko ek mauka tak nahi diya! - Bench Mates"',
-      defaultUnlocked: false
-    },
-    {
-      id: "COMEBACK_HERO",
-      no: "#03",
-      title: "0-2 se Palatwar",
-      sub: "Clutch 3-2 Win",
-      tier: "rose",
-      icon: "🔄",
-      feat: "Pehle 2 round haar kar agle 3 jeet kar match palat diya!",
-      bonus: "+250 Khiladi XP • Clutch God",
-      note: '"Himmat nahi haari is ladke ne, kya comeback tha! - Sports Teacher"',
-      defaultUnlocked: false
-    },
-    {
-      id: "EDGE_SURVIVOR",
-      no: "#04",
-      title: "Desk Edge Clutch",
-      sub: "Saved Pen on Table Cliff",
-      tier: "cyan",
-      icon: "🧗",
-      feat: "Desk ke bilkul kinar par girne se bachkar round jeeta!",
-      bonus: "+180 Khiladi XP • Edge Balance +15%",
-      note: '"Gravitation ka niyam tod diya is ladke ne! - Physics Sir"',
-      defaultUnlocked: false
-    },
-    {
-      id: "HARD_CHAMPION",
-      no: "#05",
-      title: "Class Topper",
-      sub: "Defeated Hard AI Bot",
-      tier: "purple",
-      icon: "🥇",
-      feat: "Hard difficulty bot ko duel me dho daala!",
-      bonus: "+300 Khiladi XP • Genius Aura",
-      note: '"Iska calculation computer se bhi tez hai! - Maths Sir"',
-      defaultUnlocked: false
-    },
-    {
-      id: "HEAVY_KNOCKOUT",
-      no: "#06",
-      title: "Trimax Blast",
-      sub: "Heavy Pen Knockout Hit",
-      tier: "amber",
-      icon: "💥",
-      feat: "Bhari Trimax ya Nataraj pen se opponent ko uda diya!",
-      bonus: "+200 Khiladi XP • Snap Force +8%",
-      note: '"Bench par aawaz kam karo, agle room me test chal raha hai! - PT Sir"',
-      defaultUnlocked: false
-    },
-    {
-      id: "IRON_DEFENSE",
-      no: "#07",
-      title: "Loha Shield",
-      sub: "Zero Pen Falls in Match",
-      tier: "indigo",
-      icon: "🛡️",
-      feat: "Poore match me ek baar bhi pen desk se neeche nahi giri!",
-      bonus: "+220 Khiladi XP • Solid Defense",
-      note: '"M-seal ya rubber band ke bina jeetna kamaal hai. - Senior Bhaiya"',
-      defaultUnlocked: false
-    },
-    {
-      id: "MONITOR_DETHRONED",
-      no: "#08",
-      title: "Class Monitor Down",
-      sub: "Defeat Stage 3 Monitor",
-      tier: "purple",
-      icon: "📉",
-      feat: "Stage 3 me Class 7-A ke Monitor Aditya ko haraya!",
-      bonus: "+250 Khiladi XP • Classroom Respect +50%",
-      note: '"Blackboard par se mera naam mita diya gaya! - Monitor Nitin"',
-      defaultUnlocked: false
-    },
-    {
-      id: "INTERSECTION_HERO",
-      no: "#09",
-      title: "Inter-Section Hero",
-      sub: "Cleared Class 7 Section C",
-      tier: "gold",
-      icon: "⚔️",
-      feat: "Stage 6 me Class 7 Overall Champion ko hara kar Section 7 jeeti!",
-      bonus: "+400 Khiladi XP • Row Sovereign Title",
-      note: '"Section B ka naam roshan kiya annual tournament me. - Class Teacher"',
-      defaultUnlocked: false
-    },
-    {
-      id: "SENIOR_SLAYER",
-      no: "#10",
-      title: "Seniors Slayer",
-      sub: "Defeat Stage 9 Senior",
-      tier: "silver",
-      icon: "⚡",
-      feat: "Stage 9 me 8th class ke Heavy Trimax King Kabir ko dho daala!",
-      bonus: "+350 Khiladi XP • Corridor Legend",
-      note: '"8th class wale junior se haar gaye, ab canteen me muh chupayenge! - Corridor Gossip"',
-      defaultUnlocked: false
-    },
-    {
-      id: "SCHOOL_LEGEND",
-      no: "#11",
-      title: "School Legend",
-      sub: "Cleared Stage 11 Grand Finale",
-      tier: "gold",
-      icon: "👑",
-      feat: "Stage 11 School Grand Finale jeet kar Champion bane!",
-      bonus: "+1000 Khiladi XP • Saraswati Gold Trophy",
-      note: '"Annual Day par trophy di jayegi assembly me! - Principal Sir"',
-      defaultUnlocked: false
-    },
-    {
-      id: "SPIN_MASTER",
-      no: "#12",
-      title: "Cut-Shot Master",
-      sub: "Curved Spin Trajectory",
-      tier: "teal",
-      icon: "🌪️",
-      feat: "Dhakkan ya Nib ke tip par marke spin se opponent giraya!",
-      bonus: "+190 Khiladi XP • Spin Mastery +15%",
-      note: '"Curve trajectory dekhkar poori class ne table thoki! - Bench Mates"',
-      defaultUnlocked: false
-    },
-    {
-      id: "SWIFT_FINISH",
-      no: "#13",
-      title: "Rapid Duel",
-      sub: "Win Match in <= 6 Flicks",
-      tier: "slate",
-      icon: "⏱️",
-      feat: "Kul 6 ya usse kam total flicks me poora match jeeta!",
-      bonus: "+220 Khiladi XP • Speed Demon",
-      note: '"Pata hi nahi chala match kab shuru hua kab khatam! - Spectator"',
-      defaultUnlocked: false
-    },
-    {
-      id: "PERFECT_STREAK",
-      no: "#14",
-      title: "5 Win Streak",
-      sub: "Won 5 Consecutive Matches",
-      tier: "rose",
-      icon: "🔥",
-      feat: "Lagaatar 5 match bina haare jeete!",
-      bonus: "+300 Khiladi XP • Hot Hands",
-      note: '"Isko koi nahi rok sakta, unbeaten run chal rahi hai! - Classmate"',
-      defaultUnlocked: false
-    },
-    {
-      id: "DUAL_WARRIOR",
-      no: "#15",
-      title: "2-Player Dost",
-      sub: "Play 3 Pass & Play Matches",
-      tier: "blue",
-      icon: "👥",
-      feat: "Ek hi phone par 3 Pass & Play matches khele!",
-      bonus: "+150 Khiladi XP • Best Friend",
-      note: '"Dosti aur Pen Fight, dono saath-saath! - Tiwari Sir"',
-      defaultUnlocked: false
-    },
-    {
-      id: "COLLECTOR",
-      no: "#16",
-      title: "Compass Box Master",
-      sub: "Used All 6 Battle Pens",
-      tier: "amber",
-      icon: "🧰",
-      feat: "Sabhi 6 authorized school pens se kam se kam 1 match khela!",
-      bonus: "+350 Khiladi XP • Master Collector",
-      note: '"Camlin box me har brand ka hathiyar hai iske paas! - Monitor"',
-      defaultUnlocked: false
-    }
+    { id: "FIRST_BLOOD", icon: "🩸", tone: "mustard", rarity: "common",
+      title: "First Blood", sub: "The opening win",
+      desc: "Knocked your first rival pen off the desk and took the match.",
+      how: "Win any match" },
+    { id: "CLEAN_SWEEP", icon: "🧹", tone: "teal", rarity: "rare",
+      title: "Whitewash", sub: "3–0, no mercy",
+      desc: "Took every single round. The rival never got on the board.",
+      how: "Win a match 3–0" },
+    { id: "COMEBACK_HERO", icon: "🔄", tone: "red", rarity: "epic",
+      title: "The Palatwar", sub: "0–2 down, 3–2 up",
+      desc: "Lost the first two rounds, then won the next three in a row.",
+      how: "Win 3–2 after losing the first 2 rounds" },
+    { id: "EDGE_SURVIVOR", icon: "🧗", tone: "teal", rarity: "rare",
+      title: "Edge Walker", sub: "Saved on the cliff",
+      desc: "Your pen hung on at the very edge of the desk and still won the round.",
+      how: "Survive on the desk edge and win" },
+    { id: "HARD_CHAMPION", icon: "🥇", tone: "mustard", rarity: "epic",
+      title: "Bot Breaker", sub: "Beat the Hard bot",
+      desc: "Out-flicked the toughest bot setting in the game.",
+      how: "Win a match on Hard" },
+    { id: "HEAVY_KNOCKOUT", icon: "💥", tone: "red", rarity: "common",
+      title: "Heavy Hitter", sub: "Big pen, big blast",
+      desc: "Smashed a rival off the desk with a heavyweight pen.",
+      how: "Win using Trimax or Nataraj 621" },
+    { id: "IRON_DEFENSE", icon: "🛡️", tone: "teal", rarity: "rare",
+      title: "Iron Wall", sub: "Never fell once",
+      desc: "Your pen did not leave the desk in any round of the match.",
+      how: "Win without your pen ever falling off" },
+    { id: "MONITOR_DETHRONED", icon: "🎯", tone: "mustard", rarity: "common",
+      title: "Rising Rival", sub: "Gauntlet stage 3 cleared",
+      desc: "Beat Aditya and broke into the Gauntlet for real.",
+      how: "Win Gauntlet stage 3", progress: stageProg(3) },
+    { id: "INTERSECTION_HERO", icon: "⚔️", tone: "teal", rarity: "rare",
+      title: "Halfway Hero", sub: "Gauntlet stage 6 cleared",
+      desc: "Six rivals down. The Gauntlet is starting to fear your flick.",
+      how: "Win Gauntlet stage 6", progress: stageProg(6) },
+    { id: "SENIOR_SLAYER", icon: "⚡", tone: "red", rarity: "epic",
+      title: "Giant Slayer", sub: "Gauntlet stage 9 cleared",
+      desc: "Took down one of the heaviest hitters on the path.",
+      how: "Win Gauntlet stage 9", progress: stageProg(9) },
+    { id: "SCHOOL_LEGEND", icon: "👑", tone: "mustard", rarity: "legend",
+      title: "Desk Legend", sub: "Final boss defeated",
+      desc: "Cleared all 11 Gauntlet stages and beat Dev in the final.",
+      how: "Win Gauntlet stage 11", progress: stageProg(11) },
+    { id: "SPIN_MASTER", icon: "🌪️", tone: "teal", rarity: "rare",
+      title: "Cut-Shot Master", sub: "Curved the flick",
+      desc: "Won a match with a spinning flick that bent around the desk.",
+      how: "Win with a spin flick" },
+    { id: "SWIFT_FINISH", icon: "⏱️", tone: "red", rarity: "epic",
+      title: "Speed Duel", sub: "Done in 6 flicks",
+      desc: "Finished the whole match before the rival could settle in.",
+      how: "Win a match in 6 flicks or fewer" },
+    { id: "PERFECT_STREAK", icon: "🔥", tone: "red", rarity: "epic",
+      title: "On Fire", sub: "5 wins in a row",
+      desc: "Five straight wins without a single loss in between.",
+      how: "Win 5 matches in a row",
+      progress: s => [Math.min(5, (s.progression && (s.progression.highestWinStreak || s.progression.winStreak)) || 0), 5] },
+    { id: "DUAL_WARRIOR", icon: "👥", tone: "teal", rarity: "common",
+      title: "Dost Duel", sub: "Friends on one phone",
+      desc: "Passed the phone around and fought your friends face to face.",
+      how: "Play 3 Friend Duel matches",
+      progress: s => [Math.min(3, (s.progression && s.progression.passAndPlayCount) || 0), 3] },
+    { id: "COLLECTOR", icon: "🧰", tone: "mustard", rarity: "legend",
+      title: "Full Pouch", sub: "Fought with all 6 pens",
+      desc: "Took every pen in the pouch into a real fight.",
+      how: "Play a match with each of the 6 pens",
+      progress: s => [Math.min(6, ((s.progression && s.progression.pensUsed) || []).length), 6] }
   ];
 
-  const state = {
-    visible: false,
-    currentTab: 'trophies', // 'trophies' | 'settings'
-    activeInspectId: null
-  };
+  // Tier by badge count: [min badges, key, English fallback]
+  const TIERS = [
+    [0, 'rookie', 'ROOKIE'],
+    [3, 'contender', 'CONTENDER'],
+    [7, 'gully_don', 'GULLY DON'],
+    [11, 'desk_boss', 'DESK BOSS'],
+    [16, 'legend', 'LEGEND']
+  ];
 
+  const state = { visible: false, currentTab: 'trophies', filter: 'all' };
   const DOM = {};
+
+  const T = (k, fb) => (typeof window.t === 'function' && window.t(k) && window.t(k) !== k) ? window.t(k) : fb;
+  const fmt = (s, vars) => String(s).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   function cacheDOM() {
     DOM.overlay = document.getElementById('trophy-cabinet-overlay');
     if (!DOM.overlay) return false;
-
-    DOM.tabTrophiesBtn = document.getElementById('cabinet-tab-trophies-btn');
-    DOM.tabSettingsBtn = document.getElementById('cabinet-tab-settings-btn');
-    DOM.viewTrophies = document.getElementById('cabinet-view-trophies');
-    DOM.viewSettings = document.getElementById('cabinet-view-settings');
-
-    DOM.pinGrid = document.getElementById('cabinet-pin-grid');
-    DOM.pinsCountHeader = document.getElementById('cabinet-pins-count-header');
-    DOM.pinsCountTab = document.getElementById('cabinet-pins-count-tab');
-    DOM.studentName = document.getElementById('cabinet-student-name');
-    DOM.studentRoll = document.getElementById('cabinet-student-roll');
-    DOM.currentRank = document.getElementById('cabinet-current-rank');
-
-    // Inspect Modal
-    DOM.inspectModal = document.getElementById('pin-inspect-modal');
-    DOM.inspectBadgeNo = document.getElementById('pin-inspect-badge-no');
-    DOM.inspectIcon = document.getElementById('pin-inspect-icon');
-    DOM.inspectTitle = document.getElementById('pin-inspect-title');
-    DOM.inspectSub = document.getElementById('pin-inspect-sub');
-    DOM.inspectStatusPill = document.getElementById('pin-inspect-status-pill');
-    DOM.inspectFeat = document.getElementById('pin-inspect-feat');
-    DOM.inspectBonus = document.getElementById('pin-inspect-bonus');
-    DOM.inspectNote = document.getElementById('pin-inspect-note');
-    DOM.inspectPinBtn = document.getElementById('pin-inspect-pin-btn');
-
-    // Audio & Settings Elements
-    DOM.sfxSlider = document.getElementById('setting-sfx-slider');
-    DOM.sfxVal = document.getElementById('setting-sfx-val');
-    DOM.ambianceSlider = document.getElementById('setting-ambiance-slider');
-    DOM.ambianceVal = document.getElementById('setting-ambiance-val');
-    DOM.whistleToggle = document.getElementById('setting-whistle-toggle');
-
+    const $ = id => document.getElementById(id);
+    DOM.scroll = $('hb-scroll');
+    DOM.tabTrophiesBtn = $('cabinet-tab-trophies-btn');
+    DOM.tabSettingsBtn = $('cabinet-tab-settings-btn');
+    DOM.viewTrophies = $('cabinet-view-trophies');
+    DOM.viewSettings = $('cabinet-view-settings');
+    DOM.pinGrid = $('cabinet-pin-grid');
+    DOM.pinsCountHeader = $('cabinet-pins-count-header');
+    DOM.pinsCountTab = $('cabinet-pins-count-tab');
+    DOM.currentRank = $('cabinet-current-rank');
+    DOM.studentName = $('cabinet-student-name');
+    DOM.sfxSlider = $('setting-sfx-slider');
+    DOM.sfxVal = $('setting-sfx-val');
+    DOM.ambianceSlider = $('setting-ambiance-slider');
+    DOM.ambianceVal = $('setting-ambiance-val');
+    DOM.ambianceToggle = $('setting-ambiance-toggle');
+    DOM.toast = $('hb-toast');
+    DOM.toastText = $('hb-toast-text');
     return true;
   }
 
-  function getUnlockedBadgeIds() {
-    let saved = {};
-    try { saved = JSON.parse(localStorage.getItem('penfight_save_v2') || '{}'); } catch(e) {}
+  function readSave() {
+    try { return JSON.parse(localStorage.getItem('penfight_save_v2') || '{}') || {}; } catch (e) { return {}; }
+  }
+
+  function getUnlockedBadgeIds(save) {
+    const s = save || readSave();
     const unlocked = new Set();
-
-    // Default unlocks
-    BADGES_METADATA.forEach(b => {
-      if (b.defaultUnlocked) unlocked.add(b.id);
-    });
-
-    const savedBadges = (saved.progression && (saved.progression.unlockedBadges || saved.progression.badges)) || [];
-    if (Array.isArray(savedBadges)) {
-      savedBadges.forEach(id => unlocked.add(id));
-    }
+    const saved = (s.progression && (s.progression.unlockedBadges || s.progression.badges)) || [];
+    if (Array.isArray(saved)) saved.forEach(id => unlocked.add(id));
     return unlocked;
+  }
+
+  function tierFor(count) {
+    let cur = TIERS[0], next = null;
+    for (let i = 0; i < TIERS.length; i++) {
+      if (count >= TIERS[i][0]) { cur = TIERS[i]; next = TIERS[i + 1] || null; }
+    }
+    return { cur, next };
+  }
+
+  function badgeText(b) {
+    const k = 'hb.b.' + b.id + '.';
+    return {
+      title: T(k + 't', b.title), sub: T(k + 's', b.sub),
+      desc: T(k + 'd', b.desc), how: T(k + 'h', b.how)
+    };
   }
 
   const trophyCabinetController = {
     show: function(initialTab = 'trophies') {
       if (!cacheDOM()) return;
       state.visible = true;
-
-      // Close other conflicting overlays
       if (window.hudController) window.hudController.hide();
       if (window.matchResultController) window.matchResultController.hide();
 
-      this.hydrateProfile();
+      this.render();
       this.hydrateAudioSettings();
-      this.renderPinGrid();
       this.switchTab(initialTab);
 
       DOM.overlay.style.display = 'flex';
-      requestAnimationFrame(() => {
-        DOM.overlay.classList.remove('cabinet-dismissed');
-      });
+      if (typeof window.translateDOM === 'function') window.translateDOM(DOM.overlay);
+      requestAnimationFrame(() => DOM.overlay.classList.remove('cabinet-dismissed'));
     },
 
-    hide: function() {
+    // skipMenu: true when pfNavigate is moving to another screen (it opens the target itself)
+    hide: function(skipMenu) {
       if (!cacheDOM()) return;
-      if (typeof window.showMainMenu === 'function') {
-        window.showMainMenu();
-      }
+      if (!skipMenu && typeof window.showMainMenu === 'function') window.showMainMenu();
       DOM.overlay.classList.add('cabinet-dismissed');
       setTimeout(() => {
         DOM.overlay.style.display = 'none';
         state.visible = false;
-      }, 300);
+      }, 250);
     },
 
     switchTab: function(tab) {
       if (!cacheDOM()) return;
-      state.currentTab = tab;
+      state.currentTab = tab === 'settings' ? 'settings' : 'trophies';
+      const isSet = state.currentTab === 'settings';
+      if (DOM.tabTrophiesBtn) { DOM.tabTrophiesBtn.classList.toggle('is-active', !isSet); DOM.tabTrophiesBtn.setAttribute('aria-selected', String(!isSet)); }
+      if (DOM.tabSettingsBtn) { DOM.tabSettingsBtn.classList.toggle('is-active', isSet); DOM.tabSettingsBtn.setAttribute('aria-selected', String(isSet)); }
+      if (DOM.viewTrophies) DOM.viewTrophies.style.display = isSet ? 'none' : '';
+      if (DOM.viewSettings) DOM.viewSettings.style.display = isSet ? '' : 'none';
+      if (DOM.scroll) DOM.scroll.scrollTop = 0;
+    },
 
-      if (tab === 'trophies') {
-        if (DOM.tabTrophiesBtn) {
-          DOM.tabTrophiesBtn.className = "flex-1 py-2 px-3 rounded-xl bg-amber-200 border-2 border-slate-900 font-black text-[12px] text-slate-900 shadow-[0_2.5px_0_0_#0f172a] flex items-center justify-center gap-1.5 cursor-pointer";
-        }
-        if (DOM.tabSettingsBtn) {
-          DOM.tabSettingsBtn.className = "flex-1 py-2 px-3 rounded-xl bg-white hover:bg-slate-50 border-2 border-slate-900 font-bold text-[12px] text-slate-700 shadow-[0_2px_0_0_#0f172a] flex items-center justify-center gap-1.5 cursor-pointer";
-        }
-        if (DOM.viewTrophies) DOM.viewTrophies.style.display = 'block';
-        if (DOM.viewSettings) DOM.viewSettings.style.display = 'none';
-      } else {
-        if (DOM.tabTrophiesBtn) {
-          DOM.tabTrophiesBtn.className = "flex-1 py-2 px-3 rounded-xl bg-white hover:bg-slate-50 border-2 border-slate-900 font-bold text-[12px] text-slate-700 shadow-[0_2px_0_0_#0f172a] flex items-center justify-center gap-1.5 cursor-pointer";
-        }
-        if (DOM.tabSettingsBtn) {
-          DOM.tabSettingsBtn.className = "flex-1 py-2 px-3 rounded-xl bg-amber-200 border-2 border-slate-900 font-black text-[12px] text-slate-900 shadow-[0_2.5px_0_0_#0f172a] flex items-center justify-center gap-1.5 cursor-pointer";
-        }
-        if (DOM.viewTrophies) DOM.viewTrophies.style.display = 'none';
-        if (DOM.viewSettings) DOM.viewSettings.style.display = 'block';
-      }
+    setFilter: function(f) {
+      state.filter = ['all', 'unlocked', 'locked'].includes(f) ? f : 'all';
+      this.renderPinGrid();
+    },
+
+    render: function() {
+      this.hydrateProfile();
+      this.renderPinGrid();
     },
 
     hydrateProfile: function() {
-      let saved = {};
-      try { saved = JSON.parse(localStorage.getItem('penfight_save_v2') || '{}'); } catch(e) {}
-      const profile = saved.profile || {};
-      const progression = saved.progression || {};
+      const save = readSave();
+      const prog = save.progression || {};
+      const profile = save.profile || {};
+      const unlocked = getUnlockedBadgeIds(save);
+      const n = unlocked.size, total = BADGES_METADATA.length;
+      const $ = id => document.getElementById(id);
+      const set = (id, v) => { const el = $(id); if (el) el.textContent = v; };
 
-      if (DOM.studentName) DOM.studentName.textContent = (profile.name || 'Arjun "Thunder"').toUpperCase();
-      if (DOM.studentRoll) DOM.studentRoll.textContent = `ROLL NO: #${profile.rollNo || '14'} | CLASS: 7TH - B`;
+      set('hb-mastery-pct', Math.round((n / total) * 100) + '%');
+      set('hb-title-sticker', `${n}/${total}`);
+      if (DOM.pinsCountHeader) DOM.pinsCountHeader.textContent = `${n} / ${total}`;
+      if (DOM.pinsCountTab) DOM.pinsCountTab.textContent = `${T('hb.tab_badges', 'BADGES')} (${n}/${total})`;
 
-      const unlockedSet = getUnlockedBadgeIds();
-      const countText = `${unlockedSet.size} of 16 Pins Pinned`;
-      if (DOM.pinsCountHeader) DOM.pinsCountHeader.textContent = countText;
-      if (DOM.pinsCountTab) DOM.pinsCountTab.textContent = `Trophies (${unlockedSet.size}/16)`;
+      const { cur, next } = tierFor(n);
+      const tierName = T('hb.tiers.' + cur[1], cur[2]);
+      if (DOM.currentRank) DOM.currentRank.textContent = tierName;
+      set('hb-pass-stamp', tierName);
+      set('hb-next-tier', next
+        ? fmt(T('hb.next_tier', '{n} MORE → {tier}'), { n: next[0] - n, tier: T('hb.tiers.' + next[1], next[2]) })
+        : T('hb.maxed', 'ALL BADGES EARNED'));
 
-      const rankTitle = (progression && progression.levelInfo && progression.levelInfo.title) || "BENCH KING";
-      if (DOM.currentRank) DOM.currentRank.textContent = rankTitle.toUpperCase();
+      // 16-segment meter, coloured by each unlocked badge's tone
+      const meter = $('hb-meter');
+      if (meter) {
+        meter.innerHTML = BADGES_METADATA.map((b, i) => {
+          const on = i < n;
+          const tone = on ? BADGES_METADATA.filter(x => unlocked.has(x.id))[i] : null;
+          return `<span class="${on ? 'is-on' : ''}${tone && tone.tone !== 'mustard' ? ' is-' + tone.tone : ''}"></span>`;
+        }).join('');
+      }
+
+      if (DOM.studentName) DOM.studentName.textContent = String(profile.name || T('hb.player', 'PLAYER')).toUpperCase();
+      set('hb-stat-duels', prog.matchesPlayed || 0);
+      set('hb-stat-wins', prog.matchesWon || 0);
+      set('hb-stat-streak', prog.highestWinStreak || 0);
+
+      set('hb-count-all', total);
+      set('hb-count-unlocked', n);
+      set('hb-count-locked', total - n);
+      document.querySelectorAll('[data-hb-filter]').forEach(btn => {
+        const on = btn.getAttribute('data-hb-filter') === state.filter;
+        btn.classList.toggle('is-active', on);
+        btn.setAttribute('aria-selected', String(on));
+      });
     },
 
     renderPinGrid: function() {
+      if (!DOM.pinGrid && !cacheDOM()) return;
       if (!DOM.pinGrid) return;
-      const unlockedSet = getUnlockedBadgeIds();
+      const save = readSave();
+      const unlocked = getUnlockedBadgeIds(save);
+      this.hydrateProfile();
 
-      DOM.pinGrid.innerHTML = BADGES_METADATA.map(b => {
-        const isUnlocked = unlockedSet.has(b.id);
-        const cardClass = isUnlocked ? "enamel-pin-unlocked" : "enamel-pin-locked";
-        const pinCircleClass = isUnlocked ? `pin-${b.tier}` : "pin-locked";
-        const statusBadge = isUnlocked
-          ? `<span class="text-[8.5px] font-bold text-emerald-700 flex items-center gap-0.5"><span class="material-symbols-outlined text-[11px]">check_circle</span> Unlocked</span>`
-          : `<span class="text-[8.5px] font-bold text-slate-500 flex items-center gap-0.5"><span class="material-symbols-outlined text-[11px]">lock</span> Locked</span>`;
+      const list = BADGES_METADATA.filter(b => {
+        const on = unlocked.has(b.id);
+        return state.filter === 'all' || (state.filter === 'unlocked' ? on : !on);
+      });
 
+      if (!list.length) {
+        DOM.pinGrid.innerHTML = `<div class="hb-empty">${esc(state.filter === 'unlocked'
+          ? T('hb.empty_unlocked', 'No badges yet. Win a match to earn your first one!')
+          : T('hb.empty_locked', 'Every badge unlocked. Legend!'))}</div>`;
+        return;
+      }
+
+      const rarityLabel = r => T('hb.rarity.' + r, r.toUpperCase());
+      DOM.pinGrid.innerHTML = list.map(b => {
+        const on = unlocked.has(b.id);
+        const tx = badgeText(b);
+        const toneCls = on && b.tone !== 'mustard' ? ' is-' + b.tone : '';
+        let lower;
+        if (on) {
+          lower = `<div class="hb-perk"><span class="pf-icon" aria-hidden="true">military_tech</span><span style="min-width:0">
+              <span class="hb-perk__k hq-label">${esc(T('hb.earned_by', 'EARNED BY'))}</span>
+              <span class="hb-perk__v">${esc(tx.how)}</span></span></div>`;
+        } else {
+          const p = b.progress ? b.progress(save) : null;
+          const pct = p ? Math.max(0, Math.min(100, Math.round((p[0] / p[1]) * 100))) : 0;
+          lower = `<div class="hb-prog"><div class="hb-prog__row hq-label">
+              <span>${esc(T('hb.how', 'HOW TO EARN'))}: ${esc(tx.how)}</span>
+              ${p ? `<span>${p[0]} / ${p[1]}</span>` : ''}</div>
+              ${p ? `<div class="hb-prog__bar"><i style="width:${pct}%"></i></div>` : ''}</div>`;
+        }
         return `
-          <div class="enamel-pin-card ${cardClass} p-2.5 rounded-xl flex flex-col justify-between gap-1 select-none" onclick="window.trophyCabinetController.openPinInspect('${b.id}')">
-            <div class="flex items-center justify-between">
-              <div class="w-9 h-9 metallic-pin-circle ${pinCircleClass} text-lg shadow-sm">
-                ${b.icon}
+          <article class="hb-card${toneCls}${on ? '' : ' is-locked'}" data-status="${on ? 'unlocked' : 'locked'}" data-badge="${b.id}">
+            ${on ? '' : `<span class="hb-lock hq-label"><span class="pf-icon" aria-hidden="true">lock</span>${esc(T('hb.locked', 'LOCKED'))}</span>`}
+            <div class="hb-card__top">
+              <div class="hb-emblem" aria-hidden="true">${b.icon}${on ? '<span class="hb-emblem__check"><span class="pf-icon">check</span></span>' : ''}</div>
+              <div class="hb-card__info">
+                <div class="hb-card__titlerow">
+                  <span class="hb-card__title">${esc(tx.title)}</span>
+                  ${on ? `<span class="hb-rarity hq-label">${esc(rarityLabel(b.rarity))}</span>` : ''}
+                </div>
+                <span class="hb-card__sub hq-label">${esc(tx.sub)}</span>
+                <p class="hb-card__desc">${esc(tx.desc)}</p>
               </div>
-              <span class="text-[8.5px] font-black text-slate-500" style="font-family: 'Patrick Hand', cursive;">${b.no}</span>
             </div>
-            <div class="flex flex-col mt-1">
-              <h4 class="font-black text-[11px] text-slate-900 leading-tight truncate" style="font-family: 'Permanent Marker', cursive;">
-                ${b.title}
-              </h4>
-              <p class="text-[8.5px] font-bold text-slate-600 leading-tight mt-0.5 line-clamp-2" style="font-family: 'Patrick Hand', cursive;">
-                ${b.sub}
-              </p>
-            </div>
-            <div class="mt-1 pt-1 border-t border-slate-200 flex items-center justify-between">
-              ${statusBadge}
-            </div>
-          </div>
-        `;
+            ${lower}
+          </article>`;
       }).join('');
     },
 
-    openPinInspect: function(badgeId) {
-      if (!cacheDOM()) return;
-      const badge = BADGES_METADATA.find(b => b.id === badgeId) || BADGES_METADATA[0];
-      state.activeInspectId = badge.id;
-
-      const unlockedSet = getUnlockedBadgeIds();
-      const isUnlocked = unlockedSet.has(badge.id);
-
-      if (DOM.inspectBadgeNo) DOM.inspectBadgeNo.textContent = `PIN ${badge.no}`;
-      if (DOM.inspectIcon) {
-        DOM.inspectIcon.className = `w-14 h-14 metallic-pin-circle ${isUnlocked ? `pin-${badge.tier}` : 'pin-locked'} text-3xl mx-auto shadow-md`;
-        DOM.inspectIcon.textContent = badge.icon;
-      }
-      if (DOM.inspectTitle) DOM.inspectTitle.textContent = badge.title;
-      if (DOM.inspectSub) DOM.inspectSub.textContent = badge.sub;
-      if (DOM.inspectFeat) DOM.inspectFeat.textContent = `"${badge.feat}"`;
-      if (DOM.inspectBonus) DOM.inspectBonus.textContent = badge.bonus;
-      if (DOM.inspectNote) DOM.inspectNote.textContent = badge.note;
-
-      if (DOM.inspectStatusPill) {
-        DOM.inspectStatusPill.className = isUnlocked 
-          ? "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 border border-emerald-400 text-emerald-900 text-[10px] font-black uppercase"
-          : "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-400 text-slate-700 text-[10px] font-black uppercase";
-        DOM.inspectStatusPill.innerHTML = isUnlocked
-          ? `<span class="material-symbols-outlined text-[13px]">military_tech</span> UNLOCKED & PINNED TO SHIRT`
-          : `<span class="material-symbols-outlined text-[13px]">lock</span> LOCKED BY CLASSROOM REPUTATION`;
-      }
-
-      if (DOM.inspectModal) {
-        DOM.inspectModal.style.display = 'flex';
-        requestAnimationFrame(() => DOM.inspectModal.classList.remove('inspect-dismissed'));
+    copyStats: function() {
+      const save = readSave();
+      const prog = save.progression || {};
+      const n = getUnlockedBadgeIds(save).size;
+      const name = (save.profile && save.profile.name) || 'Player';
+      const tier = tierFor(n).cur;
+      const text = `PEN FIGHT: DESK WARS\n${name} • ${T('hb.tiers.' + tier[1], tier[2])}\n` +
+        `${T('hb.duels', 'DUELS')}: ${prog.matchesPlayed || 0} | ${T('hb.wins', 'WINS')}: ${prog.matchesWon || 0} | ` +
+        `${T('hb.streak', 'BEST STREAK')}: ${prog.highestWinStreak || 0}\n${T('hb.badges_word', 'Badges')}: ${n}/${BADGES_METADATA.length}`;
+      const done = ok => this.toast(ok ? T('hb.copied', 'Stats copied! Paste them anywhere.') : T('hb.copy_fail', 'Could not copy on this device.'));
+      const fallback = () => {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          done(ok);
+        } catch (e) { done(false); }
+      };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => done(true), fallback);
+      } else {
+        fallback();
       }
     },
 
-    closePinInspect: function() {
-      if (!cacheDOM() || !DOM.inspectModal) return;
-      DOM.inspectModal.classList.add('inspect-dismissed');
-      setTimeout(() => {
-        DOM.inspectModal.style.display = 'none';
-        state.activeInspectId = null;
-      }, 200);
-    },
-
-    pinToBadge: function() {
-      if (!state.activeInspectId) return;
-      alert(`📌 Badge "${state.activeInspectId}" pinned to your student profile!`);
-      this.closePinInspect();
+    toast: function(msg) {
+      if (!cacheDOM() || !DOM.toast) return;
+      if (DOM.toastText) DOM.toastText.textContent = msg;
+      DOM.toast.classList.add('is-show');
+      clearTimeout(state.toastTimer);
+      state.toastTimer = setTimeout(() => DOM.toast.classList.remove('is-show'), 2200);
     },
 
     testSound: function() {
@@ -448,7 +354,7 @@
           gain.connect(ctx.destination);
           osc.start();
           osc.stop(ctx.currentTime + 0.09);
-        } catch(e) {}
+        } catch (e) {}
       }
     },
 
@@ -459,6 +365,7 @@
       if (DOM.sfxVal) DOM.sfxVal.textContent = `${sfx}%`;
       if (DOM.ambianceSlider) DOM.ambianceSlider.value = amb;
       if (DOM.ambianceVal) DOM.ambianceVal.textContent = `${amb}%`;
+      if (DOM.ambianceToggle) DOM.ambianceToggle.setAttribute('aria-pressed', String(amb > 0));
     },
 
     updateAudioSetting: function(type, val) {
@@ -468,6 +375,7 @@
       }
       if (type === 'ambiance') {
         if (DOM.ambianceVal) DOM.ambianceVal.textContent = `${val}%`;
+        if (DOM.ambianceToggle) DOM.ambianceToggle.setAttribute('aria-pressed', String(Number(val) > 0));
         if (window.AudioManager) window.AudioManager.setAmbianceVolume(val);
       }
       try {
@@ -481,81 +389,53 @@
     },
 
     resetCareerData: function() {
-      const confirmed = confirm("⚠️ RED INK DANGER ZONE!\n\nKya aap sach me poora record, unlocked pins aur points delete karna chahte hain?");
+      const confirmed = confirm(T('hb.reset_confirm', '⚠️ RESET ALL PROGRESS?\n\nYour XP, badges, unlocked pens and Gauntlet progress will be deleted. This cannot be undone.'));
       if (!confirmed) return;
-
-      try {
-        localStorage.removeItem('penfight_save_v2');
-      } catch(e) {}
-
+      try { localStorage.removeItem('penfight_save_v2'); } catch (e) {}
       if (window.gameEngine && typeof window.gameEngine.clearAllData === 'function') {
         window.gameEngine.clearAllData();
       }
-
-      alert("✅ Student record erased. Refreshing classroom register!");
+      alert(T('hb.reset_done', '✅ Progress reset. The game will restart now.'));
       window.location.reload();
     },
 
-    onLanguageChange: function(lang) {
-      if (!DOM.root) cacheDOMElements();
-      if (DOM.root && DOM.root.style.display !== 'none') {
-        this.renderPinGrid();
-        this.renderMilestones();
-        this.renderRules();
-      }
+    onLanguageChange: function() {
+      if (!cacheDOM()) return;
+      if (DOM.overlay.style.display !== 'none') this.render();
     }
   };
 
   window.trophyCabinetController = trophyCabinetController;
+  // Shared with the Match Result screen: school-free, translated badge info by progression.js badge id
+  window.pfBadgeInfo = function(id) {
+    const b = BADGES_METADATA.find(x => x.id === id);
+    if (!b) return null;
+    const tx = badgeText(b);
+    return { icon: b.icon, tone: b.tone, title: tx.title, sub: tx.sub };
+  };
 
-  // Global helper aliases for HTML inline onclick/oninput
-  window.showTrophyCabinet = function(tab) {
-    trophyCabinetController.show(tab);
-  };
-  window.hideTrophyCabinet = function() {
-    trophyCabinetController.hide();
-  };
-  window.switchDeskTab = function(tab) {
-    trophyCabinetController.switchTab(tab);
-  };
-  window.closePinModal = function() {
-    trophyCabinetController.closePinInspect();
-  };
-  window.openPinInspect = function(id) {
-    trophyCabinetController.openPinInspect(id);
-  };
-  window.pinBadgeAction = function() {
-    trophyCabinetController.pinToBadge();
-  };
-  window.playClashSample = function() {
-    trophyCabinetController.testSound();
-  };
-  window.updateSFX = function(v) {
-    trophyCabinetController.updateAudioSetting('sfx', v);
-  };
-  window.updateAmbiance = function(v) {
-    trophyCabinetController.updateAudioSetting('ambiance', v);
-  };
-  window.confirmResetProgress = function() {
-    trophyCabinetController.resetCareerData();
-  };
+  // Global helpers for inline onclick/oninput
+  window.showTrophyCabinet = tab => trophyCabinetController.show(tab);
+  window.hideTrophyCabinet = skipMenu => trophyCabinetController.hide(skipMenu);
+  window.switchDeskTab = tab => trophyCabinetController.switchTab(tab);
+  window.setHonorFilter = f => trophyCabinetController.setFilter(f);
+  window.copyHonorCard = () => trophyCabinetController.copyStats();
+  window.playClashSample = () => trophyCabinetController.testSound();
+  window.updateSFX = v => trophyCabinetController.updateAudioSetting('sfx', v);
+  window.updateAmbiance = v => trophyCabinetController.updateAudioSetting('ambiance', v);
+  window.confirmResetProgress = () => trophyCabinetController.resetCareerData();
+  // Ambience on/off: off sets volume 0, on restores the slider value (70 if the slider is at 0)
   window.toggleSwitch = function(btn) {
     if (!btn) return;
-    const dot = btn.querySelector('span');
-    const isOff = btn.classList.contains('bg-slate-300') || btn.classList.contains('bg-surface-container-highest');
-    if (isOff) {
-      btn.className = "w-12 h-6 px-0.5 rounded-full bg-amber-300 flex items-center justify-end transition-colors flex-shrink-0 shadow-inner border border-amber-600";
-      if (dot) dot.className = "w-5 h-5 rounded-full bg-amber-800 shadow-md transform transition-transform";
-      if (btn.previousElementSibling && btn.previousElementSibling.id === 'setting-ambiance-slider') {
-        const slider = btn.previousElementSibling;
-        if (window.AudioManager) window.AudioManager.setAmbianceVolume(Number(slider.value) || 70);
-      }
-    } else {
-      btn.className = "w-12 h-6 px-0.5 rounded-full bg-slate-300 flex items-center justify-start transition-colors flex-shrink-0 shadow-inner border border-slate-500";
-      if (dot) dot.className = "w-5 h-5 rounded-full bg-slate-600 shadow-md transform transition-transform";
-      if (btn.previousElementSibling && btn.previousElementSibling.id === 'setting-ambiance-slider') {
-        if (window.AudioManager) window.AudioManager.setAmbianceVolume(0);
-      }
+    const turnOn = btn.getAttribute('aria-pressed') !== 'true';
+    const slider = document.getElementById('setting-ambiance-slider');
+    let vol = 0;
+    if (turnOn) {
+      vol = Number(slider && slider.value) || 70;
+      if (slider) slider.value = vol;
     }
+    trophyCabinetController.updateAudioSetting('ambiance', vol);
+    if (!turnOn && slider) slider.value = 0;
+    btn.setAttribute('aria-pressed', String(turnOn));
   };
 })();

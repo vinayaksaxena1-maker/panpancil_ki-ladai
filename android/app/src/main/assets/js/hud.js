@@ -1,6 +1,6 @@
 /**
- * D:\FInal\js\hud.js
- * Step 3.7: Live 3D Arena - Slingshot HUD & Pause Modal Controller
+ * js/hud.js — In-game Battle HUD & Pause Modal Controller
+ * Redesign Screen 7 (Stitch 09/02 Battle HUD, dark comic). Markup in index.html, styles in css/hud.css.
  * 
  * Standalone controller for in-game overlay, power meter, turn notifications,
  * round scoreboard, and pause drawer dialog.
@@ -85,6 +85,10 @@
     DOM.p2Pen = document.getElementById('hud-p2-pen');
     DOM.p2Roll = document.getElementById('hud-p2-roll');
     DOM.p2Avatar = document.getElementById('hud-p2-avatar');
+    DOM.p2AvatarBtn = document.getElementById('hud-p2-profile-btn');
+    DOM.p2Tag = document.getElementById('hud-p2-tag');
+    DOM.p1Card = document.getElementById('hud-p1-card');
+    DOM.p2Card = document.getElementById('hud-p2-card');
     DOM.p2Pips = document.getElementById('hud-p2-pips');
 
     DOM.roundLabel = document.getElementById('hud-round-label');
@@ -127,6 +131,16 @@
     return true;
   }
 
+  const T = (k, fb, vars) => {
+    if (typeof window.t !== 'function') return fb;
+    const v = window.t(k, vars || {});
+    return (v && v !== k) ? v : fb;
+  };
+  function isPassPlay() {
+    const ge = window.gameEngine;
+    return !!(ge && ge.rules && ge.rules.mode === 'pass_and_play');
+  }
+
   function emit(eventName, data) {
     if (state.listeners[eventName]) {
       state.listeners[eventName].forEach(fn => {
@@ -148,6 +162,7 @@
       if (shield) shield.style.opacity = '0';
       state.visible = true;
       hudController.hydrateFromSave();
+      hudController.setTurn(state.currentTurn);
       hudController.startTimer();
       emit('show');
     },
@@ -199,15 +214,13 @@
       const stage = parseInt(stageId, 10) || 1;
       state.stageId = stage;
       if (!DOM.recessPill) cacheDOMElements();
+      const pp = isPassPlay();
       if (DOM.recessPill) {
-        let period = 1;
-        if (stage >= 10) period = 4;
-        else if (stage >= 7) period = 3;
-        else if (stage >= 4) period = 2;
-        
-        const periodLabel = (period === 4) ? `RECESS PERIOD 4` : `PERIOD ${period}`;
-        DOM.recessPill.textContent = `${periodLabel} • BENCH #${stage}`;
+        DOM.recessPill.textContent = pp
+          ? T('hud.mode_pass', 'PASS & PLAY')
+          : `${T('gt.stage', 'STAGE')} ${String(stage).padStart(2, '0')} • ${T('hud.mode_bot', 'VS BOT')}`;
       }
+      if (DOM.p2Tag) DOM.p2Tag.textContent = pp ? T('hud.p2_tag', 'P2') : T('hud.bot_tag', 'BOT');
     },
 
     /**
@@ -232,20 +245,11 @@
       }
 
       if (DOM.powerBadge) {
-        let label = '0%';
-        if (clamped > 85) {
-          label = `${clamped}% 🔥`;
-        } else if (clamped > 60) {
-          label = `${clamped}% ⚡`;
-        } else if (clamped > 30) {
-          label = `${clamped}% 🎯`;
-        } else if (clamped > 0) {
-          label = `${clamped}%`;
-        }
-        DOM.powerBadge.textContent = label;
+        DOM.powerBadge.textContent = `${clamped}%`;
       }
 
       if (DOM.powerCard) {
+        DOM.powerCard.classList.toggle('is-active', clamped > 0);
         if (clamped >= 80) {
           DOM.powerCard.classList.add('power-overdrive');
         } else {
@@ -269,43 +273,20 @@
         DOM.turnBanner.style.display = 'none';
       }
 
-      if (turn === 'P1') {
-        if (DOM.p1TurnPill) {
-          DOM.p1TurnPill.classList.remove('hidden');
-          DOM.p1TurnPill.classList.add('flex');
-          const turnSpan = DOM.p1TurnPill.querySelector('span:last-child');
-          if (turnSpan) {
-            turnSpan.textContent = window.t ? window.t('hud.your_turn') : 'YOUR TURN 🎯';
-          }
-        }
-        if (DOM.p2TurnPill) {
-          DOM.p2TurnPill.classList.add('hidden');
-          DOM.p2TurnPill.classList.remove('flex');
-        }
-        if (DOM.flickCta) {
-          DOM.flickCta.classList.remove('opacity-60', 'cursor-not-allowed');
-          DOM.flickCta.disabled = false;
-        }
-      } else {
-        const isBot = (turn === 'BOT');
-        if (DOM.p1TurnPill) {
-          DOM.p1TurnPill.classList.add('hidden');
-          DOM.p1TurnPill.classList.remove('flex');
-        }
-        if (DOM.p2TurnPill) {
-          DOM.p2TurnPill.classList.remove('hidden');
-          DOM.p2TurnPill.classList.add('flex');
-          if (DOM.p2TurnText) {
-            DOM.p2TurnText.textContent = isBot
-              ? (window.t ? window.t('hud.rival_turn') : 'RIVAL TURN ⏳')
-              : (window.t ? window.t('hud.p2_turn') : 'PLAYER 2 TURN 🎯');
-          }
-        }
-        if (DOM.flickCta && isBot) {
-          DOM.flickCta.classList.add('opacity-60', 'cursor-not-allowed');
-          DOM.flickCta.disabled = true;
-        }
+      const isP1 = turn === 'P1';
+      const isBot = turn === 'BOT';
+      if (DOM.p1TurnPill) {
+        DOM.p1TurnPill.classList.toggle('is-hidden', !isP1);
+        const turnSpan = DOM.p1TurnPill.querySelector('span:last-child');
+        if (turnSpan && isP1) turnSpan.textContent = T('hud.your_turn', 'YOUR TURN');
       }
+      if (DOM.p2TurnPill) DOM.p2TurnPill.classList.toggle('is-hidden', isP1);
+      if (DOM.p2TurnText && !isP1) {
+        DOM.p2TurnText.textContent = isBot ? T('hud.rival_turn', 'RIVAL TURN') : T('hud.p2_turn', 'PLAYER 2 TURN');
+      }
+      if (DOM.p1Card) DOM.p1Card.classList.toggle('is-turn', isP1);
+      if (DOM.p2Card) DOM.p2Card.classList.toggle('is-turn', !isP1);
+      if (DOM.flickCta) DOM.flickCta.disabled = isBot;
 
       emit('turnChange', turn);
     },
@@ -332,14 +313,7 @@
       if (DOM.p1Pips) {
         const pips = DOM.p1Pips.querySelectorAll('[data-pip]');
         pips.forEach((pip, idx) => {
-          pip.className = 'w-2.5 h-2.5 rounded-full border transition-all';
-          if (idx < p1Score) {
-            pip.classList.add('round-pip-won');
-          } else if (idx < p1Score + p2Score) {
-            pip.classList.add('round-pip-lost');
-          } else {
-            pip.classList.add('round-pip-pending');
-          }
+          pip.className = 'bh-pip' + (idx < p1Score ? ' is-won' : '');
         });
       }
 
@@ -347,14 +321,7 @@
       if (DOM.p2Pips) {
         const pips = DOM.p2Pips.querySelectorAll('[data-pip]');
         pips.forEach((pip, idx) => {
-          pip.className = 'w-2.5 h-2.5 rounded-full border transition-all';
-          if (idx < p2Score) {
-            pip.classList.add('round-pip-won');
-          } else if (idx < p1Score + p2Score) {
-            pip.classList.add('round-pip-lost');
-          } else {
-            pip.classList.add('round-pip-pending');
-          }
+          pip.className = 'bh-pip' + (idx < p2Score ? ' is-won' : '');
         });
       }
 
@@ -363,7 +330,7 @@
         DOM.pauseScoreSummary.textContent = `${p1Score} - ${p2Score}`;
       }
       if (DOM.pauseRoundSummary) {
-        DOM.pauseRoundSummary.textContent = `ROUND ${currentRoundNum}/${maxRounds}`;
+        DOM.pauseRoundSummary.textContent = T('hud.pause_round_summary', `ROUND ${currentRoundNum}/${maxRounds}`, { cur: currentRoundNum, max: maxRounds });
       }
 
       emit('scoreChange', { p1Score, p2Score, currentRound: currentRoundNum, maxRounds });
@@ -378,7 +345,7 @@
         if (p1.name && DOM.p1Name) DOM.p1Name.textContent = p1.name;
         if (p1.pen && DOM.p1Pen) DOM.p1Pen.textContent = p1.pen.toUpperCase();
         if (p1.roll && DOM.p1Roll) DOM.p1Roll.textContent = `R#${p1.roll}`;
-        if (p1.avatar && DOM.p1Avatar) DOM.p1Avatar.src = p1.avatar;
+        if (p1.avatar && DOM.p1Avatar) { DOM.p1Avatar.src = p1.avatar; DOM.p1Avatar.style.visibility = ''; }
         if (p1.name && DOM.pauseP1Summary) DOM.pauseP1Summary.textContent = p1.name;
         if (p1.pen && DOM.pauseP1PenSummary) DOM.pauseP1PenSummary.textContent = p1.pen;
       }
@@ -386,7 +353,8 @@
         if (p2.name && DOM.p2Name) DOM.p2Name.textContent = p2.name;
         if (p2.pen && DOM.p2Pen) DOM.p2Pen.textContent = p2.pen.toUpperCase();
         if (p2.roll && DOM.p2Roll) DOM.p2Roll.textContent = `R#${p2.roll}`;
-        if (p2.avatar && DOM.p2Avatar) DOM.p2Avatar.src = p2.avatar;
+        if (p2.avatar && DOM.p2Avatar) { DOM.p2Avatar.src = p2.avatar; DOM.p2Avatar.style.visibility = ''; }
+        if (DOM.p2AvatarBtn) DOM.p2AvatarBtn.classList.toggle('is-icon', p2.avatar === false);
         if (p2.name && DOM.pauseP2Summary) DOM.pauseP2Summary.textContent = p2.name;
         if (p2.pen && DOM.pauseP2PenSummary) DOM.pauseP2PenSummary.textContent = p2.pen;
       }
@@ -404,7 +372,8 @@
       if (window.t) {
         if (title && title.includes('KNOCKOUT')) {
           displayTitle = window.t('hud.knockout_title');
-          displaySub = window.t('hud.knockout_sub');
+          // main.js passes an already-translated "who scored" line; fall back to the generic one
+          displaySub = sub || window.t('hud.knockout_sub');
         } else if (title && title.includes('DOUBLE')) {
           displayTitle = window.t('hud.double_fall_title');
           displaySub = window.t('hud.double_fall_sub');
@@ -414,17 +383,29 @@
         } else if (title && title.includes('TIMEOUT')) {
           displayTitle = window.t('hud.timeout_title');
           displaySub = window.t('hud.timeout_sub');
+        } else if (title && title.includes('VICTORY')) {
+          displayTitle = T('hud.victory_title', 'VICTORY!');
+          displaySub = T('hud.victory_sub', 'Great match! The desk is yours!');
+        } else if (title && title.includes('DEFEATED')) {
+          displayTitle = T('hud.defeat_title', 'DEFEATED!');
+          displaySub = T('hud.defeat_sub', 'The rival took this one. Run it back!');
         }
       }
+      const tone = /DEFEAT|FALL|TIME/i.test(title || '') ? 'is-bad' : (/DOUBLE|TIE/i.test(title || '') ? 'is-tie' : '');
+      DOM.turnBanner.classList.remove('is-bad', 'is-tie');
+      if (/DOUBLE/i.test(title || '')) DOM.turnBanner.classList.add('is-tie');
+      else if (tone) DOM.turnBanner.classList.add(tone);
 
       if (displayTitle && DOM.turnTitle) DOM.turnTitle.textContent = displayTitle;
       if (displaySub && DOM.turnSub) DOM.turnSub.textContent = displaySub;
-      if (stamp && DOM.turnStamp) {
-        DOM.turnStamp.innerHTML = `<span class="text-[9px] font-black uppercase tracking-wider">${stamp}</span>`;
+      if (DOM.turnStamp) {
+        const stampMap = { POINT: T('hud.stamp_point', 'POINT!'), TIE: T('hud.stamp_tie', 'TIE'), WINNER: T('hud.stamp_win', 'WINNER'), FALLEN: T('hud.stamp_lose', 'K.O.') };
+        DOM.turnStamp.textContent = stamp ? (stampMap[stamp] || String(stamp).replace(/[^\w!.\s-]/g, '').trim()) : '';
       }
 
       // Show center referee banner on demand
       DOM.turnBanner.style.display = 'block';
+      DOM.turnBanner.style.transform = '';
       state.isBannerActive = true;
       DOM.turnBanner.style.animation = 'none';
       void DOM.turnBanner.offsetWidth;
@@ -460,16 +441,9 @@
           ? window.t('hud.pause_round_summary', { cur: currentRoundNum, max: state.maxRounds })
           : `ROUND ${currentRoundNum}/${state.maxRounds}`;
       }
-      if (state.currentTurn === 'P1') {
-        if (DOM.p1TurnPill) {
-          const turnSpan = DOM.p1TurnPill.querySelector('span:last-child');
-          if (turnSpan) turnSpan.textContent = window.t ? window.t('hud.your_turn') : 'YOUR TURN 🎯';
-        }
-      } else if (DOM.p2TurnText) {
-        const isBot = (state.currentTurn === 'BOT');
-        DOM.p2TurnText.textContent = isBot
-          ? (window.t ? window.t('hud.rival_turn') : 'RIVAL TURN ⏳')
-          : (window.t ? window.t('hud.p2_turn') : 'PLAYER 2 TURN 🎯');
+      if (state.visible) {
+        hudController.setTurn(state.currentTurn);
+        hudController.setStage(state.stageId || 1);
       }
       const hint = document.getElementById('hud-first-shot-hint');
       if (hint && window.t) {
@@ -487,30 +461,19 @@
       DOM.pauseModal.style.display = 'flex';
       const curDiff = (window.gameEngine && window.gameEngine.difficulty) || 'normal';
       const statusEl = document.getElementById('pause-diff-status');
-      if (statusEl) statusEl.textContent = curDiff.toUpperCase();
+      if (statusEl) statusEl.textContent = T('vs.' + curDiff, curDiff.toUpperCase());
       ['easy', 'normal', 'hard'].forEach(d => {
         const btn = document.getElementById(`pause-diff-${d}-btn`);
-        if (btn) {
-          if (d === curDiff) {
-            btn.className = "py-1 px-1 rounded-lg border text-[10px] text-center cursor-pointer bg-amber-400 border-slate-900 text-slate-900 shadow-2xs font-black";
-          } else {
-            btn.className = "py-1 px-1 rounded-lg border text-[10px] font-bold text-center cursor-pointer bg-white border-slate-300 text-slate-700 hover:bg-slate-100";
-          }
-        }
+        if (btn) btn.classList.toggle('is-on', d === curDiff);
       });
+      // Bot difficulty means nothing in a 2-player match
+      const diffRow = document.getElementById('pause-diff-row');
+      if (diffRow) diffRow.style.display = isPassPlay() ? 'none' : '';
 
       // Hydrate Pause SFX Toggle state from AudioManager
       if (DOM.pauseSfxToggle) {
         const isSoundOn = window.AudioManager ? window.AudioManager.soundEnabled : true;
         DOM.pauseSfxToggle.setAttribute('data-state', isSoundOn ? 'on' : 'off');
-        const knob = DOM.pauseSfxToggle.querySelector('div');
-        if (isSoundOn) {
-          DOM.pauseSfxToggle.className = "w-10 h-5 rounded-full bg-emerald-500 p-0.5 transition-colors relative cursor-pointer";
-          if (knob) knob.className = "w-4 h-4 rounded-full bg-white shadow-sm transform translate-x-5 transition-transform";
-        } else {
-          DOM.pauseSfxToggle.className = "w-10 h-5 rounded-full bg-slate-300 p-0.5 transition-colors relative cursor-pointer";
-          if (knob) knob.className = "w-4 h-4 rounded-full bg-white shadow-sm transform translate-x-0 transition-transform";
-        }
       }
 
       // Pause classroom ambience during match pause
@@ -568,9 +531,9 @@
           const timedOutTurn = state.currentTurn; // 'P1' | 'BOT' | 'P2'
           const isPlayerTurn = (timedOutTurn === 'P1');
           hudController.setBanner(
-            "TIME'S UP! 🔔",
-            isPlayerTurn ? "Period Bell! You ran out of time — point to Rival!" : "Period Bell! Rival timed out — point to You!",
-            "TIME FOUL ⚡",
+            T('hud.timeup_title', "TIME'S UP!"),
+            isPlayerTurn ? T('hud.timeup_p1', 'You ran out of time. Point to the rival!') : T('hud.timeup_p2', 'Rival ran out of time. Point to you!'),
+            'TIME',
             2400
           );
           emit('timeUp', { timedOutTurn });
@@ -606,10 +569,10 @@
           apsaraPlatinum: 'APSARA PLATINUM'
         };
 
-        const avatarPath = profile.avatarCustom || (profile.avatar === 'girl' ? './assets/student_avatar_girl.jpg' : './assets/student_avatar.jpg');
+        const avatarPath = profile.avatarCustom || ((window.pfDefaultAvatar && window.pfDefaultAvatar()) || '');
 
         hudController.setPlayers({
-          name: profile.name || 'Student Fighter',
+          name: profile.name || T('vs.p1', 'PLAYER 1'),
           pen: penNames[profile.selectedPlayerPen] || 'REYNOLDS 045',
           roll: profile.rollNo || '14',
           avatar: avatarPath
@@ -664,16 +627,6 @@
         this.setAttribute('data-state', newState);
         state.sfxEnabled = !isCurrentlyOn;
 
-        // Animate visual knob & background color
-        const knob = this.querySelector('div');
-        if (state.sfxEnabled) {
-          this.className = "w-10 h-5 rounded-full bg-emerald-500 p-0.5 transition-colors relative cursor-pointer";
-          if (knob) knob.className = "w-4 h-4 rounded-full bg-white shadow-sm transform translate-x-5 transition-transform";
-        } else {
-          this.className = "w-10 h-5 rounded-full bg-slate-300 p-0.5 transition-colors relative cursor-pointer";
-          if (knob) knob.className = "w-4 h-4 rounded-full bg-white shadow-sm transform translate-x-0 transition-transform";
-        }
-
         // Propagate directly to AudioManager
         if (window.AudioManager) {
           window.AudioManager.setSoundEnabled(state.sfxEnabled);
@@ -689,17 +642,6 @@
         } catch (e) {}
 
         emit('soundToggle', state.sfxEnabled);
-      });
-    }
-
-    // Haptics Toggle
-    if (DOM.pauseHapticToggle) {
-      DOM.pauseHapticToggle.addEventListener('click', function() {
-        const isCurrentlyOn = this.getAttribute('data-state') === 'on';
-        const newState = isCurrentlyOn ? 'off' : 'on';
-        this.setAttribute('data-state', newState);
-        state.hapticsEnabled = !isCurrentlyOn;
-        emit('hapticToggle', state.hapticsEnabled);
       });
     }
 

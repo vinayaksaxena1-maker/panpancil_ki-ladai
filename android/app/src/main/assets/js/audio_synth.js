@@ -1,5 +1,5 @@
 // js/audio_synth.js - Pure Procedural Web Audio API Synthesizer (Zero Dependency Fallback)
-// Generates tactile 90s classroom physical SFX purely via mathematics & oscillators
+// Generates tactile desk-duel physical SFX purely via mathematics & oscillators
 
 class AudioSynth {
   constructor() {
@@ -195,7 +195,7 @@ class AudioSynth {
     osc.stop(t0 + duration + 0.005);
   }
 
-  // 5. School period bell / brass harmonic chime
+  // 5. Arcade result chime (brass harmonic ding)
   playBell() {
     if (this.isMuted || this.volume <= 0) return;
     const ctx = this.init();

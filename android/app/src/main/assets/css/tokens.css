@@ -1,0 +1,127 @@
+/* css/tokens.css — "Gully Manga Gauntlet" design system (from stitch-pen-fight/DESIGN.md)
+ * Single source of truth for colors, type, radius, spacing and motion.
+ * Every redesigned screen should use these variables instead of hard-coded hex values.
+ *
+ * Fonts: DESIGN.md specifies Anybody (display) + Space Grotesk (body). Both ship offline as variable
+ * .woff2 files in assets/fonts (declared in assets/fonts/fonts.css); Titan One / Nunito Sans stay as fallbacks.
+ */
+@import url('../assets/fonts/fonts.css?v=gmg_f1');
+
+:root {
+  /* Colors */
+  --pf-primary: #ffb703;
+  --pf-on-primary: #000000;
+  --pf-primary-hover: #d99c03;
+  --pf-secondary: #ffb3b1;
+  --pf-accent: #fdf0d5;
+  --pf-neutral: #131313;
+  --pf-surface: #1e293b;
+  --pf-on-surface: #f8fafc;
+  --pf-on-surface-variant: #94a3b8;
+  --pf-surface-dim: #0f172a;
+  --pf-surface-container: #334155;
+  --pf-background: #0f172a;
+  --pf-text-primary: #f8fafc;
+  --pf-text-secondary: #94a3b8;
+  --pf-text-muted: #64748b;
+  --pf-border: #334155;
+  --pf-border-subtle: #1e293b;
+  --pf-error: #ef4444;
+  --pf-success: #10b981;
+
+  /* Ink used on the cream "paper" (accent) surfaces */
+  --pf-ink: var(--pf-neutral);
+  --pf-ink-soft: rgba(19, 19, 19, 0.65);
+
+  /* Typography */
+  --pf-font-display: 'Anybody', 'Titan One', 'Arial Black', Impact, sans-serif;
+  --pf-font-body: 'Space Grotesk', 'Nunito Sans', system-ui, sans-serif;
+
+  /* Radius */
+  --pf-radius-sm: 2px;
+  --pf-radius: 4px;
+  --pf-radius-md: 6px;
+  --pf-radius-lg: 8px;
+  --pf-radius-xl: 12px;
+  --pf-radius-full: 9999px;
+
+  /* Spacing (8px grid) */
+  --pf-space-xs: 4px;
+  --pf-space-sm: 8px;
+  --pf-space-md: 16px;
+  --pf-space-lg: 24px;
+  --pf-space-xl: 32px;
+
+  /* Elevation: hard comic offset shadows */
+  --pf-shadow-sm: 2px 2px 0 var(--pf-neutral);
+  --pf-shadow-md: 4px 4px 0 var(--pf-neutral);
+  --pf-shadow-lg: 8px 8px 0 var(--pf-neutral);
+
+  /* Motion */
+  --pf-motion-fast: 150ms ease-out;
+  --pf-motion-standard: 250ms ease-in-out;
+
+  /* Touch */
+  --pf-touch-min: 48px;
+}
+
+/* Type scale */
+.pf-display-lg   { font-family: var(--pf-font-display); font-size: 36px; font-weight: 700; line-height: 1.25; }
+.pf-headline-lg  { font-family: var(--pf-font-display); font-size: 32px; font-weight: 700; line-height: 1.25; }
+.pf-headline-md  { font-family: var(--pf-font-display); font-size: 28px; font-weight: 600; line-height: 1.25; }
+.pf-headline-sm  { font-family: var(--pf-font-display); font-size: 24px; font-weight: 600; line-height: 1.3; }
+.pf-title-lg     { font-family: var(--pf-font-display); font-size: 20px; font-weight: 600; line-height: 1.3; }
+.pf-body-md      { font-family: var(--pf-font-body); font-size: 16px; font-weight: 400; line-height: 1.5; }
+.pf-body-sm      { font-family: var(--pf-font-body); font-size: 14px; font-weight: 400; line-height: 1.5; }
+.pf-label-sm     { font-family: var(--pf-font-body); font-size: 12px; font-weight: 500; line-height: 1.5; letter-spacing: 0.06em; text-transform: uppercase; }
+
+/* Buttons */
+.pf-btn {
+  min-height: var(--pf-touch-min);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pf-space-sm);
+  padding: var(--pf-space-sm) var(--pf-space-md);
+  border: 2px solid var(--pf-neutral);
+  border-radius: var(--pf-radius);
+  font-family: var(--pf-font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--pf-motion-fast), box-shadow var(--pf-motion-fast), background-color var(--pf-motion-fast);
+}
+.pf-btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--pf-neutral); }
+.pf-btn--primary { background: var(--pf-primary); color: var(--pf-on-primary); box-shadow: var(--pf-shadow-md); }
+.pf-btn--primary:active { background: var(--pf-primary-hover); }
+.pf-btn--secondary { background: var(--pf-surface-container); color: var(--pf-text-primary); box-shadow: var(--pf-shadow-sm); }
+
+/* Cards & inputs */
+.pf-card {
+  background: var(--pf-surface);
+  border: 1px solid var(--pf-border);
+  border-radius: var(--pf-radius-lg);
+  padding: var(--pf-space-lg);
+}
+.pf-input {
+  min-height: var(--pf-touch-min);
+  width: 100%;
+  background: #ffffff;
+  color: var(--pf-ink);
+  border: 2px solid var(--pf-neutral);
+  border-radius: var(--pf-radius);
+  padding: 0 var(--pf-space-md);
+  font-family: var(--pf-font-body);
+  font-size: 16px; /* >=16px stops mobile browsers zooming on focus */
+  font-weight: 700;
+  box-shadow: var(--pf-shadow-md);
+  outline: none;
+  transition: transform var(--pf-motion-fast), box-shadow var(--pf-motion-fast);
+}
+.pf-input:focus { transform: translate(2px, 2px); box-shadow: var(--pf-shadow-sm); border-color: var(--pf-primary-hover); }
+.pf-input::placeholder { color: rgba(19, 19, 19, 0.35); }
+
+.pf-icon { font-family: 'Material Symbols Outlined'; font-weight: normal; font-style: normal; line-height: 1; display: inline-block; white-space: nowrap; direction: ltr; -webkit-font-smoothing: antialiased; }

@@ -357,10 +357,10 @@ export function createProceduralDeskTextures() {
     rCtx.restore();
   };
 
-  drawCarving('7B', 540, 1410, -0.04, 44);
-  drawCarving('ROHIT', 52, 1120, Math.PI / 2 - 0.05, 30);
-  drawCarving('PRIYA', 975, 1060, -Math.PI / 2 + 0.04, 30);
-  drawCarving('1998', 480, 1370, 0.02, 28);
+  drawCarving('K.O.', 540, 1410, -0.04, 44);
+  drawCarving('BLAZE', 52, 1120, Math.PI / 2 - 0.05, 30);
+  drawCarving('VENOM', 975, 1060, -Math.PI / 2 + 0.04, 30);
+  drawCarving('S01', 480, 1370, 0.02, 28);
 
   // Random compass & pen scratches
   for (let k = 0; k < 120; k++) {
@@ -462,7 +462,7 @@ export function createProceduralFloorTexture() {
 }
 
 // ---------------------------------------------------------------------------
-// 4. Dynamic Procedural Blackboard Texture ("Saraswati Vidyalaya 1998")
+// 4. Dynamic Procedural Blackboard Texture (Desk Wars arena board, school text removed)
 // ---------------------------------------------------------------------------
 let bbCanvas = null;
 let bbCtx = null;
@@ -489,12 +489,14 @@ export function renderBlackboardChalk(announcement = null) {
   // Chalk Header Row (Positioned clearly in view)
   bbCtx.fillStyle = 'rgba(246, 248, 242, 0.94)';
   bbCtx.font = 'bold 34px "Courier New", monospace';
-  bbCtx.fillText('DATE: 18-08-1998 • CLASS: 7TH-B', 48, 80);
+  bbCtx.fillText('DESK WARS • SEASON 01', 48, 80);
 
-  // School Title with Double Chalk Underline
+  // Game Title with Double Chalk Underline
   bbCtx.font = 'bold 46px "Courier New", monospace';
   bbCtx.fillStyle = 'rgba(252, 252, 246, 0.96)';
-  bbCtx.fillText('SARASWATI VIDYALAYA', 225, 162);
+  bbCtx.textAlign = 'center';
+  bbCtx.fillText('PEN FIGHT: DESK WARS', 512, 162);
+  bbCtx.textAlign = 'left';
 
   bbCtx.strokeStyle = 'rgba(246, 248, 242, 0.80)';
   bbCtx.lineWidth = 3;
@@ -505,10 +507,12 @@ export function renderBlackboardChalk(announcement = null) {
   bbCtx.lineTo(790, 185);
   bbCtx.stroke();
 
-  // Thought of the day & Period
+  // House rule line
   bbCtx.font = 'italic 30px Georgia, serif';
   bbCtx.fillStyle = 'rgba(242, 246, 238, 0.92)';
-  bbCtx.fillText('THOUGHT: Work is Worship  •  PERIOD: RECESS', 110, 250);
+  bbCtx.textAlign = 'center';
+  bbCtx.fillText('RULE: Knock the rival pen off the desk', 512, 250);
+  bbCtx.textAlign = 'left';
 
   // Live Match Status / Chalk Announcement Banner
   if (announcement) {
@@ -525,7 +529,7 @@ export function renderBlackboardChalk(announcement = null) {
     bbCtx.font = '24px "Courier New", monospace';
     bbCtx.fillStyle = 'rgba(245, 248, 242, 0.65)';
     bbCtx.textAlign = 'center';
-    bbCtx.fillText('~ BENCH #4 CHAMPIONSHIP • DRAG PEN TO FLICK ~', 512, 385);
+    bbCtx.fillText('~ DRAG YOUR PEN BACK & RELEASE TO FLICK ~', 512, 385);
     bbCtx.textAlign = 'left';
   }
 

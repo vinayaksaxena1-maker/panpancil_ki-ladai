@@ -134,3 +134,27 @@
   word-wrap: normal;
   direction: ltr;
 }
+
+/* Gully Manga Gauntlet fonts (DESIGN.md): Anybody (display) + Space Grotesk (body).
+   Variable .woff2, latin subset, from Google Fonts (Anybody v13, Space Grotesk v22). License: OFL-anybody-space-grotesk.txt */
+@font-face {
+  font-family: 'Anybody';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(./anybody-variable.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Anybody';
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(./anybody-variable-italic.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url(./space-grotesk-variable.woff2) format('woff2');
+}
