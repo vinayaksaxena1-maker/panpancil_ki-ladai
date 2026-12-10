@@ -337,6 +337,15 @@
         <div id="hud-p1-turn-pill" class="bh-turn bh-turn--p1 bh-label"><span class="bh-turn__dot" aria-hidden="true"></span><span>YOUR TURN</span></div>
         <div id="hud-p2-turn-pill" class="bh-turn bh-turn--p2 bh-label is-hidden"><span class="bh-turn__dot" aria-hidden="true"></span><span id="hud-p2-turn-text">RIVAL TURN</span></div>
       </div>
+
+      <!-- Phase B: Pre-match rival taunt speech bubble (auto-hides, pointer-events: none) -->
+      <div id="hud-rival-taunt" class="bh-taunt" style="display: none;" aria-live="polite">
+        <img id="hud-taunt-avatar" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="">
+        <div class="bh-taunt__body">
+          <span class="bh-taunt__name bh-label" id="hud-taunt-name">RIVAL</span>
+          <p class="bh-taunt__line" id="hud-taunt-line"></p>
+        </div>
+      </div>
     </header>
 
     <!-- CENTER: referee sticker (KNOCKOUT / DOUBLE FALL / TIME'S UP / VICTORY) -->
@@ -570,12 +579,12 @@
 
           <span class="av-label" data-i18n="avatar.fighters">COMIC FIGHTERS</span>
           <div class="av-grid av-grid--3" id="av-fighter-grid">
-            <button type="button" class="av-tile" data-fighter="blaze" onclick="window.selectFighterAvatar('blaze')"><span class="av-tile__art" style="--bg:#ad0224;--fg:#ffdba0"><span class="pf-icon" aria-hidden="true">local_fire_department</span></span><span class="av-tile__name">BLAZE</span><span class="av-check pf-icon" aria-hidden="true">check</span></button>
-            <button type="button" class="av-tile" data-fighter="bolt" onclick="window.selectFighterAvatar('bolt')"><span class="av-tile__art" style="--bg:#1c1b1b;--fg:#1efbda"><span class="pf-icon" aria-hidden="true">bolt</span></span><span class="av-tile__name">BOLT</span><span class="av-check pf-icon" aria-hidden="true">check</span></button>
-            <button type="button" class="av-tile" data-fighter="brawler" onclick="window.selectFighterAvatar('brawler')"><span class="av-tile__art" style="--bg:#ffb703;--fg:#422c00"><span class="pf-icon" aria-hidden="true">sports_martial_arts</span></span><span class="av-tile__name">BRAWLER</span><span class="av-check pf-icon" aria-hidden="true">check</span></button>
-            <button type="button" class="av-tile" data-fighter="raider" onclick="window.selectFighterAvatar('raider')"><span class="av-tile__art" style="--bg:#00dcbe;--fg:#00382f"><span class="pf-icon" aria-hidden="true">sports_kabaddi</span></span><span class="av-tile__name">RAIDER</span><span class="av-check pf-icon" aria-hidden="true">check</span></button>
-            <button type="button" class="av-tile" data-fighter="skull" onclick="window.selectFighterAvatar('skull')"><span class="av-tile__art" style="--bg:#353534;--fg:#ffb3b1"><span class="pf-icon" aria-hidden="true">skull</span></span><span class="av-tile__name">SKULL</span><span class="av-check pf-icon" aria-hidden="true">check</span></button>
-            <button type="button" class="av-tile" data-fighter="inkmaster" onclick="window.selectFighterAvatar('inkmaster')"><span class="av-tile__art" style="--bg:#ffdba0;--fg:#ad0224"><span class="pf-icon" aria-hidden="true">ink_pen</span></span><span class="av-tile__name">INK MASTER</span><span class="av-check pf-icon" aria-hidden="true">check</span></button>
+            <button type="button" class="av-tile" data-fighter="blaze" onclick="window.selectFighterAvatar('blaze')"><span class="av-tile__art av-tile__art--img"><img src="./assets/fighters/blaze.jpg" alt="BLAZE"></span><span class="av-tile__name">BLAZE</span><span class="av-check pf-icon" aria-hidden="true">check</span></button>
+            <button type="button" class="av-tile" data-fighter="bolt" onclick="window.selectFighterAvatar('bolt')"><span class="av-tile__art av-tile__art--img"><img src="./assets/fighters/bolt.jpg" alt="BOLT"></span><span class="av-tile__name">BOLT</span><span class="av-check pf-icon" aria-hidden="true">check</span></button>
+            <button type="button" class="av-tile" data-fighter="brawler" onclick="window.selectFighterAvatar('brawler')"><span class="av-tile__art av-tile__art--img"><img src="./assets/fighters/brawler.jpg" alt="BRAWLER"></span><span class="av-tile__name">BRAWLER</span><span class="av-check pf-icon" aria-hidden="true">check</span></button>
+            <button type="button" class="av-tile" data-fighter="raider" onclick="window.selectFighterAvatar('raider')"><span class="av-tile__art av-tile__art--img"><img src="./assets/fighters/raider.jpg" alt="RAIDER"></span><span class="av-tile__name">RAIDER</span><span class="av-check pf-icon" aria-hidden="true">check</span></button>
+            <button type="button" class="av-tile" data-fighter="skull" onclick="window.selectFighterAvatar('skull')"><span class="av-tile__art av-tile__art--img"><img src="./assets/fighters/skull.jpg" alt="SKULL"></span><span class="av-tile__name">SKULL</span><span class="av-check pf-icon" aria-hidden="true">check</span></button>
+            <button type="button" class="av-tile" data-fighter="inkmaster" onclick="window.selectFighterAvatar('inkmaster')"><span class="av-tile__art av-tile__art--img"><img src="./assets/fighters/inkmaster.jpg" alt="INK MASTER"></span><span class="av-tile__name">INK MASTER</span><span class="av-check pf-icon" aria-hidden="true">check</span></button>
           </div>
 
           <label for="custom-avatar-input" class="av-upload">
@@ -1185,6 +1194,35 @@
           <div class="rs-fighter__ava"><img id="rs-p2-avatar" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-rival-stage="1" alt="" onerror="this.style.visibility='hidden'"><span class="rs-fighter__icon pf-icon" aria-hidden="true">sports_kabaddi</span><span class="rs-crown pf-icon" aria-hidden="true">emoji_events</span></div>
           <span class="rs-fighter__name" id="rs-p2-name">RIVAL</span>
           <span class="rs-fighter__pen rs-label" id="rs-p2-pen">NATARAJ 621</span>
+        </div>
+      </section>
+
+      <!-- Phase A: Stage Stars + Hint + Milestone -->
+      <section class="rs-stars" id="rs-stars-card" hidden>
+        <div class="rs-stars__row" id="rs-stars-icons" aria-label="Stage stars"></div>
+        <div class="rs-stars__meta">
+          <span class="rs-stars__hint" id="rs-stars-hint"></span>
+          <span class="rs-stars__total rs-label" id="rs-stars-total">0 / 33 ★</span>
+        </div>
+        <div class="rs-stars__milestone rs-label" id="rs-stars-milestone" hidden></div>
+      </section>
+
+      <!-- Phase B: Rival Reaction Speech Bubble -->
+      <section class="rs-rival-bubble" id="rs-rival-bubble" hidden>
+        <img class="rs-rival-bubble__ava" id="rs-rival-bubble-ava" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="">
+        <div class="rs-rival-bubble__txt">
+          <span class="rs-rival-bubble__name rs-label" id="rs-rival-bubble-name">RIVAL</span>
+          <p class="rs-rival-bubble__line" id="rs-rival-bubble-line"></p>
+        </div>
+      </section>
+
+      <!-- Phase B: Stage 11 Champion Ending Card -->
+      <section class="rs-champion" id="rs-champion-card" hidden>
+        <span class="pf-icon" aria-hidden="true">emoji_events</span>
+        <div>
+          <span class="rs-label" id="rs-champion-tag">GAUNTLET CONQUERED</span>
+          <strong id="rs-champion-title">DESK WARS CHAMPION!</strong>
+          <p id="rs-champion-desc">All 11 gully rivals defeated. The desk belongs to you.</p>
         </div>
       </section>
 
@@ -2311,6 +2349,7 @@
           );
           window.hudController.updateScore(0, 0, 3);
           window.hudController.setTurn('P1');
+          if (window.hudController.showRivalTaunt) window.hudController.showRivalTaunt(stageId);
         }
       };
 
@@ -2454,15 +2493,15 @@
       window.applyAvatar = applyAvatar;
       window.saveProfilePartial = saveProfilePartial;
 
-      // Comic fighter avatars: drawn once to a 160x160 JPEG and stored exactly like an uploaded photo
-      // (profile.avatar = 'custom', profile.avatarCustom = dataURL), so every screen that shows the avatar works unchanged.
+      // Comic fighter portraits: stored in ./assets/fighters/<id>.jpg and saved like an uploaded photo
+      // (profile.avatar = 'custom', profile.avatarCustom = path), so every screen that shows the avatar works unchanged.
       const FIGHTER_AVATARS = {
-        blaze: { icon: 'local_fire_department', bg: '#ad0224', fg: '#ffdba0' },
-        bolt: { icon: 'bolt', bg: '#1c1b1b', fg: '#1efbda' },
-        brawler: { icon: 'sports_martial_arts', bg: '#ffb703', fg: '#422c00' },
-        raider: { icon: 'sports_kabaddi', bg: '#00dcbe', fg: '#00382f' },
-        skull: { icon: 'skull', bg: '#353534', fg: '#ffb3b1' },
-        inkmaster: { icon: 'ink_pen', bg: '#ffdba0', fg: '#ad0224' }
+        blaze: './assets/fighters/blaze.jpg',
+        bolt: './assets/fighters/bolt.jpg',
+        brawler: './assets/fighters/brawler.jpg',
+        raider: './assets/fighters/raider.jpg',
+        skull: './assets/fighters/skull.jpg',
+        inkmaster: './assets/fighters/inkmaster.jpg'
       };
       function syncAvatarPicker() {
         let prof = {};
@@ -2473,22 +2512,9 @@
         const isPhoto = prof.avatar === 'custom' && !prof.avatarFighter;
         document.querySelector('.av-upload')?.classList.toggle('is-on', isPhoto);
       }
-      window.selectFighterAvatar = async function(id) {
-        const f = FIGHTER_AVATARS[id];
-        if (!f) return;
-        try { if (document.fonts && document.fonts.load) await document.fonts.load("112px 'Material Symbols Outlined'", f.icon); } catch (e) {}
-        const c = document.createElement('canvas');
-        c.width = 160; c.height = 160;
-        const ctx = c.getContext('2d');
-        ctx.fillStyle = f.bg; ctx.fillRect(0, 0, 160, 160);
-        ctx.fillStyle = 'rgba(0,0,0,0.14)';
-        for (let y = 6; y < 160; y += 12) for (let x = (y / 12) % 2 ? 12 : 6; x < 160; x += 12) { ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI * 2); ctx.fill(); }
-        ctx.save(); ctx.translate(80, 84); ctx.rotate(-0.08);
-        ctx.font = "112px 'Material Symbols Outlined'"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillText(f.icon, 5, 5);
-        ctx.fillStyle = f.fg; ctx.fillText(f.icon, 0, 0);
-        ctx.restore();
-        const url = c.toDataURL('image/jpeg', 0.9);
+      window.selectFighterAvatar = function(id) {
+        const url = FIGHTER_AVATARS[id];
+        if (!url) return;
         applyAvatar('custom', url);
         saveProfilePartial({ avatar: 'custom', avatarCustom: url, avatarFighter: id });
         syncAvatarPicker();
@@ -2785,7 +2811,7 @@
           const TOTAL = 11;
           const clearedDesks = Math.min(TOTAL, Math.max(0, activeStage - 1));
           const pct = Math.min(100, Math.round((clearedDesks / TOTAL) * 100));
-          const starsOf = id => (stageStarsMap[id] !== undefined ? stageStarsMap[id] : 3);
+          const starsOf = id => (stageStarsMap[id] !== undefined ? stageStarsMap[id] : 1);
           let totalEarnedStars = 0;
           for (let i = 1; i <= clearedDesks; i++) totalEarnedStars += starsOf(i);
 
@@ -3503,6 +3529,7 @@
           );
           window.hudController.updateScore(0, 0, 3);
           window.hudController.setTurn('P1');
+          if (window.hudController.showRivalTaunt) window.hudController.showRivalTaunt(stageId);
         }
       };
 
@@ -3534,6 +3561,7 @@
           );
           window.hudController.updateScore(0, 0, 3);
           window.hudController.setTurn('P1');
+          if (window.hudController.showRivalTaunt) window.hudController.showRivalTaunt(stageId);
         }
       };
 

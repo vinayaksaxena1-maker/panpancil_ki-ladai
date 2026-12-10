@@ -183,6 +183,7 @@
       }
       state.visible = false;
       hudController.stopTimer();
+      if (hudController.hideRivalTaunt) hudController.hideRivalTaunt();
       emit('hide');
     },
 
@@ -689,6 +690,44 @@
     ['hud-p1-name', 'hud-p2-name'].forEach(id => fitName(document.getElementById(id)));
   }
   hudController.fitNames = fitAllNames;
+
+  // Phase B: Pre-match rival taunt toast (non-blocking, auto-hides in 3.2s)
+  let tauntTimer = null;
+  hudController.hideRivalTaunt = function() {
+    if (tauntTimer) { clearTimeout(tauntTimer); tauntTimer = null; }
+    const box = document.getElementById('hud-rival-taunt');
+    if (box) {
+      box.classList.remove('is-hiding');
+      box.style.display = 'none';
+    }
+  };
+  hudController.showRivalTaunt = function(stageId) {
+    const box = document.getElementById('hud-rival-taunt');
+    if (!box || typeof window.pfRivalDialogue !== 'function') return;
+    const line = window.pfRivalDialogue(stageId, 'taunt');
+    if (!line) return;
+    if (tauntTimer) { clearTimeout(tauntTimer); tauntTimer = null; }
+    const opp = (typeof window.pfCampaignOpponent === 'function' && window.pfCampaignOpponent(stageId)) || {};
+    const nameEl = document.getElementById('hud-taunt-name');
+    const lineEl = document.getElementById('hud-taunt-line');
+    const avaEl = document.getElementById('hud-taunt-avatar');
+    if (nameEl) nameEl.textContent = (opp.name || `STAGE ${stageId}`).toUpperCase();
+    if (lineEl) lineEl.textContent = `"${line}"`;
+    if (avaEl && typeof window.pfRivalAvatar === 'function') {
+      avaEl.src = window.pfRivalAvatar(stageId);
+    }
+    box.classList.remove('is-hiding');
+    box.style.display = 'flex';
+    tauntTimer = setTimeout(() => {
+      box.classList.add('is-hiding');
+      setTimeout(() => {
+        if (box.classList.contains('is-hiding')) {
+          box.style.display = 'none';
+          box.classList.remove('is-hiding');
+        }
+      }, 260);
+    }, 3200);
+  };
   function watchNames() {
     if (typeof MutationObserver !== 'function') return;
     const mo = new MutationObserver(() => requestAnimationFrame(fitAllNames));

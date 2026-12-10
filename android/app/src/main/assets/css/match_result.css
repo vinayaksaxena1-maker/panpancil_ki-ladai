@@ -97,7 +97,31 @@
 .rs-loot__head .rs-label { flex: 1; font-size: 12px; color: var(--rs-on-mustard); }
 .rs-xp { padding: 3px 10px; background: var(--rs-ink); color: var(--rs-teal); font-family: var(--rs-display); font-weight: 900; font-style: italic; font-size: 18px; line-height: 22px; transform: rotate(-3deg); box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35); }
 .rs-levelup { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--rs-ink); color: var(--rs-mustard); box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.35); animation: rs-slam 0.5s 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) both; }
-.rs-levelup[hidden], .rs-badges[hidden] { display: none; }
+.rs-levelup[hidden], .rs-badges[hidden], .rs-stars[hidden], .rs-rival-bubble[hidden], .rs-champion[hidden], .rs-stars__milestone[hidden] { display: none; }
+
+/* Phase A: Stage Stars Card */
+.rs-stars { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; background: var(--rs-container); border: 2px solid var(--rs-ink); box-shadow: 3px 3px 0 var(--rs-ink); }
+.rs-stars__row { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.rs-stars__row .pf-icon { font-size: 30px; color: var(--rs-mustard); font-variation-settings: 'FILL' 1; text-shadow: 2px 2px 0 var(--rs-ink); }
+.rs-stars__row .pf-icon.is-off { color: rgba(255, 255, 255, 0.16); text-shadow: none; }
+.rs-stars__meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rs-stars__hint { font-size: 11.5px; line-height: 15px; color: var(--rs-on-variant); }
+.rs-stars__total { flex: none; padding: 2px 7px; background: var(--rs-ink); color: var(--rs-mustard); font-size: 10px; }
+.rs-stars__milestone { padding: 5px 8px; background: var(--rs-teal-deep); color: #fff; text-align: center; font-size: 10px; letter-spacing: 0.05em; box-shadow: 2px 2px 0 var(--rs-ink); }
+
+/* Phase B: Rival Reaction Speech Bubble */
+.rs-rival-bubble { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--rs-high); border-left: 4px solid var(--rs-red); box-shadow: 3px 3px 0 var(--rs-ink); }
+.rs-rival-bubble__ava { flex: none; width: 42px; height: 42px; object-fit: cover; border: 2px solid var(--rs-ink); background: var(--rs-ink); }
+.rs-rival-bubble__txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rs-rival-bubble__name { color: var(--rs-mustard); font-size: 10px; }
+.rs-rival-bubble__line { margin: 0; font-size: 12.5px; line-height: 17px; color: var(--rs-on); font-style: italic; }
+
+/* Phase B: Stage 11 Champion Ending Card */
+.rs-champion { display: flex; align-items: center; gap: 12px; padding: 12px; background: linear-gradient(135deg, rgba(255, 193, 7, 0.18), rgba(0, 191, 165, 0.14)); border: 2px solid var(--rs-mustard); box-shadow: 4px 4px 0 var(--rs-ink); }
+.rs-champion > .pf-icon { flex: none; font-size: 36px; color: var(--rs-mustard); }
+.rs-champion .rs-label { color: var(--rs-teal); font-size: 9.5px; display: block; }
+.rs-champion strong { display: block; font-family: var(--rs-display); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: 18px; line-height: 22px; color: var(--rs-mustard); }
+.rs-champion p { margin: 2px 0 0; font-size: 12px; line-height: 16px; color: var(--rs-on); }
 .rs-levelup > .pf-icon { font-size: 30px; color: var(--rs-teal); }
 .rs-levelup__txt { display: flex; flex-direction: column; min-width: 0; }
 .rs-levelup__txt .rs-label { color: var(--rs-teal); }

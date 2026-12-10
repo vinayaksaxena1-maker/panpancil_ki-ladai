@@ -158,3 +158,26 @@
 @media (prefers-reduced-motion: reduce) {
   .bh-turn__dot { animation: none; }
 }
+
+/* Phase B: Non-blocking pre-match rival taunt speech bubble */
+.bh-taunt {
+  pointer-events: none;
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(92vw, 360px);
+  align-self: center;
+  padding: 7px 11px;
+  background: var(--bh-container, #181a24);
+  border: 2px solid var(--bh-ink, #000);
+  border-left: 4px solid var(--bh-pink, #ff2e63);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 var(--bh-ink, #000);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.bh-taunt.is-hiding { opacity: 0; transform: translateY(-6px); }
+.bh-taunt img { flex: none; width: 34px; height: 34px; object-fit: cover; border: 2px solid var(--bh-ink, #000); border-radius: 3px; }
+.bh-taunt__body { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.bh-taunt__name { color: var(--bh-mustard, #ffc107); font-size: 9.5px; }
+.bh-taunt__line { margin: 0; font-size: 12px; line-height: 15px; color: var(--bh-on, #f5f5f5); font-style: italic; }

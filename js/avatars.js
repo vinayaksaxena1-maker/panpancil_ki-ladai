@@ -32,8 +32,15 @@
     10: { icon: 'target', bg: '#ffdba0', fg: '#ad0224' },                  // ARJUN
     11: { icon: 'crown', bg: '#0e0e0e', fg: '#ffb703' }                    // DEV (final boss)
   };
-  const DEFAULT_FIGHTER = { id: 'blaze', icon: 'local_fire_department', bg: '#ad0224', fg: '#ffdba0' };
-  const GIRL_FIGHTER = { id: 'inkmaster', icon: 'ink_pen', bg: '#ffdba0', fg: '#ad0224' };
+  const FIGHTER_PATHS = {
+    blaze: './assets/fighters/blaze.jpg',
+    bolt: './assets/fighters/bolt.jpg',
+    brawler: './assets/fighters/brawler.jpg',
+    raider: './assets/fighters/raider.jpg',
+    skull: './assets/fighters/skull.jpg',
+    inkmaster: './assets/fighters/inkmaster.jpg'
+  };
+  window.pfFighterAvatar = (id) => FIGHTER_PATHS[id] || FIGHTER_PATHS.blaze;
 
   const cache = { rivals: {}, player: null };
 
@@ -63,10 +70,10 @@
   }
   window.pfDrawBadge = drawBadge;
 
-  window.pfDefaultAvatar = () => cache.player || PLACEHOLDER;
+  window.pfDefaultAvatar = () => FIGHTER_PATHS.blaze;
   window.pfRivalAvatar = (stage) => {
     const s = Math.max(1, Math.min(11, Number(stage) || 1));
-    return cache.rivals[s] || PLACEHOLDER;
+    return './assets/opponents/stage_' + String(s).padStart(2, '0') + '.jpg';
   };
 
   function readSave() {
@@ -87,15 +94,20 @@
     });
   }
 
-  // Old saves: the school sketch portraits ('boy' / 'girl', or nothing chosen yet) become a comic fighter.
-  // Uploaded photos (avatar 'custom' without a fighter id) and fighter picks are kept as they are.
+  // Old saves: school sketch portraits ('boy'/'girl') and old icon-badge fighter saves upgrade to the Stitch portraits.
+  // Uploaded photos (avatar 'custom' without a fighter id) are kept as they are.
   async function migrateSave() {
     const save = readSave() || {};
     const p = save.profile || {};
+    if (p.avatar === 'custom' && p.avatarFighter && FIGHTER_PATHS[p.avatarFighter]) {
+      if (p.avatarCustom === FIGHTER_PATHS[p.avatarFighter]) return false;
+      save.profile = Object.assign(p, { avatarCustom: FIGHTER_PATHS[p.avatarFighter] });
+      try { localStorage.setItem('penfight_save_v2', JSON.stringify(save)); } catch (e) { return false; }
+      return true;
+    }
     if (p.avatar === 'custom' && p.avatarCustom) return false;
-    const look = p.avatar === 'girl' ? GIRL_FIGHTER : DEFAULT_FIGHTER;
-    const url = look === DEFAULT_FIGHTER ? cache.player : await drawBadge(look);
-    save.profile = Object.assign(p, { avatar: 'custom', avatarCustom: url, avatarFighter: look.id });
+    const fighterId = p.avatar === 'girl' ? 'inkmaster' : 'blaze';
+    save.profile = Object.assign(p, { avatar: 'custom', avatarCustom: FIGHTER_PATHS[fighterId], avatarFighter: fighterId });
     try { localStorage.setItem('penfight_save_v2', JSON.stringify(save)); } catch (e) { return false; }
     return true;
   }
@@ -106,12 +118,7 @@
     return changed;
   };
 
-  window.pfAvatarsReady = (async function () {
-    cache.player = await drawBadge(DEFAULT_FIGHTER);
-    for (const s of Object.keys(RIVAL_LOOKS)) {
-      cache.rivals[s] = await drawBadge(Object.assign({ tag: String(s).padStart(2, '0') }, RIVAL_LOOKS[s]));
-    }
-  })();
+  window.pfAvatarsReady = Promise.resolve();
 
   window.pfAvatarsReady.then(async () => {
     const changed = await migrateSave();

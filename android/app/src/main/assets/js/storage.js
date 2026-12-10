@@ -30,7 +30,9 @@ export const DEFAULT_SAVE_STATE = {
     edgeSaves: 0,
     passAndPlayCount: 0,
     pensUsed: ['reynolds045'],
-    unlockedBadges: []
+    unlockedBadges: [],
+    stageStars: {},
+    claimedStarMilestones: []
   },
   unlockedPens: ['reynolds045', 'nataraj621'], // Default starting pens
   settings: {

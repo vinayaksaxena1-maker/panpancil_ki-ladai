@@ -1799,8 +1799,207 @@
     translateDOM();
   }
 
+  // Phase B: 11 Rivals x 3 lines (taunt, win = rival defeated, lose = rival gloats) x 3 languages
+  const RIVAL_DIALOGUES = {
+    1: {
+      english: {
+        taunt: "First time on the corner desk? Don't blink!",
+        win: "Whoa, that flick had serious heat! Respect.",
+        lose: "Haha! Back to the warmup bench, rookie!"
+      },
+      hinglish: {
+        taunt: "Pehli baar corner desk par aaye ho? Blink mat karna!",
+        win: "Arre baap re, kya tagda flick mara! Maan gaye.",
+        lose: "Haha! Pehle hath garam kar ke aao, rookie!"
+      },
+      hindi: {
+        taunt: "पहली बार कॉर्नर डेस्क पर आए हो? पलक मत झपकाना!",
+        win: "अरे वाह, क्या ज़ोरदार फ्लिक मारा! मान गए।",
+        lose: "हाहा! पहले हाथ गर्म करके आओ, नए खिलाड़ी!"
+      }
+    },
+    2: {
+      english: {
+        taunt: "My grip never slips. Watch your cap fly!",
+        win: "Okay, you actually read the bounce well.",
+        lose: "Too light! That pen barely nudged mine."
+      },
+      hinglish: {
+        taunt: "Mera grip kabhi nahi phisalta. Apna cap bachao!",
+        win: "Thik hai yaar, bounce achha padha tumne.",
+        lose: "Bahut halka shot tha! Mera pen hila bhi nahi."
+      },
+      hindi: {
+        taunt: "मेरी पकड़ कभी नहीं फिसलती। अपना ढक्कन बचाना!",
+        win: "ठीक है, तुमने उछाल अच्छा समझा।",
+        lose: "बहुत हल्का शॉट था! मेरा पेन हिला भी नहीं।"
+      }
+    },
+    3: {
+      english: {
+        taunt: "Nobody crosses this lane without paying a point!",
+        win: "Clean angle! You earned this lane.",
+        lose: "Out of bounds already? Try aiming next time!"
+      },
+      hinglish: {
+        taunt: "Is gali se bina point diye koi nahi guzarta!",
+        win: "Kya clean angle tha! Lane tumhari hui.",
+        lose: "Itni jaldi desk se bahar? Agli baar aim karke marna!"
+      },
+      hindi: {
+        taunt: "इस गली से बिना पॉइंट दिए कोई नहीं गुज़रता!",
+        win: "क्या सटीक एंगल था! यह गली तुम्हारी हुई।",
+        lose: "इतनी जल्दी डेस्क से बाहर? अगली बार निशाना लगाकर मारना!"
+      }
+    },
+    4: {
+      english: {
+        taunt: "Heavy metal vs plastic? This ends in two shots!",
+        win: "Wait—how did you knock my heavy rig off?!",
+        lose: "Pure weight wins every clash. Sit down!"
+      },
+      hinglish: {
+        taunt: "Heavy metal ke saamne halka pen? Do shot mein khatam!",
+        win: "Ruko—mera itna bhaari pen kaise gira diya?!",
+        lose: "Wazan ka khel hai boss! Agli baar bhaari pen laana."
+      },
+      hindi: {
+        taunt: "भारी पेन के सामने हल्का पेन? दो शॉट में खेल खत्म!",
+        win: "रुको—मेरा इतना भारी पेन कैसे गिरा दिया?!",
+        lose: "वज़न का खेल है दोस्त! अगली बार भारी पेन लाना।"
+      }
+    },
+    5: {
+      english: {
+        taunt: "I spin from the corners. You won't even see it!",
+        win: "You countered my curveball! Didn't see that coming.",
+        lose: "Spin beats speed every single day!"
+      },
+      hinglish: {
+        taunt: "Main corner se spin maarta hoon. Pata bhi nahi chalega!",
+        win: "Mera spin bhi kaat diya! Yeh unexpected tha.",
+        lose: "Speed nahi, spin chalta hai yahan!"
+      },
+      hindi: {
+        taunt: "मैं कोने से स्पिन मारता हूँ। पता भी नहीं चलेगा!",
+        win: "मेरा स्पिन भी काट दिया! यह उम्मीद नहीं थी।",
+        lose: "रफ़्तार नहीं, यहाँ स्पिन चलता है!"
+      }
+    },
+    6: {
+      english: {
+        taunt: "Welcome to the mid-bracket. No mercy from here!",
+        win: "Alright, you're legit. Keep climbing!",
+        lose: "Mid-bracket is too hot for you right now!"
+      },
+      hinglish: {
+        taunt: "Ab asli gauntlet shuru hua hai. Koi reham nahi!",
+        win: "Chalo, tum mein dum toh hai. Aage badho!",
+        lose: "Abhi tumhare bas ka nahi hai yeh level!"
+      },
+      hindi: {
+        taunt: "अब असली मुकाबला शुरू हुआ है। कोई रहम नहीं!",
+        win: "चलो, तुममें दम तो है। आगे बढ़ो!",
+        lose: "अभी तुम्हारे बस का नहीं है यह स्तर!"
+      }
+    },
+    7: {
+      english: {
+        taunt: "Fast hands, faster flicks. Try keeping up!",
+        win: "My speed got out-read by one clean snipe!",
+        lose: "Blink and you're off the edge!"
+      },
+      hinglish: {
+        taunt: "Tez haath, tez flick. Pakad ke dikhao!",
+        win: "Ek clean snipe ne meri saari speed dho di!",
+        lose: "Palak jhapki aur tumhara pen desk ke bahar!"
+      },
+      hindi: {
+        taunt: "तेज़ हाथ, तेज़ फ्लिक। पकड़कर दिखाओ!",
+        win: "एक सटीक शॉट ने मेरी सारी रफ़्तार रोक दी!",
+        lose: "पलक झपकी और तुम्हारा पेन डेस्क के बाहर!"
+      }
+    },
+    8: {
+      english: {
+        taunt: "I guard the upper tier. Only real snipers pass!",
+        win: "Nerves of steel! Upper tier is yours.",
+        lose: "Close, but the edge always claims the sloppy shot."
+      },
+      hinglish: {
+        taunt: "Upper tier ka darwaza main guard karta hoon!",
+        win: "Patthar jaisa jigra hai! Upper tier tumhara hua.",
+        lose: "Kareeb aaye the, par galti ki maafi nahi!"
+      },
+      hindi: {
+        taunt: "ऊपरी स्तर का दरवाज़ा मैं संभालता हूँ!",
+        win: "कमाल का हौसला! ऊपरी स्तर तुम्हारा हुआ।",
+        lose: "करीब आए थे, पर यहाँ गलती की माफ़ी नहीं!"
+      }
+    },
+    9: {
+      english: {
+        taunt: "Trimax power! One direct hit and you're airborne.",
+        win: "You tanked a Trimax clash and flipped me?!",
+        lose: "That's what Trimax torque feels like!"
+      },
+      hinglish: {
+        taunt: "Trimax ki takkar! Ek seedha hit aur seedha bahar.",
+        win: "Trimax ki takkar jhel kar mujhe hi uda diya?!",
+        lose: "Isko kehte hain Trimax ka jhatka!"
+      },
+      hindi: {
+        taunt: "ट्राइमैक्स की टक्कर! एक सीधा वार और सीधे बाहर।",
+        win: "ट्राइमैक्स की टक्कर झेलकर मुझे ही उड़ा दिया?!",
+        lose: "इसे कहते हैं ट्राइमैक्स का झटका!"
+      }
+    },
+    10: {
+      english: {
+        taunt: "One step from the crown—and I'm locking the gate!",
+        win: "Gate's open. Go take the crown from the Boss!",
+        lose: "So close to the finale, yet so far!"
+      },
+      hinglish: {
+        taunt: "Taaj se bas ek kadam door—aur main gate band kar raha hoon!",
+        win: "Gate khul gaya. Jao Boss se taaj chheen lo!",
+        lose: "Finale ke itne kareeb aakar haar gaye!"
+      },
+      hindi: {
+        taunt: "ताज से बस एक कदम दूर—और मैं दरवाज़ा बंद कर रहा हूँ!",
+        win: "दरवाज़ा खुल गया। जाओ बॉस से ताज छीन लो!",
+        lose: "फाइनल के इतने करीब आकर हार गए!"
+      }
+    },
+    11: {
+      english: {
+        taunt: "I'm the Desk Wars Boss. Show me your best flick!",
+        win: "Unbelievable! The desk has a new undisputed Legend!",
+        lose: "The crown stays right here. Come back stronger!"
+      },
+      hinglish: {
+        taunt: "Main hoon Desk Wars ka Boss. Apna best shot dikhao!",
+        win: "Kamaal kar diya! Ab is desk ka naya Legend tum ho!",
+        lose: "Taaj yahin rahega. Aur tez hokar wapas aana!"
+      },
+      hindi: {
+        taunt: "मैं हूँ डेस्क वॉर्स का बॉस। अपना सबसे बेहतरीन शॉट दिखाओ!",
+        win: "कमाल कर दिया! अब इस डेस्क के नए चैंपियन तुम हो!",
+        lose: "ताज यहीं रहेगा। और मज़बूत होकर वापस आना!"
+      }
+    }
+  };
+
+  function getRivalDialogue(stageId, type) {
+    const id = Math.max(1, Math.min(11, parseInt(stageId, 10) || 1));
+    const lang = RIVAL_DIALOGUES[id][currentLanguage] ? currentLanguage : 'english';
+    const pack = RIVAL_DIALOGUES[id][lang];
+    return (pack && pack[type]) || (RIVAL_DIALOGUES[id].english[type]) || '';
+  }
+
   window.I18N_PACK = I18N_PACK;
   window.t = t;
+  window.pfRivalDialogue = getRivalDialogue;
   window.setSchoolMedium = setSchoolMedium;
   window.getSchoolMedium = getSchoolMedium;
   window.setGameLanguage = setGameLanguage;

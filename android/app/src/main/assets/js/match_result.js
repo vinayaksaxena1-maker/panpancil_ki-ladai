@@ -44,7 +44,9 @@
       'rs-p1-name', 'rs-p2-name', 'rs-p1-pen', 'rs-p2-pen', 'rs-score', 'rs-rounds', 'rs-xp', 'rs-levelup',
       'rs-levelup-name', 'rs-rank', 'rs-xp-text', 'rs-xp-fill', 'rs-streak', 'rs-record', 'rs-badges', 'rs-badges-list',
       'rs-sfx-a', 'rs-sfx-b', 'result-btn-next', 'result-btn-next-text', 'result-btn-rematch', 'result-btn-rematch-text',
-      'result-btn-honors', 'result-btn-hub'].forEach(id => { DOM[id] = $(id); });
+      'result-btn-honors', 'result-btn-hub',
+      'rs-stars-card', 'rs-stars-icons', 'rs-stars-hint', 'rs-stars-total', 'rs-stars-milestone',
+      'rs-rival-bubble', 'rs-rival-bubble-ava', 'rs-rival-bubble-name', 'rs-rival-bubble-line', 'rs-champion-card'].forEach(id => { DOM[id] = $(id); });
     return true;
   }
 
@@ -176,6 +178,88 @@
         DOM['rs-p2'].classList.toggle('is-icon', f.p2Icon || !f.p2Avatar);
       }
       if (DOM['rs-score']) DOM['rs-score'].textContent = `${p1Score} - ${p2Score}`;
+
+      // Phase A: Stage Stars + Hint + Milestone XP
+      if (DOM['rs-stars-card']) {
+        if (is2P) {
+          DOM['rs-stars-card'].hidden = true;
+        } else {
+          DOM['rs-stars-card'].hidden = false;
+          const starsEarned = Number(prog.stageStarsEarned != null ? prog.stageStarsEarned : 0);
+          const bestStars = Number(prog.stageBestStars != null ? prog.stageBestStars : starsEarned);
+          const displayStars = Math.max(starsEarned, bestStars);
+          const totalStars = Number(prog.totalStars != null ? prog.totalStars : 0);
+
+          if (DOM['rs-stars-icons']) {
+            let sHtml = '';
+            for (let k = 1; k <= 3; k++) {
+              sHtml += `<span class="pf-icon ${k <= displayStars ? '' : 'is-off'}" aria-hidden="true">star</span>`;
+            }
+            DOM['rs-stars-icons'].innerHTML = sHtml;
+          }
+          if (DOM['rs-stars-total']) {
+            DOM['rs-stars-total'].textContent = `${totalStars} / 33 ★`;
+          }
+          if (DOM['rs-stars-hint']) {
+            const lang = (typeof window.getGameLanguage === 'function' && window.getGameLanguage()) || 'english';
+            const hints = {
+              english: [
+                'Win = 1★ • 3-0 = 2★ • Hard 3-0 = 3★',
+                'Win 3-0 (no rounds lost) for 2nd star!',
+                'Win 3-0 on HARD difficulty for 3rd star!',
+                'PERFECT 3/3 ★ — STAGE MASTERED!'
+              ],
+              hinglish: [
+                'Jeet = 1★ • 3-0 = 2★ • Hard 3-0 = 3★',
+                '2nd star ke liye ek bhi round mat haaro (3-0)!',
+                '3rd star ke liye HARD par 3-0 karo!',
+                'PERFECT 3/3 ★ — STAGE MASTERED!'
+              ],
+              hindi: [
+                'जीत = 1★ • 3-0 = 2★ • हार्ड 3-0 = 3★',
+                'दूसरे स्टार के लिए बिना राउंड हारे 3-0 से जीतें!',
+                'तीसरे स्टार के लिए HARD पर 3-0 से जीतें!',
+                'शानदार 3/3 ★ — स्टेज मास्टर!'
+              ]
+            };
+            const pack = hints[lang] || hints.english;
+            DOM['rs-stars-hint'].textContent = pack[Math.min(3, Math.max(0, displayStars))];
+          }
+          if (DOM['rs-stars-milestone']) {
+            const msList = Array.isArray(prog.newStarMilestones) ? prog.newStarMilestones : [];
+            if (msList.length > 0) {
+              const latest = msList[msList.length - 1];
+              DOM['rs-stars-milestone'].hidden = false;
+              DOM['rs-stars-milestone'].textContent = `★ ${latest.stars} STARS MILESTONE: +${latest.xp} BONUS XP!`;
+            } else {
+              DOM['rs-stars-milestone'].hidden = true;
+            }
+          }
+        }
+      }
+
+      // Phase B: Rival Reaction Speech Bubble
+      if (DOM['rs-rival-bubble']) {
+        const line = (!is2P && typeof window.pfRivalDialogue === 'function')
+          ? window.pfRivalDialogue(f.stage, isWin ? 'win' : 'lose')
+          : '';
+        if (!is2P && line) {
+          DOM['rs-rival-bubble'].hidden = false;
+          if (DOM['rs-rival-bubble-name']) DOM['rs-rival-bubble-name'].textContent = f.p2Name;
+          if (DOM['rs-rival-bubble-line']) DOM['rs-rival-bubble-line'].textContent = `"${line}"`;
+          if (DOM['rs-rival-bubble-ava']) {
+            const avaSrc = f.p2Avatar || (typeof window.pfRivalAvatar === 'function' ? window.pfRivalAvatar(f.stage) : '');
+            if (avaSrc) DOM['rs-rival-bubble-ava'].src = avaSrc;
+          }
+        } else {
+          DOM['rs-rival-bubble'].hidden = true;
+        }
+      }
+
+      // Phase B: Stage 11 Champion Ending Card
+      if (DOM['rs-champion-card']) {
+        DOM['rs-champion-card'].hidden = !(!is2P && isWin && Number(f.stage) >= 11);
+      }
 
       // Round log
       if (DOM['rs-rounds']) {
