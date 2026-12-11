@@ -286,7 +286,7 @@ class GameEngine {
     const colliderDesc = RAPIER.ColliderDesc.cuboid(config.radius, config.radius, halfLen)
       .setMass(config.mass)
       .setFriction(0.05)
-      .setRestitution(PEN_RESTITUTION); // 0.48 Balanced Deflection Elasticity (realistic glancing hits, no rocket launch)
+      .setRestitution(config.restitution ?? PEN_RESTITUTION); // 0.48 Balanced Deflection Elasticity (realistic glancing hits, no rocket launch)
 
     this.world.createCollider(colliderDesc, body);
 
@@ -934,45 +934,29 @@ class GameEngine {
     }
   }
 
+  checkPenClack() {
+    if (!this.playerPen || !this.opponentPen || this.playerPen.isFallen || this.opponentPen.isFallen) return;
+    const pP = this.playerPen.body.translation();
+    const oP = this.opponentPen.body.translation();
+    const penDist = Math.hypot(pP.x - oP.x, pP.z - oP.z);
+    if (penDist < 0.09) {
+      const pLin = this.playerPen.body.linvel();
+      const oLin = this.opponentPen.body.linvel();
+      const relSpeed = Math.hypot(pLin.x - oLin.x, pLin.z - oLin.z);
+      if (relSpeed > 0.18 && !this.collisionSoundCooldown && this.isSimulating) {
+        synth.playClack(Math.min(relSpeed / 1.2, 1.5));
+        this.collisionSoundCooldown = true;
+        setTimeout(() => { this.collisionSoundCooldown = false; }, 75);
+      }
+    }
+  }
+
   // 5 Custom Physics Principles Implementation
   applyCustomPhysics(dt) {
     const halfW = DESK_WIDTH / 2;
     const halfL = DESK_LENGTH / 2;
 
-    // Tactical Pen-to-Pen dynamic collision & realistic momentum transfer
-    if (this.playerPen && this.opponentPen && !this.playerPen.isFallen && !this.opponentPen.isFallen) {
-      const pP = this.playerPen.body.translation();
-      const oP = this.opponentPen.body.translation();
-      const penDist = Math.hypot(pP.x - oP.x, pP.z - oP.z);
-      if (penDist < 0.09) {
-        const pLin = this.playerPen.body.linvel();
-        const oLin = this.opponentPen.body.linvel();
-        const relSpeed = Math.hypot(pLin.x - oLin.x, pLin.z - oLin.z);
-        if (relSpeed > 0.18) {
-          // Play collision audio with 75ms debounce (does not gate physics)
-          if (!this.collisionSoundCooldown && this.isSimulating) {
-            synth.playClack(Math.min(relSpeed / 1.2, 1.5));
-            this.collisionSoundCooldown = true;
-            setTimeout(() => { this.collisionSoundCooldown = false; }, 75);
-          }
-
-          // Kinetic impact: transfers 6-7 cm push to hit pen, decelerates attacker (no jholna / no edge fall)
-          const isPlayerFast = Math.hypot(pLin.x, pLin.z) > Math.hypot(oLin.x, oLin.z);
-          const movingPen = isPlayerFast ? this.playerPen : this.opponentPen;
-          const hitPen = isPlayerFast ? this.opponentPen : this.playerPen;
-          const mLin = movingPen.body.linvel();
-          const moveSpeed = Math.hypot(mLin.x, mLin.z);
-
-          if (moveSpeed > 0.22) {
-            const pushDirX = mLin.x / moveSpeed;
-            const pushDirZ = mLin.z / moveSpeed;
-            const transferImpulse = 0.0118;
-            hitPen.body.applyImpulse({ x: pushDirX * transferImpulse, y: 0, z: pushDirZ * transferImpulse }, true);
-            movingPen.body.setLinvel({ x: mLin.x * 0.35, y: mLin.y, z: mLin.z * 0.35 }, true);
-          }
-        }
-      }
-    }
+    this.checkPenClack();
 
     for (const pen of [this.playerPen, this.opponentPen]) {
       if (!pen || !pen.body || pen.isFallen) continue;
