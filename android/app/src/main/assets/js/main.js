@@ -554,6 +554,40 @@ class GameEngine {
     });
   }
 
+  isPenOffDesk(pen) {
+    if (!pen || !pen.body) return false;
+    const pos = pen.body.translation();
+    const halfW = DESK_WIDTH / 2;
+    const halfL = DESK_LENGTH / 2;
+
+    if (pos.y < -0.015) return true;
+    if (Math.abs(pos.x) > halfW || Math.abs(pos.z) > halfL) return true;
+
+    // Check if >60% of pen length (nib to cap) is outside the desk via segment clipping
+    const rot = pen.body.rotation();
+    const penQuat = new THREE.Quaternion(rot.x, rot.y, rot.z, rot.w);
+    const halfLen = (pen.config && pen.config.length ? pen.config.length : 0.14) / 2;
+    const axis = new THREE.Vector3(0, 0, halfLen).applyQuaternion(penQuat);
+    const x0 = pos.x - axis.x, z0 = pos.z - axis.z;
+    const dx = 2 * axis.x, dz = 2 * axis.z;
+
+    let t0 = 0, t1 = 1;
+    const clip = (p, q) => {
+      if (Math.abs(p) < 1e-9) return q >= 0;
+      const r = q / p;
+      if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; }
+      else { if (r < t0) return false; if (r < t1) t1 = r; }
+      return true;
+    };
+    const inside =
+      clip(-dx, x0 + halfW) &&
+      clip(dx, halfW - x0) &&
+      clip(-dz, z0 + halfL) &&
+      clip(dz, halfL - z0);
+    const insideFrac = inside ? Math.max(0, t1 - t0) : 0;
+    return (1 - insideFrac) > 0.60;
+  }
+
   checkPhysicsSettled() {
     if (!this.isSimulating) return;
 
@@ -580,21 +614,14 @@ class GameEngine {
       }
     }
 
-    // 1.10m desk length out-of-bounds check
-    const isOutOfBounds = (pos) => (
-      pos.y < -0.02 || 
-      Math.abs(pos.x) > (DESK_WIDTH / 2 + 0.02) || 
-      Math.abs(pos.z) > (DESK_LENGTH / 2 + 0.02)
-    );
-
-    if (this.isSimulating && !this.playerPen.isFallen && isOutOfBounds(pPos)) {
+    if (this.isSimulating && !this.playerPen.isFallen && this.isPenOffDesk(this.playerPen)) {
       this.playerPen.isFallen = true;
       synth.playThud();
       this.playerPen.body.setLinvel(new RAPIER.Vector3(0, -1.5, 0), true);
       this.playerPen.body.setAngvel(new RAPIER.Vector3(0, 0, 0), true);
     }
 
-    if (this.isSimulating && !this.opponentPen.isFallen && isOutOfBounds(oPos)) {
+    if (this.isSimulating && !this.opponentPen.isFallen && this.isPenOffDesk(this.opponentPen)) {
       this.opponentPen.isFallen = true;
       synth.playThud();
       this.opponentPen.body.setLinvel(new RAPIER.Vector3(0, -1.5, 0), true);
@@ -968,7 +995,7 @@ class GameEngine {
       const penQuat = new THREE.Quaternion(rot.x, rot.y, rot.z, rot.w);
 
       const speed = Math.hypot(linvel.x, linvel.z);
-      const isOverDesk = Math.abs(pos.x) <= halfW && Math.abs(pos.z) <= halfL && pos.y >= -0.01;
+      const isOverDesk = Math.abs(pos.x) <= halfW && Math.abs(pos.z) <= halfL && pos.y >= -0.003;
 
       if (isOverDesk && speed > 0.0001) {
         // Principle 1: Coulomb sliding friction model
@@ -1003,38 +1030,22 @@ class GameEngine {
         pen.body.setAngvel(angvel, true);
       }
 
-      // Principle 4: Edge-Hang & Table Fall Physics
-      // Center of Gravity or >50% length hanging over table border
-      const halfLen = pen.config.length / 2;
-      const nibWorld = new THREE.Vector3(0, 0, -halfLen).applyQuaternion(penQuat).add(new THREE.Vector3(pos.x, pos.y, pos.z));
-      const capWorld = new THREE.Vector3(0, 0, halfLen).applyQuaternion(penQuat).add(new THREE.Vector3(pos.x, pos.y, pos.z));
-
-      const isComOverEdge = Math.abs(pos.x) > halfW || Math.abs(pos.z) > halfL;
-      const isNibOverEdge = Math.abs(nibWorld.x) > halfW || Math.abs(nibWorld.z) > halfL;
-      const isCapOverEdge = Math.abs(capWorld.x) > halfW || Math.abs(capWorld.z) > halfL;
-
-      if (isComOverEdge || (isNibOverEdge && isCapOverEdge)) {
-        if (pos.y >= -0.05) {
-          // Horizontal slide dampens at edge
-          linvel.x *= 0.90;
-          linvel.z *= 0.90;
-
-          // Induce realistic tipping torque downwards over edge
-          if (pos.x > halfW) {
-            angvel.z -= 4.5 * dt; // tilts down right edge
-          } else if (pos.x < -halfW) {
-            angvel.z += 4.5 * dt; // tilts down left edge
-          }
-
-          if (pos.z > halfL) {
-            angvel.x += 4.5 * dt; // tilts down front edge
-          } else if (pos.z < -halfL) {
-            angvel.x -= 4.5 * dt; // tilts down back edge
-          }
-
-          pen.body.setLinvel(linvel, true);
-          pen.body.setAngvel(angvel, true);
+      // Principle 4: Edge-Hang & Table Fall Physics (unified via isPenOffDesk)
+      if (this.isPenOffDesk(pen) && pos.y >= -0.05) {
+        // Induce realistic tipping torque downwards over edge (no artificial horizontal velocity damping)
+        if (pos.x > halfW) {
+          angvel.z -= 4.5 * dt; // tilts down right edge
+        } else if (pos.x < -halfW) {
+          angvel.z += 4.5 * dt; // tilts down left edge
         }
+
+        if (pos.z > halfL) {
+          angvel.x += 4.5 * dt; // tilts down front edge
+        } else if (pos.z < -halfL) {
+          angvel.x -= 4.5 * dt; // tilts down back edge
+        }
+
+        pen.body.setAngvel(angvel, true);
       }
     }
   }
