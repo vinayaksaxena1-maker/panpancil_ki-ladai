@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { createDeskMesh } from '../js/desk.js';
 import { PEN_CONFIGS, createPenMesh } from '../js/pens.js';
-import { buildRealisticClassroom, DESK_W, DESK_L } from './arena_classroom.js';
+import { buildRealisticClassroom, ARENA_IDS, ARENA_PRESETS, disposeArena, DESK_W, DESK_L } from './arena_classroom.js';
 import { createPhotoPass } from './arena_post.js';
 
 const stage = document.getElementById('stage');
@@ -24,12 +24,27 @@ stage.appendChild(renderer.domElement);
 const camera = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.05, 30);
 
 // ---- the two pens, placed like a round start (player near, opponent far), same on both arenas
-function makePens() {
+function makePens(all = false) {
   const g = new THREE.Group();
-  const p = PEN_CONFIGS.reynolds045 || Object.values(PEN_CONFIGS)[0];
-  const o = PEN_CONFIGS.trimax || Object.values(PEN_CONFIGS)[1];
-  const a = createPenMesh(p); a.position.set(0.05, p.radius, 0.40); a.rotation.y = Math.PI / 2; g.add(a);
-  const b = createPenMesh(o); b.position.set(-0.04, o.radius, -0.40); b.rotation.y = Math.PI / 2; g.add(b);
+  const list = Object.values(PEN_CONFIGS);
+  if (!all) {
+    const p = PEN_CONFIGS.reynolds045 || list[0];
+    const o = PEN_CONFIGS.trimax || list[1];
+    const a = createPenMesh(p); a.position.set(0.05, p.radius, 0.40); a.rotation.y = Math.PI / 2; g.add(a);
+    const b = createPenMesh(o); b.position.set(-0.04, o.radius, -0.40); b.rotation.y = Math.PI / 2; g.add(b);
+  } else {
+    const cols = 3;
+    list.forEach((cfg, idx) => {
+      const m = createPenMesh(cfg);
+      const row = Math.floor(idx / cols), col = idx % cols;
+      const rows = Math.ceil(list.length / cols);
+      const x = (col - (cols - 1) / 2) * 0.19;
+      const z = rows <= 1 ? 0 : -0.32 + (row / (rows - 1)) * 0.42;
+      m.position.set(x, cfg.radius, z);
+      m.rotation.y = Math.PI / 2;
+      g.add(m);
+    });
+  }
   g.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
   return g;
 }
@@ -54,21 +69,23 @@ function buildOld() {
 
 // ---- NAYA
 const arenas = {};
-function buildNew(quality) {
+function buildNew(quality, arenaId = state.arenaId) {
   const scene = new THREE.Scene();
   const t0 = performance.now();
-  const c = buildRealisticClassroom(renderer, { quality });
+  const c = buildRealisticClassroom(renderer, { arenaId, quality });
   scene.add(c.root);
-  scene.add(makePens());
+  const pens = makePens(state.allPens);
+  pens.name = 'sandboxPens';
+  scene.add(pens);
   scene.environment = c.environment;
   scene.background = c.background;
   scene.fog = c.fog;
-  return { scene, exposure: 1.45, update: c.update, setSun: c.setSun, buildMs: Math.round(performance.now() - t0) };
+  return { arena: c, scene, exposure: 1.45, update: c.update, setSun: c.setSun, buildMs: Math.round(performance.now() - t0) };
 }
 
-const state = { which: 'new', cam: 'pro', quality: 'high', sun: true };
+const state = { which: 'new', arenaId: 'A', cam: 'pro', quality: 'high', sun: true, allPens: false };
 arenas.old = buildOld();
-arenas.new = buildNew(state.quality);
+arenas.new = buildNew(state.quality, state.arenaId);
 
 // ---- camera: 'game' = exactly the game's framing (main.js updateCameraView); 'orbit' = slow look-around
 let orbitT = 0;
@@ -100,31 +117,62 @@ function placeCamera(dt) {
   camera.updateProjectionMatrix();
 }
 
+function rebuildNewArena() {
+  disposeArena(arenas.new.arena, arenas.new.scene);
+  disposeScene(arenas.new.scene);
+  arenas.new = buildNew(state.quality, state.arenaId);
+  arenas.new.setSun(state.sun);
+}
+
 // ---- buttons (≥48px, tap only)
 const btn = (id) => document.getElementById(id);
+const arenaBtns = [...document.querySelectorAll('.sb-arena')];
 function refreshButtons() {
   btn('sb-new').setAttribute('aria-pressed', String(state.which === 'new'));
   btn('sb-old').setAttribute('aria-pressed', String(state.which === 'old'));
+  for (const b of arenaBtns) {
+    const id = b.dataset.arena;
+    const ready = Boolean(ARENA_PRESETS[id]);
+    b.setAttribute('aria-pressed', String(state.which === 'new' && state.arenaId === id));
+    b.disabled = !ready || state.which === 'old';
+    b.style.opacity = b.disabled ? 0.4 : 1;
+    b.title = ready ? ARENA_PRESETS[id].name : `${id} (coming in Step 3)`;
+  }
   btn('sb-cam').textContent = 'CAMERA: ' + ({ pro: 'NAYA GAME', game: 'GAME', photo: 'PHOTO', orbit: 'GHOOMO' }[state.cam] || 'FREE');
   btn('sb-q').textContent = 'QUALITY: ' + (state.quality === 'high' ? 'HIGH' : 'LOW');
   btn('sb-sun').textContent = 'DHOOP: ' + (state.sun ? 'ON' : 'OFF');
+  btn('sb-pens').textContent = 'PENS: ' + (state.allPens ? 'ALL' : '2');
+  btn('sb-pens').setAttribute('aria-pressed', String(state.allPens));
   const off = state.which === 'old';
   btn('sb-q').disabled = off; btn('sb-sun').disabled = off;
   btn('sb-q').style.opacity = btn('sb-sun').style.opacity = off ? 0.4 : 1;
 }
 btn('sb-new').addEventListener('click', () => { state.which = 'new'; refreshButtons(); });
 btn('sb-old').addEventListener('click', () => { state.which = 'old'; refreshButtons(); });
+for (const b of arenaBtns) {
+  b.addEventListener('click', () => {
+    const id = b.dataset.arena;
+    if (!ARENA_PRESETS[id]) return;
+    state.which = 'new';
+    state.arenaId = id;
+    rebuildNewArena();
+    refreshButtons();
+  });
+}
 btn('sb-cam').addEventListener('click', () => { state.cam = { pro: 'game', game: 'photo', photo: 'orbit', orbit: 'pro' }[state.cam] || 'pro'; refreshButtons(); });
 btn('sb-q').addEventListener('click', () => {
   state.quality = state.quality === 'high' ? 'low' : 'high';
-  disposeScene(arenas.new.scene);
-  arenas.new = buildNew(state.quality);
-  arenas.new.setSun(state.sun);
+  rebuildNewArena();
   renderer.setPixelRatio(state.quality === 'high' ? Math.min(window.devicePixelRatio, 2) : Math.min(window.devicePixelRatio, 1.25));
   renderer.setSize(window.innerWidth, window.innerHeight);
   refreshButtons();
 });
 btn('sb-sun').addEventListener('click', () => { state.sun = !state.sun; arenas.new.setSun(state.sun); refreshButtons(); });
+btn('sb-pens').addEventListener('click', () => {
+  state.allPens = !state.allPens;
+  rebuildNewArena();
+  refreshButtons();
+});
 refreshButtons();
 
 function disposeScene(scene) {
@@ -159,12 +207,28 @@ function frame(now) {
   }
   frames++; fpsT += dt;
   if (fpsT >= 0.5) { fps = Math.round(frames / fpsT); frames = 0; fpsT = 0;
-    const r = renderer.info.render;
-    info.textContent = `${state.which === 'new' ? 'NAYA (' + state.quality + ')' : 'PURANA'}  ${fps} fps\ndraw calls ${r.calls}  tris ${(r.triangles / 1000).toFixed(0)}k` + (state.which === 'new' ? `\nbuild ${arenas.new.buildMs} ms` : '');
+    const r = renderer.info.render, mem = renderer.info.memory;
+    info.textContent = `${state.which === 'new' ? 'NAYA ' + state.arenaId + ' (' + state.quality + ')' : 'PURANA'}  ${fps} fps\ndraw calls ${r.calls}  tris ${(r.triangles / 1000).toFixed(0)}k\ngeo ${mem.geometries}  tex ${mem.textures}` + (state.which === 'new' ? `  build ${arenas.new.buildMs} ms` : '');
   }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
 // for the automated check
-window.__arenaSandbox = { renderer, camera, arenas, state, DESK_W, DESK_L };
+window.__arenaSandbox = {
+  renderer,
+  camera,
+  arenas,
+  state,
+  ARENA_IDS,
+  DESK_W,
+  DESK_L,
+  switchArena(id) {
+    state.which = 'new';
+    state.arenaId = id;
+    rebuildNewArena();
+    refreshButtons();
+    return renderer.info.memory;
+  },
+  getMemory() { return { ...renderer.info.memory }; },
+};
