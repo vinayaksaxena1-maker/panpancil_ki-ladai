@@ -15,12 +15,19 @@ const DESK_THICKNESS = 0.030; // 3 cm thickness
 
 // Authentic baseline physics
 const GRAVITY = -9.81;
-const DESK_FRICTION = 0.60; // High 60% grip (strong braking, tactile grounded resistance)
 const DESK_RESTITUTION = 0.10;
-const PEN_LINEAR_DAMPING = 0.65; // Grounded teak wood drag (stops free-floating slip)
 const PEN_ANGULAR_DAMPING = 0.80;
 const PEN_RESTITUTION = 0.48; // Realistic rigid plastic collision (solid momentum transfer, prevents 1-hit center blast)
-const PEN_FRICTION = 0.30;
+
+// One table model: Coulomb sliding friction, tuned by benchmark
+const TABLE_MU = 0.29;            // table roughness (tuned to glide & reach targets)
+const AIR_DAMPING = 0.08;         // Rapier linearDamping (tiny, just numeric stability)
+const REF_PEN_MASS = 0.0122;      // Reynolds 045 = reference pen
+const V_REF_MAX = 2.48;           // m/s at 100% power for the reference pen
+const V_MIN_FLICK = 0.22;         // m/s at the smallest pull (just past the dead zone)
+const POWER_CURVE = 1.25;         // speed = Vmin + (Vmax - Vmin) * power^POWER_CURVE
+const MASS_SPEED_EXP = 0.27;      // lighter pen = faster: v *= (REF_PEN_MASS / mass)^0.27
+const GRIP_EXP = 0.5;             // decel *= (pen.friction / 0.35)^0.5
 
 // Tactical Spawn Positions (Z = ±0.40m, 80cm runway, 10cm border buffer)
 const SPAWN_Z_PLAYER = 0.40;
@@ -33,11 +40,6 @@ function getRandomSpawnOffsetX() {
 
 // Input & flick parameters (Calibrated mass-velocity impulse scaling)
 const DEAD_ZONE_PX = 10;
-const V_MIN = 0.35; // m/s (tactical micro-positioning)
-const V_MAX = 2.15; // m/s (calibrated realistic speed; full 100% pull reaches edge without rocket launch)
-const J_MIN = 0.0030;
-const J_MAX = 0.042; // Calibrated 100% impulse for 0.60 desk friction
-const GAMMA = 1.42; // Progressive response: 65-75% drag = safe positioning, 100% drag = overshoot foul risk
 const MAX_DRAG_PX = 115; // Natural ergonomic mobile touch drag distance
 
 // Settle thresholds
@@ -85,7 +87,7 @@ class GameEngine {
     this.difficulty = initialDiff;
 
     // Phase 2 Step 2.2: Mathematical Bot AI Controller
-    this.botAI = new PCOpponentController({ difficulty: initialDiff, thinkTimeMs: 800, deskFriction: DESK_FRICTION });
+    this.botAI = new PCOpponentController({ difficulty: initialDiff, thinkTimeMs: 800, deskFriction: TABLE_MU });
 
     // Phase 2 Step 2.1: Match Loop & Turn State Machine
     this.rules = new MatchRules({
@@ -176,7 +178,7 @@ class GameEngine {
     const deskBodyDesc = RAPIER.RigidBodyDesc.fixed().setTranslation(0, -DESK_THICKNESS / 2, 0);
     const deskBody = this.world.createRigidBody(deskBodyDesc);
     const deskColliderDesc = RAPIER.ColliderDesc.cuboid(DESK_WIDTH / 2, DESK_THICKNESS / 2, DESK_LENGTH / 2)
-      .setFriction(DESK_FRICTION)
+      .setFriction(0.05)
       .setRestitution(DESK_RESTITUTION);
     this.world.createCollider(deskColliderDesc, deskBody);
 
@@ -271,7 +273,7 @@ class GameEngine {
 
     const bodyDesc = RAPIER.RigidBodyDesc.dynamic()
       .setTranslation(pos.x, pos.y, pos.z)
-      .setLinearDamping(config.linearDamping || PEN_LINEAR_DAMPING)
+      .setLinearDamping(AIR_DAMPING)
       .setAngularDamping(config.angularDamping || PEN_ANGULAR_DAMPING)
       .setCcdEnabled(true);
 
@@ -283,7 +285,7 @@ class GameEngine {
     const halfLen = config.length / 2;
     const colliderDesc = RAPIER.ColliderDesc.cuboid(config.radius, config.radius, halfLen)
       .setMass(config.mass)
-      .setFriction(DESK_FRICTION * (config.friction ? (config.friction / 0.35) : 1.0))
+      .setFriction(0.05)
       .setRestitution(PEN_RESTITUTION); // 0.48 Balanced Deflection Elasticity (realistic glancing hits, no rocket launch)
 
     this.world.createCollider(colliderDesc, body);
@@ -391,7 +393,7 @@ class GameEngine {
 
       const maxPullPx = MAX_DRAG_PX;
       const pullFrac = Math.min(Math.max(0, dragPx - DEAD_ZONE_PX) / maxPullPx, 1.0);
-      const curvedPower = Math.pow(pullFrac, GAMMA);
+      const curvedPower = Math.pow(pullFrac, POWER_CURVE);
 
       if (window.hudController) {
         window.hudController.updatePower(curvedPower * 100);
@@ -450,11 +452,7 @@ class GameEngine {
   // Anti-Instant-KO: Opening Break Shot Grip on defending pen (Turn 1 only)
   applyOpeningBreakGrip(defendingPen) {
     if (this.roundTurnCount === 1 && defendingPen && defendingPen.body) {
-      defendingPen.body.setLinearDamping(3.2);
-      if (typeof defendingPen.body.collider === 'function' && defendingPen.body.collider(0)) {
-        defendingPen.body.collider(0).setFriction(0.85);
-      }
-      defendingPen.customFriction = 0.85;
+      defendingPen.customDecel = this.penDecel(defendingPen) * 4.0;
       this.hasAppliedTurn1Grip = true;
     }
   }
@@ -462,15 +460,41 @@ class GameEngine {
   restoreNormalGrip() {
     for (const pen of [this.playerPen, this.opponentPen]) {
       if (pen && pen.body) {
-        pen.body.setLinearDamping(pen.config.linearDamping || PEN_LINEAR_DAMPING);
-        if (typeof pen.body.collider === 'function' && pen.body.collider(0)) {
-          const normalFric = DESK_FRICTION * (pen.config.friction ? (pen.config.friction / 0.35) : 1.0);
-          pen.body.collider(0).setFriction(normalFric);
-        }
-        delete pen.customFriction;
+        pen.body.setLinearDamping(AIR_DAMPING);
+        delete pen.customDecel;
       }
     }
     this.hasAppliedTurn1Grip = false;
+  }
+
+  penDecel(pen) {
+    return TABLE_MU * 9.81 * Math.pow((pen.config.friction || 0.35) / 0.35, GRIP_EXP);
+  }
+
+  flickSpeed(pen, power) {
+    const p = Math.max(0, Math.min(1, power));
+    return (V_MIN_FLICK + (V_REF_MAX - V_MIN_FLICK) * Math.pow(p, POWER_CURVE)) *
+      Math.pow(REF_PEN_MASS / pen.config.mass, MASS_SPEED_EXP);
+  }
+
+  flickImpulse(pen, power) {
+    return pen.config.mass * this.flickSpeed(pen, power);
+  }
+
+  reachForPower(pen, power) {
+    const v = this.flickSpeed(pen, power);
+    return (v * v) / (2 * this.penDecel(pen));
+  }
+
+  powerForDistance(pen, metres) {
+    let lo = 0;
+    let hi = 1;
+    for (let i = 0; i < 24; i++) {
+      const mid = (lo + hi) * 0.5;
+      if (this.reachForPower(pen, mid) < metres) lo = mid;
+      else hi = mid;
+    }
+    return (lo + hi) * 0.5;
   }
 
   executeFlick(side, dirX, dirZ, dragPx) {
@@ -488,16 +512,10 @@ class GameEngine {
     synth.playFlick();
 
     const targetPen = side === 'player' ? this.playerPen : this.opponentPen;
-    const penMass = (targetPen && targetPen.config && targetPen.config.mass) ? targetPen.config.mass : 0.012;
 
     const maxPullPx = MAX_DRAG_PX;
     const pullFrac = Math.min(Math.max(0, dragPx - DEAD_ZONE_PX) / maxPullPx, 1.0);
-    const curvedPower = Math.pow(pullFrac, GAMMA);
-
-    // Mass-normalized impulse scaling:
-    // Controlled 65-75% power positions safely on 1.00m desk; full 100% blind rush (J_MAX: 0.066) risks overshooting off desk
-    const massScale = penMass / 0.0122;
-    const impulseMag = massScale * (J_MIN + curvedPower * (J_MAX - J_MIN));
+    const impulseMag = this.flickImpulse(targetPen, pullFrac);
 
     const dirWorld = new THREE.Vector3(dirX, 0, dirZ).normalize();
     const impulse = new RAPIER.Vector3(
@@ -969,23 +987,16 @@ class GameEngine {
       const isOverDesk = Math.abs(pos.x) <= halfW && Math.abs(pos.z) <= halfL && pos.y >= -0.01;
 
       if (isOverDesk && speed > 0.0001) {
-        // Principle 1: Dual-Friction Model (Desk friction 0.60 scaled by pen material)
-        const penMaterialFactor = pen.config.friction ? (pen.config.friction / 0.35) : 1.0;
-        const muDesk = pen.customFriction || (DESK_FRICTION * penMaterialFactor);
-        // Grounded tactile drag multiplier (5.5x for solid wood grip feel)
-        const dragFactor = Math.max(0, 1.0 - muDesk * dt * 5.5);
-        linvel.x *= dragFactor;
-        linvel.z *= dragFactor;
-
-        // Edge retention: only gentle retention for low-speed controlled slides (< 0.90 m/s); full 100% blind rushes overshoot off the edge into a self-fall foul!
-        if (speed < 0.90 && pos.y >= -0.01 && Math.abs(pos.z) > 0.44 && Math.abs(pos.z) <= halfL) {
-          const edgeProximity = (Math.abs(pos.z) - 0.44) / (halfL - 0.44);
-          linvel.z *= Math.max(0, 1.0 - edgeProximity * dt * 3.0);
-        }
+        // Principle 1: Coulomb sliding friction model
+        const decel = pen.customDecel || this.penDecel(pen);
+        const newSpeed = Math.max(0, speed - decel * dt);
+        const k = speed > 0 ? newSpeed / speed : 0;
+        linvel.x *= k;
+        linvel.z *= k;
 
         // Static Threshold (Damp Stop): smooth micro-deceleration curve
-        if (speed < 0.035) {
-          const dampBrake = Math.pow(speed / 0.035, 1.35);
+        if (speed < 0.02) {
+          const dampBrake = Math.pow(speed / 0.02, 1.35);
           linvel.x *= dampBrake;
           linvel.z *= dampBrake;
           if (speed < 0.006) {
