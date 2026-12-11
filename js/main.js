@@ -6,7 +6,7 @@ import { synth } from './sound.js';
 import { ProgressionEngine, CAMPAIGN_STAGES, BADGES, LEVELS } from './progression.js?v=gmg_st2';
 import { storage } from './storage.js?v=gmg_fix1';
 import { MatchRules, MatchState } from './rules.js?v=p3_s17_alt_turns';
-import { PCOpponentController } from './bot.js?v=phys_p5';
+import { PCOpponentController } from './bot.js?v=phys_p6';
 
 // Table dimensions (meters) - Vertical Student Duel Desk (0.70m x 1.00m)
 const DESK_WIDTH = 0.70;      // 70 cm width (X-axis, East-West)
@@ -115,6 +115,44 @@ class GameEngine {
     this.lastTime = 0;
     this.accumulator = 0;
     this.fixedTimeStep = 1 / 120;
+    this.simElapsed = 0;
+    this.stableStartSimTime = 0;
+    this._settlingStarted = false;
+    this._timers = new Set();
+  }
+
+  _later(fn, ms) {
+    const id = setTimeout(() => {
+      this._timers.delete(id);
+      fn();
+    }, ms);
+    this._timers.add(id);
+    return id;
+  }
+
+  clearTimers() {
+    for (const id of this._timers) clearTimeout(id);
+    this._timers.clear();
+    if (this.botAI && typeof this.botAI.cancelTurn === 'function') {
+      this.botAI.cancelTurn();
+    }
+  }
+
+  disposePenMesh(mesh) {
+    if (!mesh) return;
+    mesh.traverse((obj) => {
+      if (obj.geometry) obj.geometry.dispose();
+      if (obj.material) {
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of mats) {
+          for (const key of Object.keys(m)) {
+            const val = m[key];
+            if (val && val.isTexture) val.dispose();
+          }
+          m.dispose();
+        }
+      }
+    });
   }
 
   async init() {
@@ -208,7 +246,7 @@ class GameEngine {
     // 8. Event Listeners & Natural Touch Controls
     window.addEventListener('resize', () => this.onWindowResize());
     window.addEventListener('keydown', (e) => {
-      if (e.code === 'KeyR') {
+      if (e.code === 'KeyR' && !this.isSimulating && !this.rules.matchOver) {
         this.resetRound();
       }
     });
@@ -257,11 +295,13 @@ class GameEngine {
 
   setGameMode(mode) {
     if (!['bot', 'pass_and_play'].includes(mode)) return;
+    this.clearTimers();
+    this.playerUsedSpin = false;
     this.rules.startMatch(mode);
     this.storage.save({ settings: { mode: mode } });
 
     updateBlackboardDisplay(mode === 'pass_and_play' ? "PASS & PLAY (2P)" : "VS BOT DUEL");
-    setTimeout(() => updateBlackboardDisplay(null), 1500);
+    this._later(() => updateBlackboardDisplay(null), 1500);
 
     this.resetRound();
     this.updateTurnBadge();
@@ -435,11 +475,14 @@ class GameEngine {
         }
       });
       window.hudController.on('quit', () => {
+        this.clearTimers();
         if (window.hudController) window.hudController.hide();
         if (window.showMainMenu) window.showMainMenu();
       });
       window.hudController.on('flick', () => {
-        if (!this.isDragging && this.rules.activeTurn === 'player' && !this.isSimulating) {
+        if (!this.isDragging && !this.isSimulating && this.rules.isInteractionAllowed('player') && this.playerPen) {
+          const pPos = this.playerPen.body.translation();
+          this.flickAnchorPoint.set(pPos.x, pPos.y, pPos.z);
           this.executeFlick('player', 0, -1, 140);
         }
       });
@@ -499,8 +542,9 @@ class GameEngine {
 
   executeFlick(side, dirX, dirZ, dragPx) {
     this.isSimulating = true;
-    this.simStartTime = performance.now();
-    this.stableStartTime = 0;
+    this.simElapsed = 0;
+    this.stableStartSimTime = 0;
+    this._settlingStarted = false;
     this.roundTurnCount = (this.roundTurnCount || 0) + 1;
 
     // Apply Opening Break Grip to target pen on Turn 1
@@ -544,8 +588,9 @@ class GameEngine {
 
     this.botAI.scheduleTurn(this, () => {
       this.isSimulating = true;
-      this.simStartTime = performance.now();
-      this.stableStartTime = 0;
+      this.simElapsed = 0;
+      this.stableStartSimTime = 0;
+      this._settlingStarted = false;
       this.roundTurnCount = (this.roundTurnCount || 0) + 1;
       this.applyOpeningBreakGrip(this.playerPen);
       this.rules.onFlickExecuted('opponent');
@@ -633,22 +678,25 @@ class GameEngine {
     const oRest = this.opponentPen.isFallen || (oSpeed < SETTLE_LIN_VEL && oRotSpeed < SETTLE_ANG_VEL);
     const isAtRest = pRest && oRest;
 
-    // Safety timeout: max 3.5s simulation
-    if (!this.simStartTime) this.simStartTime = performance.now();
-    const isTimedOut = (performance.now() - this.simStartTime) > 3500;
+    // Safety timeout: max 5.0s simulation time (pauses do not advance simElapsed)
+    const isTimedOut = this.simElapsed > 5.0;
 
     if (isAtRest || isTimedOut) {
-      this.rules.onSettlingStarted();
-      if (!this.stableStartTime && !isTimedOut) {
-        this.stableStartTime = performance.now();
-      } else if (isTimedOut || performance.now() - this.stableStartTime >= 250) {
-        this.stableStartTime = 0;
-        this.simStartTime = 0;
+      if (!this._settlingStarted) {
+        this._settlingStarted = true;
+        this.rules.onSettlingStarted();
+      }
+      if (!this.stableStartSimTime && !isTimedOut) {
+        this.stableStartSimTime = this.simElapsed;
+      } else if (isTimedOut || (this.simElapsed - this.stableStartSimTime) >= 0.25) {
+        this.stableStartSimTime = 0;
+        this.simElapsed = 0;
+        this._settlingStarted = false;
         this.isSimulating = false;
         this.resolveTurnOutcome();
       }
     } else {
-      this.stableStartTime = 0;
+      this.stableStartSimTime = 0;
     }
   }
 
@@ -697,12 +745,13 @@ class GameEngine {
     // 4. Decisive Round or Double Fall -> Reset round with score intact
     if (outcome.reFlick || outcome.winner) {
       if (!outcome.matchOver) {
-        setTimeout(() => {
+        this._later(() => {
           updateBlackboardDisplay(null);
           this.resetRound();
         }, 1600);
       } else {
         // Match Over!
+        this.clearTimers();
         this.updateTurnBadge();
         const isWin = outcome.winner === 'player';
         const progResult = this.progression.processMatchEnd({
@@ -725,7 +774,7 @@ class GameEngine {
         updateBlackboardDisplay(chalkMsg);
 
         // Step 3.8: Trigger School Report Card Certificate modal after knockout celebration
-        setTimeout(() => {
+        this._later(() => {
           if (window.matchResultController) {
             window.matchResultController.show({
               isWin,
@@ -746,7 +795,7 @@ class GameEngine {
     // 5. Safe Duel (Both on table) -> Pass turn
     if (outcome.nextTurn === 'opponent') {
       if (this.rules.mode === 'bot') {
-        setTimeout(() => this.executeBotFlick(), 750);
+        this._later(() => this.executeBotFlick(), 750);
       }
     }
   }
@@ -754,6 +803,20 @@ class GameEngine {
   handleTimeUp(data) {
     if (this.rules.matchOver) return;
     if (window.hudController && typeof window.hudController.isVisible === 'function' && !window.hudController.isVisible()) return;
+
+    this.clearTimers();
+    if (this.isSimulating) {
+      this.isSimulating = false;
+      this.simElapsed = 0;
+      this.stableStartSimTime = 0;
+      this._settlingStarted = false;
+      for (const pen of [this.playerPen, this.opponentPen]) {
+        if (pen && pen.body) {
+          pen.body.setLinvel(new RAPIER.Vector3(0, 0, 0), true);
+          pen.body.setAngvel(new RAPIER.Vector3(0, 0, 0), true);
+        }
+      }
+    }
 
     const timedOutTurn = (data && data.timedOutTurn) || (this.rules.activeTurn === 'player' ? 'P1' : 'BOT');
     const outcome = this.rules.awardFoulPoint(timedOutTurn);
@@ -764,7 +827,7 @@ class GameEngine {
     }
 
     if (!outcome.matchOver) {
-      setTimeout(() => {
+      this._later(() => {
         updateBlackboardDisplay(null);
         this.resetRound();
         this.updateTurnBadge();
@@ -794,7 +857,7 @@ class GameEngine {
         : `DEFEAT! +${progResult.earnedXp} XP (${window.pfRankName ? window.pfRankName(progResult.levelInfo.level) : progResult.levelInfo.title})`;
       updateBlackboardDisplay(chalkMsg);
 
-      setTimeout(() => {
+      this._later(() => {
         if (window.matchResultController) {
           window.matchResultController.show({
             isWin,
@@ -841,10 +904,14 @@ class GameEngine {
     const config = PEN_CONFIGS[penKey];
     if (!config) return;
 
+    this.clearTimers();
+    this.playerUsedSpin = false;
+
     if (side === 'player') {
       this.playerPenConfigKey = penKey;
       if (this.playerPen) {
         this.scene.remove(this.playerPen.mesh);
+        this.disposePenMesh(this.playerPen.mesh);
         this.world.removeRigidBody(this.playerPen.body);
       }
       this.playerPen = this.spawnPen(config, new THREE.Vector3(getRandomSpawnOffsetX(), config.radius, SPAWN_Z_PLAYER), Math.PI / 2);
@@ -853,6 +920,7 @@ class GameEngine {
       this.opponentPenConfigKey = penKey;
       if (this.opponentPen) {
         this.scene.remove(this.opponentPen.mesh);
+        this.disposePenMesh(this.opponentPen.mesh);
         this.world.removeRigidBody(this.opponentPen.body);
       }
       this.opponentPen = this.spawnPen(config, new THREE.Vector3(getRandomSpawnOffsetX(), config.radius, SPAWN_Z_OPPONENT), Math.PI / 2);
@@ -871,17 +939,20 @@ class GameEngine {
   }
 
   resetSandbox() {
+    this.clearTimers();
     this.playerUsedSpin = false;
     this.rules.startMatch(this.rules.mode || 'bot');
     updateBlackboardDisplay("MATCH RESET: 0 - 0");
-    setTimeout(() => updateBlackboardDisplay(null), 1200);
+    this._later(() => updateBlackboardDisplay(null), 1200);
     this.resetRound();
   }
 
   resetRound() {
+    this.clearTimers();
     this.isSimulating = false;
-    this.simStartTime = 0;
-    this.stableStartTime = 0;
+    this.simElapsed = 0;
+    this.stableStartSimTime = 0;
+    this._settlingStarted = false;
     this.playerPen.isFallen = false;
     this.opponentPen.isFallen = false;
     this.roundTurnCount = 0;
@@ -927,7 +998,7 @@ class GameEngine {
 
       // If it's Opponent/Bot's turn to take the opening shot of the round:
       if (this.rules.mode === 'bot' && this.rules.activeTurn === 'opponent') {
-        setTimeout(() => {
+        this._later(() => {
           if (!this.rules.matchOver && this.rules.activeTurn === 'opponent' && !this.isSimulating) {
             this.executeBotFlick();
           }
@@ -1076,6 +1147,7 @@ class GameEngine {
       this.storePreviousTransforms();
       this.applyCustomPhysics(this.fixedTimeStep);
       this.world.step();
+      if (this.isSimulating) this.simElapsed += this.fixedTimeStep;
       this.checkPhysicsSettled();
       this.accumulator -= this.fixedTimeStep;
     }

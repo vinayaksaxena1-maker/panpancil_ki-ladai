@@ -53,7 +53,16 @@ export class PCOpponentController {
     this.difficulty = options.difficulty || 'normal';
     this.stageScale = 1.0;
     this.isThinking = false;
+    this._thinkTimer = null;
     this.lastShotData = null;
+  }
+
+  cancelTurn() {
+    if (this._thinkTimer) {
+      clearTimeout(this._thinkTimer);
+      this._thinkTimer = null;
+    }
+    this.isThinking = false;
   }
 
   setStageScale(stageId) {
@@ -210,13 +219,29 @@ export class PCOpponentController {
       engine.statusMsgEl.innerText = `🤔 Opponent (${preset.name}) soch raha hai...`;
     }
 
-    setTimeout(() => {
+    const tryExecute = () => {
+      if (!this.isThinking) return;
+      const isPaused = window.hudController && typeof window.hudController.isPaused === 'function' && window.hudController.isPaused();
+      if (isPaused) {
+        this._thinkTimer = setTimeout(tryExecute, 300);
+        return;
+      }
+      this._thinkTimer = null;
       this.isThinking = false;
-      if (engine.opponentPen && !engine.opponentPen.isFallen && !engine.rules.matchOver) {
+      if (
+        engine.rules.mode === 'bot' &&
+        engine.rules.activeTurn === 'opponent' &&
+        !engine.isSimulating &&
+        engine.opponentPen &&
+        !engine.opponentPen.isFallen &&
+        !engine.rules.matchOver
+      ) {
         this.executeShot(engine);
         if (onExecute) onExecute();
       }
-    }, preset.thinkMs);
+    };
+
+    this._thinkTimer = setTimeout(tryExecute, preset.thinkMs);
   }
 
   executeShot(engine) {
