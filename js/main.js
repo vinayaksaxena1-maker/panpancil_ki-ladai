@@ -6,7 +6,7 @@ import { synth } from './sound.js';
 import { ProgressionEngine, CAMPAIGN_STAGES, BADGES, LEVELS } from './progression.js?v=gmg_st2';
 import { storage } from './storage.js?v=gmg_fix1';
 import { MatchRules, MatchState } from './rules.js?v=p3_s17_alt_turns';
-import { PCOpponentController } from './bot.js?v=phys_p6';
+import { PCOpponentController } from './bot.js?v=bot_hit4';
 
 // Table dimensions (meters) - Vertical Student Duel Desk (0.70m x 1.00m)
 const DESK_WIDTH = 0.70;      // 70 cm width (X-axis, East-West)
@@ -28,6 +28,14 @@ const V_MIN_FLICK = 0.22;         // m/s at the smallest pull (just past the dea
 const POWER_CURVE = 1.25;         // speed = Vmin + (Vmax - Vmin) * power^POWER_CURVE
 const MASS_SPEED_EXP = 0.27;      // lighter pen = faster: v *= (REF_PEN_MASS / mass)^0.27
 const GRIP_EXP = 0.5;             // decel *= (pen.friction / 0.35)^0.5
+
+// Hit assist (pen-on-pen). Rapier's thin-stick contacts are mostly off-centre: the victim got a median
+// 32% of the attacker's speed (ideal head-on 1D hit: mA(1+e)/(mA+mV) = 74% for equal pens) and the
+// attacker's mass barely mattered. After a new contact we close HIT_ASSIST of the gap between what
+// Rapier gave and the ideal 1D result, scaled by how head-on the hit was (cos angle). Never more than
+// the ideal physical hit, momentum is taken from the attacker, so a heavier attacker shoves harder.
+const HIT_ASSIST = 0.6;
+const HIT_MIN_APPROACH = 0.15;    // m/s: slower touches are left to Rapier alone
 
 // Tactical Spawn Positions (Z = ±0.40m, 80cm runway, 10cm border buffer)
 const SPAWN_Z_PLAYER = 0.40;
@@ -301,9 +309,9 @@ class GameEngine {
     this.storage.save({ settings: { mode: mode } });
 
     updateBlackboardDisplay(mode === 'pass_and_play' ? "PASS & PLAY (2P)" : "VS BOT DUEL");
-    this._later(() => updateBlackboardDisplay(null), 1500);
-
     this.resetRound();
+    // after resetRound(): its clearTimers() would cancel this blackboard clear
+    this._later(() => updateBlackboardDisplay(null), 1500);
     this.updateTurnBadge();
   }
 
@@ -328,13 +336,14 @@ class GameEngine {
       .setFriction(0.05)
       .setRestitution(config.restitution ?? PEN_RESTITUTION); // 0.48 Balanced Deflection Elasticity (realistic glancing hits, no rocket launch)
 
-    this.world.createCollider(colliderDesc, body);
+    const collider = this.world.createCollider(colliderDesc, body);
 
     const pPos = new THREE.Vector3(pos.x, pos.y, pos.z);
     return {
       config,
       mesh,
       body,
+      collider,
       isFallen: false,
       initialPos: pos.clone(),
       initialRotY: rotY,
@@ -943,8 +952,9 @@ class GameEngine {
     this.playerUsedSpin = false;
     this.rules.startMatch(this.rules.mode || 'bot');
     updateBlackboardDisplay("MATCH RESET: 0 - 0");
-    this._later(() => updateBlackboardDisplay(null), 1200);
     this.resetRound();
+    // after resetRound(): its clearTimers() would cancel this blackboard clear
+    this._later(() => updateBlackboardDisplay(null), 1200);
   }
 
   resetRound() {
@@ -956,6 +966,7 @@ class GameEngine {
     this.playerPen.isFallen = false;
     this.opponentPen.isFallen = false;
     this.roundTurnCount = 0;
+    this._hitArm = null;
     this.restoreNormalGrip();
 
     const pConfig = PEN_CONFIGS[this.playerPenConfigKey || 'reynolds045'];
@@ -1049,12 +1060,80 @@ class GameEngine {
     }
   }
 
+  // Hit assist. Rapier reports the pen-pen contact one step BEFORE it resolves the impact (speculative
+  // contact), and usually none right after. So: when a closing contact shows up, remember its normal
+  // ("arm"); on the next step, after Rapier has resolved the impact, top up the victim.
+  applyHitAssist() {
+    const a = this.playerPen, b = this.opponentPen;
+    if (!a || !b || !a.collider || !b.collider || a.isFallen || b.isFallen) { this._hitArm = null; return; }
+
+    // 1) Resolve an armed hit (the impact happened in the step that just ran)
+    const arm = this._hitArm;
+    this._hitArm = null;
+    if (arm) {
+      const att = arm.att, vic = arm.vic, ax = arm.nx, az = arm.nz;
+      const vv = vic.body.linvel(), va = att.body.linvel();
+      const gotNow = (vv.x - arm.vicV0.x) * ax + (vv.z - arm.vicV0.z) * az;
+      if (gotNow >= 0.02) {
+        const extra = (arm.ideal - gotNow) * HIT_ASSIST;
+        const attAlong = va.x * ax + va.z * az;
+        // attacker pays the momentum and is never pushed backwards by it
+        const attLoss = Math.min(Math.max(0, extra) * vic.config.mass / att.config.mass, Math.max(0, attAlong));
+        const vicGain = attLoss * att.config.mass / vic.config.mass;
+        if (vicGain > 0.01) {
+          vic.body.setLinvel({ x: vv.x + ax * vicGain, y: vv.y, z: vv.z + az * vicGain }, true);
+          att.body.setLinvel({ x: va.x - ax * attLoss, y: va.y, z: va.z - az * attLoss }, true);
+        }
+        return;
+      }
+    }
+
+    // 2) Arm on a closing contact
+    let touching = false;
+    let nx = 0, nz = 0;
+    this.world.contactPair(a.collider, b.collider, (manifold, flipped) => {
+      if (manifold.numContacts() < 1) return;
+      touching = true;
+      const n = manifold.normal(); // world space, collider1 -> collider2
+      const sgn = flipped ? -1 : 1; // make it point from a (player) to b (opponent)
+      nx = n.x * sgn;
+      nz = n.z * sgn;
+    });
+    if (!touching) return;
+
+    let nLen = Math.hypot(nx, nz);
+    if (nLen < 1e-4) {
+      const pa = a.body.translation(), pb = b.body.translation();
+      nx = pb.x - pa.x; nz = pb.z - pa.z; nLen = Math.hypot(nx, nz);
+      if (nLen < 1e-6) return;
+    }
+    nx /= nLen; nz /= nLen;
+
+    const va = a.body.linvel(), vb = b.body.linvel();
+    const closing = (va.x - vb.x) * nx + (va.z - vb.z) * nz; // > 0 = the pens are closing in
+    if (closing < HIT_MIN_APPROACH) return;
+
+    // attacker = the pen driving into the other one harder; n turned to point attacker -> victim
+    const aInto = va.x * nx + va.z * nz;      // a moving toward b
+    const bInto = -(vb.x * nx + vb.z * nz);   // b moving toward a
+    let att = a, vic = b, vAtt = va, vVic = vb;
+    if (bInto > aInto) { att = b; vic = a; vAtt = vb; vVic = va; nx = -nx; nz = -nz; }
+    const attSpeed = Math.hypot(vAtt.x, vAtt.z);
+    const headOn = attSpeed > 1e-4 ? Math.min(1, Math.max(0, (vAtt.x * nx + vAtt.z * nz) / attSpeed)) : 0;
+    const mA = att.config.mass, mV = vic.config.mass;
+    const e = Math.min(att.config.restitution ?? PEN_RESTITUTION, vic.config.restitution ?? PEN_RESTITUTION);
+    const ideal = (mA * (1 + e) / (mA + mV)) * closing * headOn; // victim gain along n, ideal head-on hit
+
+    this._hitArm = { att, vic, nx, nz, ideal, vicV0: { x: vVic.x, z: vVic.z } };
+  }
+
   // 5 Custom Physics Principles Implementation
   applyCustomPhysics(dt) {
     const halfW = DESK_WIDTH / 2;
     const halfL = DESK_LENGTH / 2;
 
     this.checkPenClack();
+    this.applyHitAssist();
 
     for (const pen of [this.playerPen, this.opponentPen]) {
       if (!pen || !pen.body || pen.isFallen) continue;

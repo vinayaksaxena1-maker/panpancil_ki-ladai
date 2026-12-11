@@ -2972,6 +2972,8 @@
       }
 
       // Step 3.5: Tin Compass Box Screen (Collectible Pen Showcase & Specs)
+      // massPct = real mass (pens.js) with Trimax = 98; agilityPct = measured 75%-power reach
+      // (physics bench P1, Dec 2026) with Apsara = 98; frictionPct = pens.js friction.
       const COMPASS_PENS = [
         {
           key: 'reynolds045',
@@ -2982,10 +2984,10 @@
           macroPhoto: './assets/pens/reynolds_macro.jpg',
           type: 'Cylinder (Fine)',
           weight: '12.2 Grams (Precision)',
-          massVal: '64 / 100',
-          massPct: 64,
-          agilityVal: '92 / 100',
-          agilityPct: 92,
+          massVal: '77 / 100',
+          massPct: 77,
+          agilityVal: '76 / 100',
+          agilityPct: 76,
           frictionVal: '35%',
           frictionPct: 35,
           tipVal: '0.5mm Needle',
@@ -3003,10 +3005,10 @@
           macroPhoto: './assets/pens/nataraj_slot.jpg',
           type: 'Hexagonal Prism',
           weight: '8.7 Grams (Ultra-Light)',
-          massVal: '45 / 100',
-          massPct: 45,
-          agilityVal: '96 / 100',
-          agilityPct: 96,
+          massVal: '55 / 100',
+          massPct: 55,
+          agilityVal: '97 / 100',
+          agilityPct: 97,
           frictionVal: '30%',
           frictionPct: 30,
           tipVal: 'Sharpened HB Lead',
@@ -3024,10 +3026,10 @@
           macroPhoto: './assets/pens/gripper_slot.jpg',
           type: 'Ergonomic Rubber Grip',
           weight: '13.3 Grams (Grip-Lock)',
-          massVal: '72 / 100',
-          massPct: 72,
-          agilityVal: '85 / 100',
-          agilityPct: 85,
+          massVal: '84 / 100',
+          massPct: 84,
+          agilityVal: '79 / 100',
+          agilityPct: 79,
           frictionVal: '28%',
           frictionPct: 28,
           tipVal: '0.7mm Ball Lubriflow',
@@ -3045,10 +3047,10 @@
           macroPhoto: './assets/pens/pen_extra.jpg',
           type: 'Japanese Liquid Ink Needle',
           weight: '11.2 Grams (Precision Dart)',
-          massVal: '58 / 100',
-          massPct: 58,
-          agilityVal: '95 / 100',
-          agilityPct: 95,
+          massVal: '71 / 100',
+          massPct: 71,
+          agilityVal: '82 / 100',
+          agilityPct: 82,
           frictionVal: '32%',
           frictionPct: 32,
           tipVal: '0.5mm 3-Dimple Tip',
@@ -3068,8 +3070,8 @@
           weight: '15.5 Grams (Maximum Impact)',
           massVal: '98 / 100',
           massPct: 98,
-          agilityVal: '68 / 100',
-          agilityPct: 68,
+          agilityVal: '62 / 100',
+          agilityPct: 62,
           frictionVal: '42%',
           frictionPct: 42,
           tipVal: '0.8mm Heavy Flow',
@@ -3087,8 +3089,8 @@
           macroPhoto: './assets/pens/apsara_slot.jpg',
           type: 'Hexagonal Graphite Elite',
           weight: '8.7 Grams (Extra Dark Stealth)',
-          massVal: '50 / 100',
-          massPct: 50,
+          massVal: '55 / 100',
+          massPct: 55,
           agilityVal: '98 / 100',
           agilityPct: 98,
           frictionVal: '29%',
@@ -3535,7 +3537,7 @@
           );
           window.hudController.updateScore(0, 0, 3);
           window.hudController.setTurn('P1');
-          if (window.hudController.showRivalTaunt) window.hudController.showRivalTaunt(stageId);
+          if (window.hudController.showRivalTaunt) window.hudController.showRivalTaunt(currentStageId);
         }
       };
 
@@ -3733,7 +3735,7 @@
   <script src="./js/match_result.js?v=gmg_p3"></script>
   <script src="./js/trophy_cabinet.js?v=gmg_rs1"></script>
   <script src="./js/attendance_ui.js?v=gmg_ld1"></script>
-  <script type="module" src="./js/main.js?v=phys_p6"></script>
+  <script type="module" src="./js/main.js?v=bot_hit4"></script>
 </body>
 </html>
 
