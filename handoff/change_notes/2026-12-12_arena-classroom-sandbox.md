@@ -317,3 +317,110 @@ Game की कोई फ़ाइल अब भी नहीं बदली।
 - [ ] Pass & Play, Arcade और Daily एक-एक बार।
 - [ ] Pause/resume और "Restart match"।
 - [ ] **ध्यान दें:** sandbox game उसी localhost की save इस्तेमाल करता है, इसलिए test से progress बदल सकती है।
+
+---
+
+## भाग 8 (2026-12-12): FINAL PLAN, हर stage-group का अलग arena (अभी शुरू नहीं हुआ)
+यूज़र का फ़ैसला: "जैसे नियम बदलते हैं, वैसे arena भी बदलना चाहिए।"
+- 5 जगह।
+- Arcade, Daily और Pass & Play में arena बदल-बदल कर आएँगे।
+- सब कुछ पहले sandbox में बनेगा।
+- काम यूज़र के कहने पर (अगली सुबह) शुरू होगा।
+
+### 5 arena और stages
+| # | Arena | Story stages | पहचान |
+|---|---|---|---|
+| A | Class 7 का कमरा (अभी वाला) | 1–3 (Last Bench, Middle Row, 7-A Monitor Boss) | सुबह की धूप, बाईं खिड़कियाँ, हरा board |
+| B | Lunch break वाली class | 4–6 (7-B Lunch Break, 7-C, Class 7 Champion Boss) | दोपहर की तेज़ रोशनी, desks पर tiffin/bag/बोतल, बिखरा सामान |
+| C | Class 8 का कमरा | 7–9 (8-A, 8-B Backbencher, 8-C Trimax King Boss) | अलग रंग की दीवार और dado, शाम की नारंगी रोशनी, अलग chart और poster |
+| D | Staff room के बाहर का corridor | 10 (Staff Room Corridor Cup) | लंबी bench/desk, खंभे, notice board, खुले आँगन की रोशनी |
+| E | School hall: final | 11 (School Championship Final) | मंच, banner, कतारों में benches, ऊपर की रोशनी |
+
+- **Arcade, Daily, Pass & Play:** हर match में A–E में से कोई एक, बदल-बदल कर। एक ही arena लगातार दो बार न आए।
+
+### जो हर arena में कभी नहीं बदलेगा (physics सुरक्षित रहे)
+- Duel desk का नाप 0.70 × 1.00 m, ऊपर की सतह y = 0, Rapier collider वही।
+- Game का camera वही (पुराना)।
+- `userData.duelDesk` (छोटे desk वाला twist), `userData.ceilingFan` (पंखा न हो तो खाली हुक) और board की घोषणा वाला hook।
+- Desk की लकड़ी का look हर जगह उसी "realistic bench" स्टाइल का रहेगा। रंग और निशान थोड़े अलग होंगे।
+
+### Speed और memory
+- एक समय में सिर्फ़ एक arena बनेगा। Stage बदलने पर पुराना हटेगा (dispose) और नया बनेगा।
+- LOW quality default रहेगी।
+- हर arena को फ़ोन पर बनने में कितना समय लगता है, यह नापना होगा।
+
+### काम का क्रम (हर step के बाद यूज़र की मंज़ूरी)
+1. `arena_classroom.js` को हिस्सों में बाँटना: साझा कमरा, desk, लकड़ी और रोशनी + हर arena का अपना "preset"।
+2. Sandbox (`arena.html`) में arena चुनने का बटन (A–E), हर एक का screenshot।
+3. B, C, D, E एक-एक करके बनाना और यूज़र को दिखाना।
+4. `sandbox/game.html` में stage के हिसाब से arena बदलना, साथ में rotation (Arcade/Daily/P&P)।
+5. हर arena पर वही physics A/B test, पूरा match, stage twists और fps।
+6. यूज़र की मंज़ूरी के बाद ही game में लगाना:
+   - `js/desk.js` (locked) और `js/main.js` बदलेंगे।
+   - Android assets copy होंगे।
+
+---
+
+## भाग 9 (2026-12-12): Plan में तीन और चीज़ें (अभी शुरू नहीं हुआ)
+यूज़र ने ये तीनों plan में जोड़ने को कहा। सब पहले sandbox में बनेगा।
+
+### 1. हर arena की table का अलग रंग
+| Arena | Table |
+|---|---|
+| A: Class 7 | हल्की भूरी पुरानी लकड़ी (अभी वाली) |
+| B: Lunch break | थोड़ी गहरी, tiffin और तेल के दाग |
+| C: Class 8 | गहरी अखरोट जैसी भूरी |
+| D: Corridor | हरी या grey paint वाली bench, उखड़ा paint |
+| E: Final hall | चमकदार polish वाली table |
+
+- **शर्त:** हर रंग पर लाल और नीले pen, chalk box और obstacles साफ़ दिखें।
+- Sandbox में हर table पर सारे pens रखकर contrast check होगा।
+- सिर्फ़ रंग और texture बदलेंगे। नाप और physics वही रहेंगे।
+
+### 2. Camera के 3 तैयार views (खुला घुमाने वाला camera नहीं)
+| View | कैसा |
+|---|---|
+| Classic (default) | अभी वाला game camera |
+| Real | नीचा, photo जैसा, पीछे पूरी class (sandbox का "NAYA GAME") |
+| ऊपर से | लगभग सीधा ऊपर से, निशाना लगाना सबसे आसान |
+
+- **Settings:** view चुनने का option, जो save में याद रहे।
+- **Match में:** HUD पर camera button (≥48px), जो एक tap से अगला view लगाए।
+- खुला घुमाने वाला camera नहीं, क्योंकि उँगली खींचकर निशाना लगाने से वह टकराता है।
+- उँगली का निशाना हर view में अपने आप सही रहता है (raycast desk की सतह पर)।
+  - **Test:** हर view में flick की दिशा और ताक़त, HUD के पीछे pen न छिपे, portrait और landscape।
+- "Real" view में दूर वाला pen छोटा दिखता है, इसलिए फ़ोन पर निशाना check करना होगा।
+
+### 3. Match शुरू होने पर class का चक्कर (intro)
+- 3–4 सेकंड: camera दरवाज़े की तरफ़ से ऊपर से शुरू होगा, board और class के ऊपर से घूमेगा, फिर नीचे आकर उस समय चुने हुए view पर table पर रुकेगा।
+- Stage का नाम और rival का चेहरा साथ में दिखेगा।
+- **कब:** सिर्फ़ match की शुरुआत में, हर round में नहीं।
+- **Skip:** screen tap करते ही बंद।
+- **Settings:** "Intro बंद" का option।
+- हर arena का अपना रास्ता (corridor में लंबा, hall में मंच से)।
+- **ज़रूरी:**
+  - चक्कर के दौरान flick बंद रहे और turn का timer न चले।
+  - Bot अपनी बारी शुरू न करे।
+  - Pause, back button और app का background में जाना सही से संभलें।
+
+### काम का क्रम (भाग 8 के क्रम में जोड़कर)
+1. Arena को हिस्सों में बाँटना (भाग 8, step 1)।
+2. Sandbox में A–E बटन, **हर arena की table का रंग** और pen contrast check।
+3. B, C, D, E बनाना और दिखाना।
+4. Sandbox में **3 camera views + HUD button**, हर view में flick test।
+5. Sandbox में **intro चक्कर** (हर arena का रास्ता, skip, timer और bot रुके रहें)।
+6. `sandbox/game.html` में stage के हिसाब से arena, rotation, camera setting और intro, सब साथ में।
+7. पूरा test: physics A/B, सारे stage twists, सारे modes, fps और arena बनने का समय।
+8. यूज़र की मंज़ूरी के बाद ही game में लगाना:
+   - `js/desk.js` (locked), `js/main.js`, settings/HUD फ़ाइलें, और save में camera/intro setting बदलेंगी।
+   - `js/storage.js` locked है, इसलिए अलग मंज़ूरी चाहिए।
+   - Android assets copy होंगे।
+
+---
+
+## भाग 10 (2026-12-12): काम Antigravity को सौंपा
+- **यूज़र का फ़ैसला:**
+  - भाग 8 और 9 का पूरा काम Antigravity करेगा, और Claude पूरा होने के बाद audit करेगा।
+  - `js/storage.js` बदलने की मंज़ूरी दी गई (camera और intro की setting के लिए)।
+- **Final plan:** `handoff/plans/2026-12-12_FINAL_arena-5-camera-intro-plan.md`
+- **Physics A/B tool:** `handoff/tools/arena_physics_ab.js`
