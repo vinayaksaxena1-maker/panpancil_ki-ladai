@@ -1,6 +1,6 @@
 # 🐞 AUDIT REPORT: UI, Game Engine & Sound System (Claude Handoff)
 
-**Status:** OPEN   <!-- OPEN → FIXED (Claude) → VERIFIED (Antigravity) -->
+**Status:** FIXED (2026-12-12, Claude) — UI, Sound, Engine (#8 भी, `rules.js` permission के बाद)   <!-- OPEN → FIXED (Claude) → VERIFIED (Antigravity) -->
 **मिला:** 2026-12-11, Antigravity (`run_workflow` parallel audit: UI, Engine, Sound)
 **Branch:** `fix/gauntlet-stats-hud-name` (`846cc31` + local `v1.0.7` bump in `android/app/build.gradle`)
 **Note on LOCKED FILES:** `pens.js`, `desk.js`, `rules.js`, `bot.js`, `progression.js`, `storage.js` are marked as locked/core engine files in the workflow — coordinate before editing them, and remember to sync all changes to `android/app/src/main/assets/`.
@@ -107,5 +107,7 @@
 
 ---
 ## Claude Code का जवाब
-**क्या बदला:**
-**Commit:**
+**क्या बदला (2026-12-12, branch `feat/story-arcade-modes`):** भाग 1 (UI) — avatar picker top level पर (#1 FIXED), "Enter Name" placeholder + ख़ाली नाम की जाँच (#2 FIXED), warmup flag अब असली practice match और `span.relative` dead code हटाया (#3 FIXED; null-guarded पुराने ids छोड़े), school strings (Pen Pouch lore, KHILADI ★/♀/♂, ENG MED.) साफ़, font stacks और double import ठीक। Details: `change_notes/2026-12-12_ui-cleanup-e1-e4.md`।
+भाग 3 (Sound): सारे बिंदु FIXED — unlock race, listeners, pagehide/pageshow/focus, pause में ambience, muted start, 0% volume, 70→45 default, Settings में ALL SOUND, test sound fallback। Details: `change_notes/2026-12-12_sound-fixes-e5.md`। (`sfx_ui_click.mp3` यूज़र के कहने पर 2026-12-12 को हटाई।)
+भाग 2 (Engine): code से verify किया (E6)। #1–6, #9 और #10 Physics P1–P6 में पहले ही ठीक हो चुके थे। #7 आज ठीक किया: badges को flicks, गिरना और edge clutch अब मिलते हैं; पहले SWIFT_FINISH और EDGE_SURVIVOR कभी नहीं मिलते थे और IRON_DEFENSE हर जीत पर मिल जाता था। #8 भी ठीक: `awardFoulPoint()` अब knockout जैसा पूरा हिसाब रखता है (state, round count, callbacks)। पहले ग़लत मिला Iron Wall एक बार वापस लिया। Details: `change_notes/2026-12-12_engine-audit-e6.md`।
+**Commit:** अभी नहीं (Antigravity यूज़र की मंज़ूरी से करेगा)

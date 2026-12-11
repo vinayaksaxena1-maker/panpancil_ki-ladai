@@ -28,6 +28,77 @@
         upload: "UPLOAD YOUR PHOTO",
         upload_sub: "Stays on this phone only"
       },
+      arcade: {
+        choose_mode: "CHOOSE YOUR MODE",
+        story: "STORY",
+        story_sub: "Tournament • Pens • Rank",
+        arcade: "ARCADE",
+        arcade_sub: "Levels • Just play",
+        title: "ARCADE",
+        sub: "Every level is a little harder. Win to unlock the next one.",
+        cleared: "{n}/{max} CLEARED",
+        level: "LEVEL",
+        play_level: "PLAY LEVEL {n}",
+        locked: "Clear level {n} first!",
+        easy: "EASY",
+        normal: "NORMAL",
+        hard: "HARD",
+        win_title: "LEVEL {n} CLEAR!",
+        lose_title: "LEVEL {n} LOST",
+        champ_title: "ARCADE CHAMPION!",
+        next: "NEXT LEVEL",
+        best: "NEW BEST!",
+        quit_levels: "QUIT TO LEVELS",
+        exit_hint: "Press back again to exit",
+        star_hint: "Win 3-0 for ★★★",
+        retry: "RETRY",
+        levels: "LEVELS",
+        mode_btn: "Change mode",
+        story_mode: "STORY MODE",
+        change: "CHANGE",
+        sign_up: "SIGN UP",
+        home_story_sub: "Tournament • 11 rivals • Pens & rank",
+        home_arcade_sub: "20 levels • Easy / Normal / Hard",
+        save_profile: "SAVE PROFILE",
+        tagline: "Flick. Smash. Rule the desk!",
+        hud_label: "LEVEL {n} • ARCADE",
+        hud_boss: "BOSS • LEVEL {n}",
+        boss_win: "BOSS DEFEATED!",
+      },
+      daily: {
+        title: "DAILY CHALLENGE",
+        done: "Done for today! Come back tomorrow.",
+        hud: "DAILY • {d}",
+        win: "DAILY CHALLENGE WON!",
+        win_streak: "STREAK 🔥{n}",
+        lose: "TRY AGAIN TODAY!",
+        home: "HOME"
+      },
+      extras: {
+        title: "REWARDS & ACHIEVEMENTS",
+        titles: "TITLE",
+        frames: "AVATAR FRAME",
+        skins: "PEN SKIN",
+        skin_none: "ORIGINAL",
+        skin_fire: "FIRE",
+        skin_ocean: "OCEAN",
+        skin_gold: "GOLD",
+        skin_neon: "NEON",
+        achievements: "ACHIEVEMENTS",
+        total_stars: "TOTAL STARS (Arcade + Daily)",
+        none: "NONE",
+        ach_unlocked: "ACHIEVEMENT!",
+        reward_unlocked: "NEW REWARD!",
+        reward_sub: "Open Arcade → Rewards to equip it",
+        gameplay: "GAMEPLAY",
+        vibe: "VIBRATION",
+        slowmo: "KO SLOW-MO",
+        aim: "AIM GUIDE LINE",
+        aim_auto: "AUTO",
+        on: "ON",
+        off: "OFF",
+        aim_note: "AUTO: shown in Arcade EASY, Arcade levels 1-3 and Tournament stage 1."
+      },
       attendance: {
         tape_discipline: "FIGHTER ID",
         tape_year: "SEASON 01",
@@ -89,7 +160,7 @@
         teacher_sign_label: "Teacher's Sign:",
         enter_classroom: "ENTER CLASSROOM",
         rule_footer: "Rule #1: Desk se neeche gira pen out maana jayega!",
-        avatar_khiladi: "KHILADI",
+        avatar_khiladi: "FIGHTER",
         avatar_attested: "● ATTESTED"
       },
       vs: {
@@ -165,6 +236,8 @@
         "s_pack": "LANGUAGE PACK",
         "s_style": "TEXT STYLE",
         "s_audio": "SOUND",
+        "s_all": "ALL SOUND",
+        "s_muted": "Sound is OFF - turn on ALL SOUND first",
         "s_sfx": "FLICK & HIT SFX",
         "s_test": "TEST",
         "s_amb": "CROWD AMBIENCE",
@@ -180,7 +253,7 @@
         "s_danger": "DANGER ZONE",
         "s_danger_d": "Deletes your XP, badges, unlocked pens and Gauntlet progress. This cannot be undone.",
         "s_reset": "RESET ALL PROGRESS",
-        "reset_confirm": "⚠️ RESET ALL PROGRESS?\n\nYour XP, badges, unlocked pens and Gauntlet progress will be deleted. This cannot be undone.",
+        "reset_confirm": "⚠️ RESET ALL PROGRESS?\n\nYour XP, badges, unlocked pens, Gauntlet progress, Arcade levels and stars, Daily streak and rewards will be deleted. This cannot be undone.",
         "reset_done": "✅ Progress reset. The game will restart now.",
         "tiers": {
           "rookie": "ROOKIE",
@@ -195,6 +268,29 @@
           "epic": "EPIC",
           "legend": "LEGEND"
         }
+      },
+      twist: {
+        boss: "👑 BOSS PEN!",
+        boss_tip: "Heavier and faster. Hit it head-on.",
+        final_boss: "👑 FINAL BOSS!",
+        final_boss_tip: "Heaviest pen, small desk, Hard AI. Stay away from the edges.",
+        slippery: "⚠ SLIPPERY DESK!",
+        slippery_tip: "Pens slide far. Use less power.",
+        sticky: "⚠ STICKY DESK!",
+        sticky_tip: "Pens stop early. Flick harder.",
+        obstacle: "🧽 ERASER ON THE DESK!",
+        obstacle_tip: "Hide behind it or bank around it.",
+        obstacles2: "🧽 TWO ERASERS!",
+        obstacles2_tip: "Find the open lane first.",
+        speed: "⏱ SPEED ROUND!",
+        speed_tip: "Only 60 seconds. No time to think.",
+        small: "📏 SMALL DESK!",
+        small_tip: "Edges are close. Control your power.",
+        double_flick: "⚡ DOUBLE FLICK BOSS!",
+        double_flick_tip: "Once a round the rival flicks twice. Stay central.",
+        double_banner_t: "DOUBLE FLICK! ⚡",
+        double_banner: "The rival flicks again!",
+        double_banner_you: "You flick again!"
       },
       gt: {
         header_sub: "GAUNTLET",
@@ -217,6 +313,8 @@
         rival_pen: "RIVAL PEN",
         fight: "FIGHT!",
         warmup: "WARMUP",
+        warmup_label: "WARMUP • STAGE {n}",
+        warmup_done: "WARMUP DONE! No XP, just practice.",
         up_next: "UP NEXT",
         beat_to_unlock: "Beat the active stage to unlock",
         final_stage: "FINAL STAGE",
@@ -297,7 +395,7 @@
         title: "STUDENT BATTLE PASS",
         roll_label: "ROLL NO:",
         class_label: "CLASS:",
-        avatar_khiladi: "KHILADI",
+        avatar_khiladi: "FIGHTER",
         toss_play_title: "TOSS & PLAY",
         toss_play_sub: "1-Finger Flick • Recess Desk Duel",
         story_title: "Story Mode / Levels",
@@ -485,6 +583,77 @@
         upload: "APNI PHOTO LAGAO",
         upload_sub: "Sirf isi phone mein rahegi"
       },
+      arcade: {
+        choose_mode: "MODE CHUNO",
+        story: "STORY",
+        story_sub: "Tournament • Pens • Rank",
+        arcade: "ARCADE",
+        arcade_sub: "Levels • Bas khelo",
+        title: "ARCADE",
+        sub: "Har level thoda tough hai. Jeeto, agla level khulega.",
+        cleared: "{n}/{max} CLEAR",
+        level: "LEVEL",
+        play_level: "LEVEL {n} KHELO",
+        locked: "Pehle level {n} jeeto!",
+        easy: "EASY",
+        normal: "NORMAL",
+        hard: "HARD",
+        win_title: "LEVEL {n} CLEAR!",
+        lose_title: "LEVEL {n} HAAR GAYE",
+        champ_title: "ARCADE CHAMPION!",
+        next: "AGLA LEVEL",
+        best: "NAYA RECORD!",
+        quit_levels: "LEVELS PAR WAPAS",
+        exit_hint: "Bahar jaane ke liye phir se back dabao",
+        star_hint: "3-0 se jeeto, ★★★ pao",
+        retry: "PHIR SE",
+        levels: "LEVELS",
+        mode_btn: "Mode badlo",
+        story_mode: "STORY MODE",
+        change: "BADLO",
+        sign_up: "SIGN UP",
+        home_story_sub: "Tournament • 11 rivals • Pens & rank",
+        home_arcade_sub: "20 levels • Easy / Normal / Hard",
+        save_profile: "PROFILE SAVE KARO",
+        tagline: "Flick maaro. Desk jeeto!",
+        hud_label: "LEVEL {n} • ARCADE",
+        hud_boss: "BOSS • LEVEL {n}",
+        boss_win: "BOSS KO HARA DIYA!",
+      },
+      daily: {
+        title: "DAILY CHALLENGE",
+        done: "Aaj ka ho gaya! Kal phir aana.",
+        hud: "DAILY • {d}",
+        win: "DAILY CHALLENGE JEET LIYA!",
+        win_streak: "STREAK 🔥{n}",
+        lose: "AAJ PHIR KOSHISH KARO!",
+        home: "HOME"
+      },
+      extras: {
+        title: "INAAM & ACHIEVEMENTS",
+        titles: "TITLE",
+        frames: "AVATAR FRAME",
+        skins: "PEN SKIN",
+        skin_none: "ORIGINAL",
+        skin_fire: "FIRE",
+        skin_ocean: "OCEAN",
+        skin_gold: "GOLD",
+        skin_neon: "NEON",
+        achievements: "ACHIEVEMENTS",
+        total_stars: "KUL STARS (Arcade + Daily)",
+        none: "KUCH NAHI",
+        ach_unlocked: "ACHIEVEMENT!",
+        reward_unlocked: "NAYA INAAM!",
+        reward_sub: "Arcade → Inaam me jaake lagao",
+        gameplay: "GAMEPLAY",
+        vibe: "VIBRATION",
+        slowmo: "KO SLOW-MO",
+        aim: "AIM GUIDE LINE",
+        aim_auto: "AUTO",
+        on: "ON",
+        off: "OFF",
+        aim_note: "AUTO: Arcade EASY, Arcade level 1-3 aur Tournament stage 1 me dikhegi."
+      },
       attendance: {
         tape_discipline: "FIGHTER ID",
         tape_year: "SEASON 01",
@@ -622,6 +791,8 @@
         "s_pack": "LANGUAGE PACK",
         "s_style": "TEXT STYLE",
         "s_audio": "AAWAZ",
+        "s_all": "SAARI AAWAZ",
+        "s_muted": "Aawaz band hai - pehle SAARI AAWAZ on karo",
         "s_sfx": "FLICK & HIT SFX",
         "s_test": "TEST",
         "s_amb": "CROWD KA SHOR",
@@ -637,7 +808,7 @@
         "s_danger": "DANGER ZONE",
         "s_danger_d": "Tumhara XP, badges, khule pens aur Gauntlet progress sab mit jayega. Wapas nahi aayega.",
         "s_reset": "SAARA PROGRESS RESET",
-        "reset_confirm": "⚠️ SAARA PROGRESS RESET KARNA HAI?\n\nXP, badges, khule pens aur Gauntlet progress sab delete ho jayega. Wapas nahi aayega.",
+        "reset_confirm": "⚠️ SAARA PROGRESS RESET KARNA HAI?\n\nXP, badges, khule pens, Gauntlet progress, Arcade levels aur stars, Daily streak aur inaam sab delete ho jayega. Wapas nahi aayega.",
         "reset_done": "✅ Progress reset ho gaya. Game ab restart hoga.",
         "tiers": {
           "rookie": "ROOKIE",
@@ -652,6 +823,29 @@
           "epic": "EPIC",
           "legend": "LEGEND"
         }
+      },
+      twist: {
+        boss: "👑 BOSS PEN!",
+        boss_tip: "Bhaari aur tez hai. Seedha saamne se maaro.",
+        final_boss: "👑 FINAL BOSS!",
+        final_boss_tip: "Sabse bhaari pen, chhota desk, Hard AI. Kinaare se door raho.",
+        slippery: "⚠ PHISALTA DESK!",
+        slippery_tip: "Pen door tak phisalta hai. Power kam rakho.",
+        sticky: "⚠ CHIPKA DESK!",
+        sticky_tip: "Pen jaldi ruk jaata hai. Zor se flick karo.",
+        obstacle: "🧽 DESK PAR RUBBER!",
+        obstacle_tip: "Uske peeche chhupo ya bagal se nikal ke maaro.",
+        obstacles2: "🧽 DO RUBBER!",
+        obstacles2_tip: "Pehle khaali raasta dhoondo.",
+        speed: "⏱ SPEED ROUND!",
+        speed_tip: "Sirf 60 second. Sochne ka time nahi.",
+        small: "📏 CHHOTA DESK!",
+        small_tip: "Kinaare paas hain. Power sambhal ke.",
+        double_flick: "⚡ DOUBLE FLICK BOSS!",
+        double_flick_tip: "Har round mein rival ek baar do flick maarega. Beech mein raho.",
+        double_banner_t: "DOUBLE FLICK! ⚡",
+        double_banner: "Rival phir se flick karega!",
+        double_banner_you: "Tum phir se flick karo!"
       },
       gt: {
         header_sub: "GAUNTLET",
@@ -674,6 +868,8 @@
         rival_pen: "RIVAL PEN",
         fight: "LADO!",
         warmup: "WARMUP",
+        warmup_label: "WARMUP • STAGE {n}",
+        warmup_done: "WARMUP KHATAM! XP nahi, sirf practice.",
         up_next: "AGLA",
         beat_to_unlock: "Active stage jeeto tab khulega",
         final_stage: "FINAL STAGE",
@@ -942,6 +1138,77 @@
         upload: "अपनी फ़ोटो लगाएँ",
         upload_sub: "सिर्फ़ इसी फ़ोन में रहेगी"
       },
+      arcade: {
+        choose_mode: "मोड चुनें",
+        story: "स्टोरी",
+        story_sub: "टूर्नामेंट • पेन • रैंक",
+        arcade: "आर्केड",
+        arcade_sub: "लेवल • बस खेलें",
+        title: "आर्केड",
+        sub: "हर लेवल थोड़ा कठिन है। जीतें, अगला लेवल खुलेगा।",
+        cleared: "{n}/{max} पूरे",
+        level: "लेवल",
+        play_level: "लेवल {n} खेलें",
+        locked: "पहले लेवल {n} जीतें!",
+        easy: "आसान",
+        normal: "सामान्य",
+        hard: "कठिन",
+        win_title: "लेवल {n} पूरा!",
+        lose_title: "लेवल {n} हार गए",
+        champ_title: "आर्केड चैंपियन!",
+        next: "अगला लेवल",
+        best: "नया रिकॉर्ड!",
+        quit_levels: "लेवल पर वापस",
+        exit_hint: "बाहर जाने के लिए फिर से बैक दबाएँ",
+        star_hint: "3-0 से जीतें, ★★★ पाएँ",
+        retry: "फिर से",
+        levels: "लेवल",
+        mode_btn: "मोड बदलें",
+        story_mode: "स्टोरी मोड",
+        change: "बदलें",
+        sign_up: "साइन अप",
+        home_story_sub: "टूर्नामेंट • 11 विरोधी • पेन और रैंक",
+        home_arcade_sub: "20 लेवल • आसान / सामान्य / कठिन",
+        save_profile: "प्रोफ़ाइल सेव करें",
+        tagline: "फ़्लिक मारो, डेस्क जीतो!",
+        hud_label: "लेवल {n} • आर्केड",
+        hud_boss: "बॉस • लेवल {n}",
+        boss_win: "बॉस को हरा दिया!",
+      },
+      daily: {
+        title: "डेली चैलेंज",
+        done: "आज का पूरा! कल फिर आएँ।",
+        hud: "डेली • {d}",
+        win: "डेली चैलेंज जीता!",
+        win_streak: "स्ट्रीक 🔥{n}",
+        lose: "आज फिर कोशिश करें!",
+        home: "होम"
+      },
+      extras: {
+        title: "इनाम और उपलब्धियाँ",
+        titles: "टाइटल",
+        frames: "अवतार फ़्रेम",
+        skins: "पेन स्किन",
+        skin_none: "असली",
+        skin_fire: "आग",
+        skin_ocean: "समंदर",
+        skin_gold: "सोना",
+        skin_neon: "नियॉन",
+        achievements: "उपलब्धियाँ",
+        total_stars: "कुल स्टार (आर्केड + डेली)",
+        none: "कोई नहीं",
+        ach_unlocked: "उपलब्धि!",
+        reward_unlocked: "नया इनाम!",
+        reward_sub: "आर्केड → इनाम में जाकर लगाएँ",
+        gameplay: "गेमप्ले",
+        vibe: "वाइब्रेशन",
+        slowmo: "KO स्लो-मो",
+        aim: "निशाना लाइन",
+        aim_auto: "ऑटो",
+        on: "चालू",
+        off: "बंद",
+        aim_note: "ऑटो: आर्केड आसान, आर्केड लेवल 1-3 और टूर्नामेंट स्टेज 1 में दिखेगी।"
+      },
       attendance: {
         tape_discipline: "फ़ाइटर आईडी",
         tape_year: "सीज़न 01",
@@ -1079,6 +1346,8 @@
         "s_pack": "भाषा पैक",
         "s_style": "लिखने का तरीका",
         "s_audio": "आवाज़",
+        "s_all": "सारी आवाज़",
+        "s_muted": "आवाज़ बंद है - पहले सारी आवाज़ चालू करें",
         "s_sfx": "फ्लिक और टक्कर की आवाज़",
         "s_test": "टेस्ट",
         "s_amb": "भीड़ का शोर",
@@ -1094,7 +1363,7 @@
         "s_danger": "खतरा क्षेत्र",
         "s_danger_d": "तुम्हारा XP, बैज, खुले पेन और गॉन्टलेट प्रगति सब मिट जाएगी। यह वापस नहीं आएगा।",
         "s_reset": "सारी प्रगति रीसेट करें",
-        "reset_confirm": "⚠️ सारी प्रगति रीसेट करनी है?\n\nXP, बैज, खुले पेन और गॉन्टलेट प्रगति सब मिट जाएगी। यह वापस नहीं आएगा।",
+        "reset_confirm": "⚠️ सारी प्रगति रीसेट करनी है?\n\nXP, बैज, खुले पेन, गॉन्टलेट प्रगति, आर्केड लेवल और स्टार, डेली स्ट्रीक और इनाम सब मिट जाएगा। यह वापस नहीं आएगा।",
         "reset_done": "✅ प्रगति रीसेट हो गई। गेम अब फिर से शुरू होगा।",
         "tiers": {
           "rookie": "नौसिखिया",
@@ -1208,6 +1477,29 @@
           }
         }
       },
+      twist: {
+        boss: "👑 बॉस पेन!",
+        boss_tip: "भारी और तेज़। सीधा सामने से मारो।",
+        final_boss: "👑 आख़िरी बॉस!",
+        final_boss_tip: "सबसे भारी पेन, छोटी डेस्क, हार्ड AI। किनारे से दूर रहो।",
+        slippery: "⚠ फिसलती डेस्क!",
+        slippery_tip: "पेन दूर तक फिसलता है। ताक़त कम रखो।",
+        sticky: "⚠ चिपचिपी डेस्क!",
+        sticky_tip: "पेन जल्दी रुक जाता है। ज़ोर से फ़्लिक करो।",
+        obstacle: "🧽 डेस्क पर रबर!",
+        obstacle_tip: "उसके पीछे छिपो या बगल से निकलकर मारो।",
+        obstacles2: "🧽 दो रबर!",
+        obstacles2_tip: "पहले खुला रास्ता ढूँढो।",
+        speed: "⏱ स्पीड राउंड!",
+        speed_tip: "सिर्फ़ 60 सेकंड। सोचने का समय नहीं।",
+        small: "📏 छोटी डेस्क!",
+        small_tip: "किनारे पास हैं। ताक़त सँभालकर।",
+        double_flick: "⚡ डबल फ़्लिक बॉस!",
+        double_flick_tip: "हर राउंड में विरोधी एक बार लगातार दो फ़्लिक करेगा। बीच में रहो।",
+        double_banner_t: "डबल फ़्लिक! ⚡",
+        double_banner: "विरोधी फिर से फ़्लिक करेगा!",
+        double_banner_you: "तुम फिर से फ़्लिक करो!"
+      },
       gt: {
         header_sub: "गॉन्टलेट",
         mode: "सोलो कैंपेन // 11 प्रतिद्वंदी",
@@ -1229,6 +1521,8 @@
         rival_pen: "प्रतिद्वंदी का पेन",
         fight: "लड़ो!",
         warmup: "अभ्यास",
+        warmup_label: "अभ्यास • स्टेज {n}",
+        warmup_done: "अभ्यास पूरा! XP नहीं, सिर्फ़ प्रैक्टिस।",
         up_next: "अगला",
         beat_to_unlock: "सक्रिय स्टेज जीतो, तब खुलेगा",
         final_stage: "आख़िरी स्टेज",
@@ -1624,13 +1918,13 @@
     // 2. Main Menu School Medium Badge on Profile Card
     const menuMedBadge = document.getElementById('menu-medium-badge');
     if (menuMedBadge) {
-      menuMedBadge.textContent = isEngSchool ? "📖 ENG MED." : "🇮🇳 HINDI MED.";
+      menuMedBadge.textContent = isEngSchool ? "ENGLISH" : "हिन्दी";
     }
 
     // 3. Career Dossier School Medium Tag
     const dossierMedTag = document.getElementById('dossier-medium-tag');
     if (dossierMedTag) {
-      dossierMedTag.textContent = isEngSchool ? "📖 ENG MED." : "🇮🇳 HINDI MED.";
+      dossierMedTag.textContent = isEngSchool ? "ENGLISH" : "हिन्दी";
     }
 
     // 4. Main Menu Sub-Language Toggle Badge
@@ -1729,6 +2023,8 @@
       window.matchResultController.onLanguageChange(targetLang);
     }
     if (typeof window.refreshMatchSetup === 'function') window.refreshMatchSetup();
+    if (window.arcadeController && typeof window.arcadeController.onLanguageChange === 'function') window.arcadeController.onLanguageChange();
+    if (window.dailyController && typeof window.dailyController.onLanguageChange === 'function') window.dailyController.onLanguageChange();
     if (typeof window.refreshSignup === 'function') window.refreshSignup();
     if (window.trophyCabinetController && typeof window.trophyCabinetController.onLanguageChange === 'function') {
       window.trophyCabinetController.onLanguageChange(targetLang);
@@ -1764,6 +2060,8 @@
       window.matchResultController.onLanguageChange(lang);
     }
     if (typeof window.refreshMatchSetup === 'function') window.refreshMatchSetup();
+    if (window.arcadeController && typeof window.arcadeController.onLanguageChange === 'function') window.arcadeController.onLanguageChange();
+    if (window.dailyController && typeof window.dailyController.onLanguageChange === 'function') window.dailyController.onLanguageChange();
     if (typeof window.refreshSignup === 'function') window.refreshSignup();
     if (window.trophyCabinetController && typeof window.trophyCabinetController.onLanguageChange === 'function') {
       window.trophyCabinetController.onLanguageChange(lang);
@@ -1999,6 +2297,8 @@
 
   window.I18N_PACK = I18N_PACK;
   window.t = t;
+  // Label under the player avatar (FIGHTER / KHILADI / खिलाड़ी)
+  window.pfAvatarLabel = function () { const v = t('admission.avatar_khiladi'); return (v && v !== 'admission.avatar_khiladi') ? v : 'FIGHTER'; };
   window.pfRivalDialogue = getRivalDialogue;
   window.setSchoolMedium = setSchoolMedium;
   window.getSchoolMedium = getSchoolMedium;

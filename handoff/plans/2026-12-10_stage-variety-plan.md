@@ -2,7 +2,7 @@
 
 **तारीख़:** 2026-12-10
 **लिखा:** Claude Code
-**Status:** DRAFT — user की मंज़ूरी का इंतज़ार
+**Status:** Phase A, B DONE (2026-12-11); Phase C **पूरा** DONE (2026-12-12, `change_notes/2026-12-12_stage-twists-phase-c-lite.md`; `rules.js` की permission मिली) — फ़ोन पर balance बाकी; Phase D बाद में
 
 ---
 

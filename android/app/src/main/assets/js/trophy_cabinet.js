@@ -337,9 +337,12 @@
 
     testSound: function() {
       if (window.AudioManager) {
+        if (!window.AudioManager.soundEnabled) {
+          // Muted (Pause menu or the ALL SOUND switch): say so instead of playing nothing
+          this.toast(T('hb.s_muted', 'Sound is OFF - turn on ALL SOUND first'));
+          return;
+        }
         window.AudioManager.playImpact(1.2);
-      } else if (window.gameEngine && window.gameEngine.synth) {
-        window.gameEngine.synth.playClack();
       } else {
         try {
           const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -352,6 +355,7 @@
           gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.08);
           osc.connect(gain);
           gain.connect(ctx.destination);
+          osc.onended = () => { if (ctx.close) ctx.close().catch(() => {}); };
           osc.start();
           osc.stop(ctx.currentTime + 0.09);
         } catch (e) {}
@@ -366,6 +370,8 @@
       if (DOM.ambianceSlider) DOM.ambianceSlider.value = amb;
       if (DOM.ambianceVal) DOM.ambianceVal.textContent = `${amb}%`;
       if (DOM.ambianceToggle) DOM.ambianceToggle.setAttribute('aria-pressed', String(amb > 0));
+      const master = document.getElementById('setting-sound-toggle');
+      if (master) master.setAttribute('aria-pressed', String(!window.AudioManager || window.AudioManager.soundEnabled));
     },
 
     updateAudioSetting: function(type, val) {
@@ -389,9 +395,14 @@
     },
 
     resetCareerData: function() {
-      const confirmed = confirm(T('hb.reset_confirm', '⚠️ RESET ALL PROGRESS?\n\nYour XP, badges, unlocked pens and Gauntlet progress will be deleted. This cannot be undone.'));
+      const confirmed = confirm(T('hb.reset_confirm', '⚠️ RESET ALL PROGRESS?\n\nYour XP, badges, unlocked pens, Gauntlet progress, Arcade levels and stars, Daily streak and rewards will be deleted. This cannot be undone.'));
       if (!confirmed) return;
-      try { localStorage.removeItem('penfight_save_v2'); } catch (e) {}
+      // Everything the player has earned: Story, Arcade, Daily streak, rewards/achievements/game prefs,
+      // and the old v1 Story save (storage.js would otherwise rebuild XP and badges from it on the next load).
+      // Kept: the "how to play seen" flag and one-time migration flags (not progress).
+      ['penfight_save_v2', 'penfight_arcade_v1', 'penfight_daily_v1', 'penfight_extras_v1', 'penfight_career_v1'].forEach((k) => {
+        try { localStorage.removeItem(k); } catch (e) {}
+      });
       if (window.gameEngine && typeof window.gameEngine.clearAllData === 'function') {
         window.gameEngine.clearAllData();
       }
@@ -424,14 +435,29 @@
   window.updateSFX = v => trophyCabinetController.updateAudioSetting('sfx', v);
   window.updateAmbiance = v => trophyCabinetController.updateAudioSetting('ambiance', v);
   window.confirmResetProgress = () => trophyCabinetController.resetCareerData();
-  // Ambience on/off: off sets volume 0, on restores the slider value (70 if the slider is at 0)
+  // ALL SOUND master switch: the same setting as the Pause menu sound toggle (settings.soundEnabled)
+  window.toggleMasterSound = function(btn) {
+    const on = !(window.AudioManager ? window.AudioManager.soundEnabled : true);
+    if (window.AudioManager) window.AudioManager.setSoundEnabled(on);
+    try {
+      const raw = localStorage.getItem('penfight_save_v2');
+      const save = raw ? JSON.parse(raw) : {};
+      if (!save.settings) save.settings = {};
+      save.settings.soundEnabled = on;
+      localStorage.setItem('penfight_save_v2', JSON.stringify(save));
+    } catch (e) {}
+    if (btn) btn.setAttribute('aria-pressed', String(on));
+    const pauseToggle = document.getElementById('pause-sfx-toggle');
+    if (pauseToggle) pauseToggle.setAttribute('data-state', on ? 'on' : 'off');
+  };
+  // Ambience on/off: off sets volume 0, on restores the slider value (default 45 if the slider is at 0)
   window.toggleSwitch = function(btn) {
     if (!btn) return;
     const turnOn = btn.getAttribute('aria-pressed') !== 'true';
     const slider = document.getElementById('setting-ambiance-slider');
     let vol = 0;
     if (turnOn) {
-      vol = Number(slider && slider.value) || 70;
+      vol = Number(slider && slider.value) || 45;
       if (slider) slider.value = vol;
     }
     trophyCabinetController.updateAudioSetting('ambiance', vol);

@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import RAPIER from 'rapier';
-import { createDeskMesh, updateBlackboardDisplay } from './desk.js?v=gmg_p2';
-import { PEN_CONFIGS, createPenMesh } from './pens.js?v=pbr_restitution_048';
-import { synth } from './sound.js';
+import { createDeskMesh, updateBlackboardDisplay, createDeskObstacleMesh, DESK_OBSTACLE_SIZES } from './desk.js?v=c2';
+import { PEN_CONFIGS, createPenMesh, applyPenSkin } from './pens.js?v=skin1';
+import { synth } from './sound.js?v=e5';
 import { ProgressionEngine, CAMPAIGN_STAGES, BADGES, LEVELS } from './progression.js?v=gmg_st2';
 import { storage } from './storage.js?v=gmg_fix1';
-import { MatchRules, MatchState } from './rules.js?v=p3_s17_alt_turns';
-import { PCOpponentController } from './bot.js?v=bot_hit4';
+import { MatchRules, MatchState } from './rules.js?v=c2';
+import { PCOpponentController } from './bot.js?v=c2';
 
 // Table dimensions (meters) - Vertical Student Duel Desk (0.70m x 1.00m)
 const DESK_WIDTH = 0.70;      // 70 cm width (X-axis, East-West)
@@ -41,6 +41,24 @@ const HIT_MIN_APPROACH = 0.15;    // m/s: slower touches are left to Rapier alon
 const SPAWN_Z_PLAYER = 0.40;
 const SPAWN_Z_OPPONENT = -0.40;
 
+// Story stage twists (stage-variety plan, Phase C-lite). Stages 1-3 stay normal.
+// friction = multiplier on desk sliding decel; timer = round clock in seconds; boss = heavier, faster rival pen.
+// Obstacles sit beside the straight line between the two spawn points (same layouts as Arcade boss desks 5 / 10).
+const BOSS_MASS_MUL = 1.30;                                   // boss pen is 30% heavier (harder to knock off)
+const BOSS_SPEED_MUL = 1.08 * Math.pow(BOSS_MASS_MUL, 0.27);  // ...and still flicks 8% faster than its normal self
+const SMALL_DESK_SCALE = 0.85;                                // small desk = 15% smaller each way
+const STAGE_TWISTS = {
+  3:  { id: 'small', deskScale: SMALL_DESK_SCALE },
+  4:  { id: 'boss', boss: true },
+  5:  { id: 'slippery', friction: 0.6 },
+  6:  { id: 'obstacle', obstacles: [{ kind: 'eraser', x: 0.20, z: 0.0, rot: 0.35 }] },
+  7:  { id: 'speed', timer: 60 },
+  8:  { id: 'double_flick', bonusFlick: 'opponent' },          // rival flicks twice in a row, once per round
+  9:  { id: 'sticky', friction: 1.25 },  // 1.5 was too much: full power then fell short of the 0.80 m spawn gap
+  10: { id: 'obstacles2', obstacles: [{ kind: 'eraser', x: -0.20, z: 0.06, rot: -0.3 }, { kind: 'eraser', x: 0.20, z: -0.06, rot: 0.3 }] },
+  11: { id: 'final_boss', boss: true, deskScale: SMALL_DESK_SCALE, forceHard: true }
+};
+
 // Dynamic Random Offset: (Math.random() - 0.5) * DESK_WIDTH * 0.22 (3 to 7 cm natural slight angle)
 function getRandomSpawnOffsetX() {
   return (Math.random() - 0.5) * DESK_WIDTH * 0.22;
@@ -66,6 +84,12 @@ class GameEngine {
     this.playerPen = null;
     this.opponentPen = null;
     this.deskMesh = null;
+    // Live desk size (small-desk Story twist scales it; setDeskScale)
+    this.deskScale = 1;
+    this.deskW = DESK_WIDTH;
+    this.deskL = DESK_LENGTH;
+    this.spawnZPlayer = SPAWN_Z_PLAYER;
+    this.spawnZOpponent = SPAWN_Z_OPPONENT;
 
     // Flick Interaction State
     this.isDragging = false;
@@ -83,6 +107,21 @@ class GameEngine {
 
     // Hydrate progression engine from persistent storage
     this.progression = new ProgressionEngine(savedState.progression);
+
+    // One-time fix (audit E6 #7): before 2026-12-12 IRON_DEFENSE ("Iron Wall") was given on EVERY win,
+    // because main.js never told progression whether the player's pen fell. The old saves can't tell a
+    // real Iron Wall from a wrong one, so it is taken back once; one clean win (pen never falls) earns it again.
+    try {
+      const MIG_KEY = 'penfight_migrations_v1';
+      const mig = JSON.parse(localStorage.getItem(MIG_KEY) || '{}');
+      if (!mig.ironWallReset) {
+        if (this.progression.unlockedBadges && this.progression.unlockedBadges.delete('IRON_DEFENSE')) {
+          this.storage.save({ progression: this.progression.getState() });
+        }
+        mig.ironWallReset = '2026-12-12';
+        localStorage.setItem(MIG_KEY, JSON.stringify(mig));
+      }
+    } catch (e) {}
 
     // Hydrate pen configs
     this.playerPenConfigKey = savedState.profile.selectedPlayerPen || 'reynolds045';
@@ -108,6 +147,7 @@ class GameEngine {
       }
     });
     this.rules.startMatch(initialMode);
+    this.resetMatchStats();
 
     // Phase 1 Pure Physics Sandbox State
     this.collisionSoundCooldown = false;
@@ -226,7 +266,7 @@ class GameEngine {
     const deskColliderDesc = RAPIER.ColliderDesc.cuboid(DESK_WIDTH / 2, DESK_THICKNESS / 2, DESK_LENGTH / 2)
       .setFriction(0.05)
       .setRestitution(DESK_RESTITUTION);
-    this.world.createCollider(deskColliderDesc, deskBody);
+    this.deskCollider = this.world.createCollider(deskColliderDesc, deskBody);
 
     // 6. Spawn 2 Pens FLAT HORIZONTALLY (East-West widthwise across desk, ~70cm runway)
     // 6. Spawn 2 Pens FLAT HORIZONTALLY (East-West widthwise across desk, ~70cm runway)
@@ -235,21 +275,44 @@ class GameEngine {
 
     this.playerPen = this.spawnPen(
       pConfig, 
-      new THREE.Vector3(getRandomSpawnOffsetX(), pConfig.radius, SPAWN_Z_PLAYER), 
+      new THREE.Vector3(getRandomSpawnOffsetX(), pConfig.radius, this.spawnZPlayer), 
       Math.PI / 2
     );
 
     this.opponentPen = this.spawnPen(
       oConfig, 
-      new THREE.Vector3(getRandomSpawnOffsetX(), oConfig.radius, SPAWN_Z_OPPONENT), 
+      new THREE.Vector3(getRandomSpawnOffsetX(), oConfig.radius, this.spawnZOpponent), 
       Math.PI / 2
     );
+    this.deskObstacles = [];
+    this.stageTwist = null;
+    this.deskFrictionScale = 1;
+    this.turnTimeSec = 165;
+    this.applyPlayerSkin();
 
     // 7. Aim Arrow Helper
     const dir = new THREE.Vector3(0, 0, -1);
     this.aimArrow = new THREE.ArrowHelper(dir, new THREE.Vector3(0, 0, 0), 0.1, 0xf2c75c, 0.04, 0.03);
     this.aimArrow.visible = false;
     this.scene.add(this.aimArrow);
+
+    // Aim guide (js/extras.js decides when it is on): dashed line from the pen along the aim,
+    // as long as the expected slide for the current pull, plus a small ring where it should stop.
+    {
+      const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -0.1)]);
+      this.aimGuide = new THREE.Line(g, new THREE.LineDashedMaterial({ color: 0xfdf0d5, dashSize: 0.012, gapSize: 0.01, transparent: true, opacity: 0.85, depthTest: false }));
+      this.aimGuide.renderOrder = 10;
+      this.aimGuide.visible = false;
+      this.scene.add(this.aimGuide);
+      this.aimGuideEnd = new THREE.Mesh(
+        new THREE.RingGeometry(0.012, 0.018, 24),
+        new THREE.MeshBasicMaterial({ color: 0xffb703, transparent: true, opacity: 0.9, depthTest: false, side: THREE.DoubleSide })
+      );
+      this.aimGuideEnd.rotation.x = -Math.PI / 2;
+      this.aimGuideEnd.renderOrder = 11;
+      this.aimGuideEnd.visible = false;
+      this.scene.add(this.aimGuideEnd);
+    }
 
     // 8. Event Listeners & Natural Touch Controls
     window.addEventListener('resize', () => this.onWindowResize());
@@ -301,11 +364,26 @@ class GameEngine {
     this.storage.save({ settings: { difficulty: mode } });
   }
 
+  // Per-match facts for the badges that need them (audit E6 #7): SWIFT_FINISH, EDGE_SURVIVOR, IRON_DEFENSE
+  resetMatchStats() {
+    this.matchStats = { flicks: 0, playerFell: false, clutchEdge: false };
+  }
+
+  matchStatsForProgression() {
+    const st = this.matchStats || { flicks: 0, playerFell: false, clutchEdge: false };
+    return {
+      totalFlicks: st.flicks > 0 ? st.flicks : 99,
+      clutchEdgeSurvived: !!st.clutchEdge,
+      playerFellAnyRound: !!st.playerFell
+    };
+  }
+
   setGameMode(mode) {
     if (!['bot', 'pass_and_play'].includes(mode)) return;
     this.clearTimers();
     this.playerUsedSpin = false;
     this.rules.startMatch(mode);
+    this.resetMatchStats();
     this.storage.save({ settings: { mode: mode } });
 
     updateBlackboardDisplay(mode === 'pass_and_play' ? "PASS & PLAY (2P)" : "VS BOT DUEL");
@@ -421,6 +499,7 @@ class GameEngine {
 
       this.aimArrow.position.set(this.flickAnchorPoint.x, 0.015, this.flickAnchorPoint.z);
       this.aimArrow.visible = true;
+      this._aimGuideOn = !!(window.pfAimGuideOn && window.pfAimGuideOn());
 
     };
 
@@ -451,12 +530,14 @@ class GameEngine {
       const aimDir = new THREE.Vector3(-pxDiffX, 0, -pxDiffY).normalize();
       this.aimArrow.setDirection(aimDir);
       this.aimArrow.setLength(Math.min(curvedPower * 0.28, 0.28));
+      this.updateAimGuide(aimDir, pullFrac);
     };
 
     const onPointerUp = () => {
       if (!this.isDragging) return;
       this.isDragging = false;
       this.aimArrow.visible = false;
+      this.hideAimGuide();
       if (window.hudController) {
         window.hudController.updatePower(0);
       }
@@ -486,7 +567,8 @@ class GameEngine {
       window.hudController.on('quit', () => {
         this.clearTimers();
         if (window.hudController) window.hudController.hide();
-        if (window.showMainMenu) window.showMainMenu();
+        if (this.arcadeLevel && window.arcadeController) window.arcadeController.onQuit();
+        else if (window.showMainMenu) window.showMainMenu();
       });
       window.hudController.on('flick', () => {
         if (!this.isDragging && !this.isSimulating && this.rules.isInteractionAllowed('player') && this.playerPen) {
@@ -519,14 +601,36 @@ class GameEngine {
     this.hasAppliedTurn1Grip = false;
   }
 
+  // Aim guide: expected slide of the flicked pen (no hit, no spin), drawn from its centre
+  updateAimGuide(aimDir, pullFrac) {
+    if (!this.aimGuide) return;
+    const pen = this.activeFlickSide === 'opponent' ? this.opponentPen : this.playerPen;
+    if (!this._aimGuideOn || !pen || !pen.body) { this.hideAimGuide(); return; }
+    const c = pen.body.translation();
+    const len = Math.min(this.reachForPower(pen, pullFrac), 1.2);
+    const y = 0.02;
+    const a = new THREE.Vector3(c.x, y, c.z);
+    const b = new THREE.Vector3(c.x + aimDir.x * len, y, c.z + aimDir.z * len);
+    this.aimGuide.geometry.setFromPoints([a, b]);
+    this.aimGuide.computeLineDistances();
+    this.aimGuide.visible = true;
+    this.aimGuideEnd.position.set(b.x, y, b.z);
+    this.aimGuideEnd.visible = true;
+  }
+
+  hideAimGuide() {
+    if (this.aimGuide) this.aimGuide.visible = false;
+    if (this.aimGuideEnd) this.aimGuideEnd.visible = false;
+  }
+
   penDecel(pen) {
-    return TABLE_MU * 9.81 * Math.pow((pen.config.friction || 0.35) / 0.35, GRIP_EXP);
+    return TABLE_MU * 9.81 * Math.pow((pen.config.friction || 0.35) / 0.35, GRIP_EXP) * (this.deskFrictionScale || 1);
   }
 
   flickSpeed(pen, power) {
     const p = Math.max(0, Math.min(1, power));
     return (V_MIN_FLICK + (V_REF_MAX - V_MIN_FLICK) * Math.pow(p, POWER_CURVE)) *
-      Math.pow(REF_PEN_MASS / pen.config.mass, MASS_SPEED_EXP);
+      Math.pow(REF_PEN_MASS / pen.config.mass, MASS_SPEED_EXP) * (pen.config.speedMul || 1);
   }
 
   flickImpulse(pen, power) {
@@ -555,6 +659,7 @@ class GameEngine {
     this.stableStartSimTime = 0;
     this._settlingStarted = false;
     this.roundTurnCount = (this.roundTurnCount || 0) + 1;
+    if (this.matchStats) this.matchStats.flicks++; // every flick (player + rival) counts for SWIFT_FINISH
 
     // Apply Opening Break Grip to target pen on Turn 1
     const defendingPen = side === 'player' ? this.opponentPen : this.playerPen;
@@ -601,6 +706,7 @@ class GameEngine {
       this.stableStartSimTime = 0;
       this._settlingStarted = false;
       this.roundTurnCount = (this.roundTurnCount || 0) + 1;
+      if (this.matchStats) this.matchStats.flicks++; // every flick (player + rival) counts for SWIFT_FINISH
       this.applyOpeningBreakGrip(this.playerPen);
       this.rules.onFlickExecuted('opponent');
       this.updateTurnBadge();
@@ -611,8 +717,8 @@ class GameEngine {
   isPenOffDesk(pen) {
     if (!pen || !pen.body) return false;
     const pos = pen.body.translation();
-    const halfW = DESK_WIDTH / 2;
-    const halfL = DESK_LENGTH / 2;
+    const halfW = this.deskW / 2;
+    const halfL = this.deskL / 2;
 
     if (pos.y < -0.015) return true;
     if (Math.abs(pos.x) > halfW || Math.abs(pos.z) > halfL) return true;
@@ -670,7 +776,9 @@ class GameEngine {
 
     if (this.isSimulating && !this.playerPen.isFallen && this.isPenOffDesk(this.playerPen)) {
       this.playerPen.isFallen = true;
+      if (this.matchStats) this.matchStats.playerFell = true;
       synth.playThud();
+      this.onPenFell();
       this.playerPen.body.setLinvel(new RAPIER.Vector3(0, -1.5, 0), true);
       this.playerPen.body.setAngvel(new RAPIER.Vector3(0, 0, 0), true);
     }
@@ -678,6 +786,7 @@ class GameEngine {
     if (this.isSimulating && !this.opponentPen.isFallen && this.isPenOffDesk(this.opponentPen)) {
       this.opponentPen.isFallen = true;
       synth.playThud();
+      this.onPenFell();
       this.opponentPen.body.setLinvel(new RAPIER.Vector3(0, -1.5, 0), true);
       this.opponentPen.body.setAngvel(new RAPIER.Vector3(0, 0, 0), true);
     }
@@ -712,6 +821,11 @@ class GameEngine {
   resolveTurnOutcome() {
     this.restoreNormalGrip();
     const outcome = this.rules.evaluateTurnOutcome(this.playerPen.isFallen, this.opponentPen.isFallen);
+    // Edge clutch: the player's pen won the round while resting within 2.5 cm of a desk edge
+    if (outcome.winner === 'player' && !this.playerPen.isFallen && this.matchStats) {
+      const pp = this.playerPen.body.translation();
+      if (Math.abs(pp.x) > this.deskW / 2 - 0.025 || Math.abs(pp.z) > this.deskL / 2 - 0.025) this.matchStats.clutchEdge = true;
+    }
     const is2P = this.rules.mode === 'pass_and_play';
     const p1Label = is2P ? "P1" : "PLAYER";
     const p2Label = is2P ? "P2" : "RIVAL";
@@ -732,6 +846,12 @@ class GameEngine {
     } else if (outcome.winner === 'opponent') {
       if (synth && synth.manager) synth.manager.playRoundLoss();
       updateBlackboardDisplay(`ROUND WON! [${p2Label}: ${outcome.score.opponent} - ${outcome.score.player}]`);
+    } else if (outcome.type === 'BONUS_FLICK') {
+      updateBlackboardDisplay('DOUBLE FLICK!');
+      if (window.hudController) {
+        window.hudController.setBanner(tr('twist.double_banner_t', 'DOUBLE FLICK! ⚡'),
+          outcome.nextTurn === 'player' ? tr('twist.double_banner_you', 'You flick again!') : tr('twist.double_banner', 'The rival flicks again!'), 'TIME', 1400);
+      }
     } else {
       updateBlackboardDisplay(`R${outcome.currentRound} [${p1Label}: ${outcome.score.player} - ${outcome.score.opponent}]`);
     }
@@ -762,6 +882,8 @@ class GameEngine {
         // Match Over!
         this.clearTimers();
         this.updateTurnBadge();
+        if (window.pfHaptic) window.pfHaptic(outcome.winner === 'player' ? 'win' : 'lose');
+        if (this._arcadeMatchEnd(outcome)) return;
         const isWin = outcome.winner === 'player';
         const progResult = this.progression.processMatchEnd({
           isWin,
@@ -771,7 +893,8 @@ class GameEngine {
           stageId: this.currentStageId || this.progression.currentStageId || 1,
           playerPen: this.playerPenConfigKey || 'reynolds045',
           hasSpinFlick: this.playerUsedSpin || false,
-          roundHistory: this.rules.roundHistory.map(r => r.winner)
+          roundHistory: this.rules.roundHistory.map(r => r.winner),
+          ...this.matchStatsForProgression()
         });
 
         // Step 2.5: Auto-save progression state to persistent storage
@@ -809,6 +932,42 @@ class GameEngine {
     }
   }
 
+  // Arcade mode (js/arcade.js): no XP, badges or Story progress. Shows the Arcade result card instead.
+  // Returns true when the match was an Arcade match and has been handled here.
+  _arcadeMatchEnd(outcome) {
+    if (this.warmupMatch && !this.arcadeLevel) {
+      // Gauntlet WARMUP: practice only. No XP, stars or stage progress; back to the Gauntlet map.
+      const trw = (k, fb) => (typeof window.t === 'function' && window.t(k) !== k) ? window.t(k) : fb;
+      updateBlackboardDisplay(trw('gt.warmup_done', 'WARMUP DONE!'));
+      this._later(() => {
+        this.warmupMatch = false;
+        if (window.hudController) {
+          window.hudController.hide();
+          if (window.hudController.setStageLabel) window.hudController.setStageLabel(null);
+        }
+        updateBlackboardDisplay(null);
+        if (window.showCampaignMap) window.showCampaignMap();
+        else if (window.showMainMenu) window.showMainMenu();
+      }, 2200);
+      return true;
+    }
+    if (!this.arcadeLevel) return false;
+    const isWin = outcome.winner === 'player';
+    const tr = (k, fb, v) => (typeof window.t === 'function' && window.t(k) !== k) ? window.t(k, v) : fb;
+    const isDaily = this.arcadeTrack === 'daily';
+    updateBlackboardDisplay(isDaily
+      ? (isWin ? tr('daily.win', 'DAILY CHALLENGE WON!') : tr('daily.lose', 'TRY AGAIN TODAY!'))
+      : (isWin
+        ? tr('arcade.win_title', `LEVEL ${this.arcadeLevel} CLEAR!`, { n: this.arcadeLevel })
+        : tr('arcade.lose_title', `LEVEL ${this.arcadeLevel} LOST`, { n: this.arcadeLevel })));
+    const level = this.arcadeLevel;
+    const track = this.arcadeTrack;
+    this._later(() => {
+      if (window.arcadeController) window.arcadeController.onMatchEnd({ level, track, isWin, score: outcome.score });
+    }, 2200);
+    return true;
+  }
+
   handleTimeUp(data) {
     if (this.rules.matchOver) return;
     if (window.hudController && typeof window.hudController.isVisible === 'function' && !window.hudController.isVisible()) return;
@@ -841,12 +1000,14 @@ class GameEngine {
         this.resetRound();
         this.updateTurnBadge();
         if (window.hudController) {
-          window.hudController.startTimer(165);
+          window.hudController.startTimer(this.turnTimeSec || 165);
           window.hudController.setTurn(this.rules.activeTurn === 'player' ? 'P1' : (is2P ? 'P2' : 'BOT'));
         }
       }, 2200);
     } else {
       // Match Over on Time Foul!
+      if (window.pfHaptic) window.pfHaptic(outcome.winner === 'player' ? 'win' : 'lose');
+      if (this._arcadeMatchEnd(outcome)) return;
       const isWin = outcome.winner === 'player';
       const progResult = this.progression.processMatchEnd({
         isWin,
@@ -856,7 +1017,8 @@ class GameEngine {
         stageId: this.currentStageId || this.progression.currentStageId || 1,
         playerPen: this.playerPenConfigKey || 'reynolds045',
         hasSpinFlick: this.playerUsedSpin || false,
-        roundHistory: this.rules.roundHistory.map(r => r.winner)
+        roundHistory: this.rules.roundHistory.map(r => r.winner),
+        ...this.matchStatsForProgression()
       });
 
       this.storage.save({ progression: this.progression.getState() });
@@ -909,6 +1071,102 @@ class GameEngine {
     }
   }
 
+  // Reward pen skin (js/extras.js decides which one is equipped). Colours only.
+  applyPlayerSkin() {
+    if (!this.playerPen) return;
+    const id = (typeof window.pfPenSkin === 'function') ? window.pfPenSkin() : null;
+    applyPenSkin(this.playerPen.mesh, id || null);
+  }
+
+  // Boss-level obstacles: list of { kind: 'eraser'|'sharpener', x, z, rot }. Empty list removes them.
+  // Twist of a Story stage (null for stages 1-3)
+  stageTwistFor(stageId) {
+    return STAGE_TWISTS[Number(stageId)] || null;
+  }
+
+  // One place that sets (or, with null, clears) every stage twist: desk friction, round clock,
+  // obstacles and the boss pen. Arcade, Daily and Pass & Play call it with null.
+  setStageTwist(twist) {
+    const t = twist || null;
+    this.stageTwist = t;
+    this.deskFrictionScale = (t && t.friction) || 1;
+    this.turnTimeSec = (t && t.timer) || 165;
+    this.setDeskObstacles((t && t.obstacles) || []);
+    this.applyBossBoost();
+    this.setDeskScale((t && t.deskScale) || 1);
+    if (this.rules && typeof this.rules.setBonusFlick === 'function') this.rules.setBonusFlick((t && t.bonusFlick) || null);
+    // Final boss plays on Hard whatever the player picked; the player's own setting comes back afterwards
+    // (not saved: only this.difficulty / the bot preset change)
+    if (t && t.forceHard) {
+      if (this._difficultyBeforeTwist == null) this._difficultyBeforeTwist = this.difficulty || 'normal';
+      this.difficulty = 'hard';
+      if (this.botAI && typeof this.botAI.setDifficulty === 'function') this.botAI.setDifficulty('hard');
+    } else if (this._difficultyBeforeTwist != null) {
+      this.difficulty = this._difficultyBeforeTwist;
+      if (this.botAI && typeof this.botAI.setDifficulty === 'function') this.botAI.setDifficulty(this.difficulty);
+      this._difficultyBeforeTwist = null;
+    }
+  }
+
+  // Small-desk twist: shrink the duel desk (mesh + collider) and move the spawn points in with it.
+  // Everything else (edge checks, bot, aim guide) reads this.deskW / this.deskL.
+  setDeskScale(scale) {
+    const sc = Math.min(1, Math.max(0.6, Number(scale) || 1));
+    if (sc === this.deskScale) return;
+    this.deskScale = sc;
+    this.deskW = DESK_WIDTH * sc;
+    this.deskL = DESK_LENGTH * sc;
+    this.spawnZPlayer = SPAWN_Z_PLAYER * sc;
+    this.spawnZOpponent = SPAWN_Z_OPPONENT * sc;
+    const duel = this.deskMesh && this.deskMesh.userData && this.deskMesh.userData.duelDesk;
+    if (duel) duel.scale.set(sc, 1, sc);
+    if (this.deskCollider && typeof this.deskCollider.setHalfExtents === 'function') {
+      this.deskCollider.setHalfExtents({ x: this.deskW / 2, y: DESK_THICKNESS / 2, z: this.deskL / 2 });
+    }
+  }
+
+  // Boss: the rival pen gets a heavier, faster copy of its config (mass also set on the collider so
+  // the physics, the hit assist and the bot's own power maths all agree). Undone when the twist is cleared.
+  applyBossBoost() {
+    const pen = this.opponentPen;
+    if (!pen) return;
+    const want = !!(this.stageTwist && this.stageTwist.boss);
+    if (want === !!pen.bossBoosted) return;
+    const base = pen.baseConfig || pen.config;
+    pen.baseConfig = base;
+    pen.config = want ? Object.assign({}, base, { mass: base.mass * BOSS_MASS_MUL, speedMul: BOSS_SPEED_MUL }) : base;
+    pen.bossBoosted = want;
+    if (pen.collider && typeof pen.collider.setMass === 'function') pen.collider.setMass(pen.config.mass);
+  }
+
+  setDeskObstacles(list) {
+    (this.deskObstacles || []).forEach((o) => {
+      this.scene.remove(o.mesh);
+      this.disposePenMesh(o.mesh);
+      this.world.removeRigidBody(o.body);
+    });
+    this.deskObstacles = [];
+    (list || []).forEach((it) => {
+      const size = DESK_OBSTACLE_SIZES[it.kind] || DESK_OBSTACLE_SIZES.eraser;
+      const rot = it.rot || 0;
+      const mesh = createDeskObstacleMesh(it.kind);
+      mesh.position.set(it.x, size.h / 2, it.z);
+      mesh.rotation.y = rot;
+      this.scene.add(mesh);
+      const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot);
+      const body = this.world.createRigidBody(
+        RAPIER.RigidBodyDesc.fixed().setTranslation(it.x, size.h / 2, it.z).setRotation({ x: q.x, y: q.y, z: q.z, w: q.w })
+      );
+      this.world.createCollider(
+        RAPIER.ColliderDesc.cuboid(size.w / 2, size.h / 2, size.d / 2)
+          .setFriction(it.kind === 'eraser' ? 0.6 : 0.25)
+          .setRestitution(it.kind === 'eraser' ? 0.25 : 0.45),
+        body
+      );
+      this.deskObstacles.push({ mesh, body, kind: it.kind, x: it.x, z: it.z, rot, hw: size.w / 2, hd: size.d / 2 });
+    });
+  }
+
   changePen(side, penKey) {
     const config = PEN_CONFIGS[penKey];
     if (!config) return;
@@ -923,7 +1181,8 @@ class GameEngine {
         this.disposePenMesh(this.playerPen.mesh);
         this.world.removeRigidBody(this.playerPen.body);
       }
-      this.playerPen = this.spawnPen(config, new THREE.Vector3(getRandomSpawnOffsetX(), config.radius, SPAWN_Z_PLAYER), Math.PI / 2);
+      this.playerPen = this.spawnPen(config, new THREE.Vector3(getRandomSpawnOffsetX(), config.radius, this.spawnZPlayer), Math.PI / 2);
+      this.applyPlayerSkin();
       this.storage.save({ profile: { selectedPlayerPen: penKey } });
     } else {
       this.opponentPenConfigKey = penKey;
@@ -932,7 +1191,8 @@ class GameEngine {
         this.disposePenMesh(this.opponentPen.mesh);
         this.world.removeRigidBody(this.opponentPen.body);
       }
-      this.opponentPen = this.spawnPen(config, new THREE.Vector3(getRandomSpawnOffsetX(), config.radius, SPAWN_Z_OPPONENT), Math.PI / 2);
+      this.opponentPen = this.spawnPen(config, new THREE.Vector3(getRandomSpawnOffsetX(), config.radius, this.spawnZOpponent), Math.PI / 2);
+      this.applyBossBoost();
       this.storage.save({ profile: { selectedOpponentPen: penKey } });
     }
 
@@ -951,6 +1211,7 @@ class GameEngine {
     this.clearTimers();
     this.playerUsedSpin = false;
     this.rules.startMatch(this.rules.mode || 'bot');
+    this.resetMatchStats();
     updateBlackboardDisplay("MATCH RESET: 0 - 0");
     this.resetRound();
     // after resetRound(): its clearTimers() would cancel this blackboard clear
@@ -978,22 +1239,22 @@ class GameEngine {
 
     // Reset Player Pen (South: Z = +0.25m with random slight offset)
     const qPlayer = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2);
-    this.playerPen.body.setTranslation(new RAPIER.Vector3(pOffsetX, pConfig.radius, SPAWN_Z_PLAYER), true);
+    this.playerPen.body.setTranslation(new RAPIER.Vector3(pOffsetX, pConfig.radius, this.spawnZPlayer), true);
     this.playerPen.body.setRotation({ x: qPlayer.x, y: qPlayer.y, z: qPlayer.z, w: qPlayer.w }, true);
     this.playerPen.body.setLinvel(new RAPIER.Vector3(0, 0, 0), true);
     this.playerPen.body.setAngvel(new RAPIER.Vector3(0, 0, 0), true);
-    this.playerPen.prevPos.set(pOffsetX, pConfig.radius, SPAWN_Z_PLAYER);
+    this.playerPen.prevPos.set(pOffsetX, pConfig.radius, this.spawnZPlayer);
     this.playerPen.currPos.copy(this.playerPen.prevPos);
     this.playerPen.prevQuat.copy(qPlayer);
     this.playerPen.currQuat.copy(qPlayer);
 
     // Reset Opponent Pen (North: Z = -0.25m with random slight offset)
     const qBot = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2);
-    this.opponentPen.body.setTranslation(new RAPIER.Vector3(oOffsetX, oConfig.radius, SPAWN_Z_OPPONENT), true);
+    this.opponentPen.body.setTranslation(new RAPIER.Vector3(oOffsetX, oConfig.radius, this.spawnZOpponent), true);
     this.opponentPen.body.setRotation({ x: qBot.x, y: qBot.y, z: qBot.z, w: qBot.w }, true);
     this.opponentPen.body.setLinvel(new RAPIER.Vector3(0, 0, 0), true);
     this.opponentPen.body.setAngvel(new RAPIER.Vector3(0, 0, 0), true);
-    this.opponentPen.prevPos.set(oOffsetX, oConfig.radius, SPAWN_Z_OPPONENT);
+    this.opponentPen.prevPos.set(oOffsetX, oConfig.radius, this.spawnZOpponent);
     this.opponentPen.currPos.copy(this.opponentPen.prevPos);
     this.opponentPen.prevQuat.copy(qBot);
     this.opponentPen.currQuat.copy(qBot);
@@ -1002,6 +1263,8 @@ class GameEngine {
       window.hudController.updatePower(0);
     }
     if (this.aimArrow) this.aimArrow.visible = false;
+    this.hideAimGuide();
+    this.slowMoUntil = 0;
 
     if (!this.rules.matchOver) {
       this.rules.prepareNextRound();
@@ -1043,6 +1306,14 @@ class GameEngine {
     }
   }
 
+  // A pen just left the desk: buzz, and play the next moment in slow motion.
+  // Slow-mo only slows how fast fixed physics steps are consumed (same 120 Hz steps), so the result is identical.
+  onPenFell() {
+    if (window.pfHaptic) window.pfHaptic('ko');
+    if (window.pfPref && window.pfPref('slowmo') === false) return;
+    if (!this.slowMoUntil) this.slowMoUntil = performance.now() + 1100;
+  }
+
   checkPenClack() {
     if (!this.playerPen || !this.opponentPen || this.playerPen.isFallen || this.opponentPen.isFallen) return;
     const pP = this.playerPen.body.translation();
@@ -1054,6 +1325,7 @@ class GameEngine {
       const relSpeed = Math.hypot(pLin.x - oLin.x, pLin.z - oLin.z);
       if (relSpeed > 0.18 && !this.collisionSoundCooldown && this.isSimulating) {
         synth.playClack(Math.min(relSpeed / 1.2, 1.5));
+        if (window.pfHaptic) window.pfHaptic('clack', Math.min(relSpeed / 1.2, 1.5));
         this.collisionSoundCooldown = true;
         setTimeout(() => { this.collisionSoundCooldown = false; }, 75);
       }
@@ -1129,8 +1401,8 @@ class GameEngine {
 
   // 5 Custom Physics Principles Implementation
   applyCustomPhysics(dt) {
-    const halfW = DESK_WIDTH / 2;
-    const halfL = DESK_LENGTH / 2;
+    const halfW = this.deskW / 2;
+    const halfL = this.deskL / 2;
 
     this.checkPenClack();
     this.applyHitAssist();
@@ -1220,7 +1492,9 @@ class GameEngine {
       return;
     }
 
-    this.accumulator += dt;
+    // KO slow motion (onPenFell): 0.3x for ~1.1 s of real time
+    const slow = this.slowMoUntil && performance.now() < this.slowMoUntil;
+    this.accumulator += slow ? dt * 0.3 : dt;
 
     while (this.accumulator >= this.fixedTimeStep) {
       this.storePreviousTransforms();

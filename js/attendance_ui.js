@@ -49,6 +49,8 @@
     if (on) setEnterLabel('attendance.cta_save', 'SAVE & BACK TO HQ');
     else setEnterLabel('attendance.cta_enter', 'JOIN THE FIGHT');
   }
+  window.pfSetSignupEditing = setEditing;
+  window.pfSetSignupLabel = setEnterLabel;
 
   // 1. House chips follow every house change (chip tap, editAdmissionId, etc.)
   const originalSelectHouse = window.selectHouse;
@@ -96,9 +98,13 @@
     setTimeout(function () { setEditing(false); }, 450);
   });
 
-  // 3. Close (edit mode only): back to the hub without saving the typed name/school
+  // 3. Close (edit mode, or opened from Home): back without saving the typed name/school
   if (closeBtn) {
     closeBtn.addEventListener('click', function () {
+      if (overlay.classList.contains('is-from-home') && typeof window.pfCloseSignupToHome === 'function') {
+        window.pfCloseSignupToHome();
+        return;
+      }
       if (typeof window.showMainMenu === 'function') window.showMainMenu();
       overlay.classList.add('splash-dismissed');
       setTimeout(function () {

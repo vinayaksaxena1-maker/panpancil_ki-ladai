@@ -4,7 +4,18 @@
 **Likha:** Claude Code
 **Isse pehle padhein:** `handoff/plans/2026-12-11_physics-bot-audit.md` (jaanch aur numbers)
 **Test tool:** `handoff/tools/physics_bench.js`
-**Status:** User ki manzoori ka intezaar. Manzoori ke baad hi P1 shuru hoga.
+**Status:** P1–P6 code & Claude review complete (`feat/physics-p6-timers` @ `02a0a4e`, `bot_hit4`). Real Android phone playtest & `main` merge pending.
+
+## Completion Checklist (Verified 2026-12-12)
+- [x] **P1:** Table friction & flick feel (`js/main.js`) — DONE & Claude PASS
+- [x] **P2:** Collision & momentum (`js/main.js` + hit-assist) — DONE & Claude PASS
+- [x] **P3:** Edge & fall physics (`js/main.js` `isPenOffDesk`) — DONE & Claude PASS
+- [ ] **P4:** Bot difficulty calibration (`js/bot.js` `bot_hit4`) — PARTIAL (code done, par bench win% targets 25–35 / 45–55 / 60–70% prove nahi hue; real phone playtest se tune hona baaki)
+- [x] **P5:** Gauntlet stage scaling (`js/bot.js` + `index.html`) — DONE
+- [x] **P6:** Timers, pause & memory leak fixes (`js/main.js` + `js/bot.js`) — DONE & Claude PASS (+ blackboard timer fix)
+- [x] **Pen Pouch `COMPASS_PENS` stats (`index.html`)** — DONE (Claude ne real physics se sync kiya)
+- [ ] **Real Android Phone Playtest (`handoff/plans/2026-12-11_phone-playtest-request.md`)** — PENDING (device connected nahi tha, `handoff/fetched_data/2026-12-11_phone-playtest-results.md` abhi nahi bana)
+- [ ] **Merge to `main`** — PENDING (user karega)
 
 ---
 
@@ -31,7 +42,7 @@
 
 ---
 
-## Phase P1: Table ki khurdurahat aur flick ka feel (`js/main.js`)
+## [DONE] Phase P1: Table ki khurdurahat aur flick ka feel (`js/main.js`)
 
 ### Problem
 - Teen friction ek saath lagte hain: Rapier ka collider friction (0.6 × pen factor), `linearDamping` 0.65, aur custom drag `1 - mu*dt*5.5`. Pen 0.3 s mein ruk jaata hai.
@@ -103,7 +114,7 @@ Collision block (P2 mein), edge-hang (P3 mein), bot (P4 mein).
 
 ---
 
-## Phase P2: Takkar (collision) (`js/main.js`)
+## [DONE] Phase P2: Takkar (collision) (`js/main.js`)
 
 ### Problem
 - `applyCustomPhysics` line 923–957 mein har 120 Hz substep par fixed `transferImpulse = 0.0118` lagta hai, aur maarne wala pen 35% speed par rok diya jaata hai.
@@ -125,7 +136,7 @@ Collision block (P2 mein), edge-hang (P3 mein), bot (P4 mein).
 
 ---
 
-## Phase P3: Kinaara aur girna (`js/main.js`)
+## [DONE] Phase P3: Kinaara aur girna (`js/main.js`)
 
 ### Problem
 - Edge-hang (line ~1010–1040) center ke `halfW 0.35` / `halfL 0.50` cross karte hi har substep `linvel *= 0.90` lagata hai.
@@ -144,7 +155,7 @@ Collision block (P2 mein), edge-hang (P3 mein), bot (P4 mein).
 
 ---
 
-## Phase P4: Bot difficulty ka naya calibration (`js/bot.js`, LOCKED, is plan se manzoori)
+## [PARTIAL — Phone Playtest Pending] Phase P4: Bot difficulty ka naya calibration (`js/bot.js`, LOCKED, is plan se manzoori)
 
 ### Problem
 - Bot ki speed ka formula `effectiveDecel = 0.6*9.81 + 0.5` maanta hai, jo asli table se mel nahi khaata.
@@ -190,7 +201,7 @@ Collision block (P2 mein), edge-hang (P3 mein), bot (P4 mein).
 
 ---
 
-## Phase P5: Gauntlet stage ke hisaab se bot (`js/bot.js` + `index.html`)
+## [DONE] Phase P5: Gauntlet stage ke hisaab se bot (`js/bot.js` + `index.html`)
 
 ### Kya badalna hai
 - `bot.js` mein `setStageScale(stageId)` method jodo. `stageId = null` ka matlab scale 1.0 (Quick Duel).
@@ -207,7 +218,7 @@ Collision block (P2 mein), edge-hang (P3 mein), bot (P4 mein).
 
 ---
 
-## Phase P6: Timer, pause aur memory ke bug (`js/main.js` + `js/bot.js`)
+## [DONE] Phase P6: Timer, pause aur memory ke bug (`js/main.js` + `js/bot.js`)
 
 ### `js/main.js`
 1. **Pause timeout:** `checkPhysicsSettled` (line ~591) ka 3.5 s timeout `performance.now()` ki jagah sim time se naapo.
@@ -235,7 +246,7 @@ Collision block (P2 mein), edge-hang (P3 mein), bot (P4 mein).
 
 ---
 
-## Pen Pouch ke stats (P1 ke baad) (`index.html`, `COMPASS_PENS` line ~2970–3090)
+## [DONE] Pen Pouch ke stats (P1 ke baad) (`index.html`, `COMPASS_PENS` line ~2970–3090)
 P1 final hone ke baad `COMPASS_PENS` ke numbers asli physics se mel khaane chahiye:
 - `agilityPct` (FLICK SPEED): `reach(100%)` ko 0–100 scale par laao. Sabse door jaane wala pen = 95, Trimax ~60.
 - `massPct` (MASS): `config.mass` ko scale karo (8.7 g ≈ 45, 15.5 g ≈ 98). Abhi ke numbers ke kareeb hai, check karke chhota sudhaar karo.

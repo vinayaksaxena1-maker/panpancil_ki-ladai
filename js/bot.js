@@ -19,6 +19,7 @@ export const DIFFICULTY_PRESETS = {
     selfPreserve: 0.4,            // careful 40% of the time (Easy still flicks itself off now and then)
     koChance: 0.20,               // how often it goes for a knockout when one is possible
     contactKeep: 0.10,            // assumed share of the leftover slide the bot keeps after hitting the player (lower = riskier)
+    obstacleAware: 0.6,           // chance it notices a desk obstacle (Arcade boss erasers/sharpeners) in its line
     thinkMs: 1100,
     label: 'Easy Mode'
   },
@@ -34,6 +35,7 @@ export const DIFFICULTY_PRESETS = {
     selfPreserve: true,
     koChance: 0.70,
     contactKeep: 0.15,
+    obstacleAware: 0.85,
     thinkMs: 900,
     label: 'Normal Mode'
   },
@@ -49,6 +51,7 @@ export const DIFFICULTY_PRESETS = {
     selfPreserve: true,
     koChance: 0.95,
     contactKeep: 0.18,
+    obstacleAware: 1,
     thinkMs: 800,
     label: 'Hard Mode'
   }
@@ -300,6 +303,72 @@ export class PCOpponentController {
       }
     }
 
+    // 4b. Desk obstacles (Arcade boss levels: engine.deskObstacles = fixed boxes {x, z, rot, hw, hd}).
+    // The bot sweeps its own pen (half-width across the line, crossHalf) along the planned line up to where
+    // it stops, or to the player if the hit is solid. If a box is in the way it tries the nearest clear
+    // line within 45 degrees (less power if needed to stay on the desk); with none clear it plays a short safe shot that stops before the box.
+    const obstacles = (engine.deskObstacles || []).filter((o) => o && Number.isFinite(o.hw));
+    this.lastObstacleDodge = null;
+    if (obstacles.length && Math.random() < (preset.obstacleAware ?? 1)) {
+      const firstHit = (L, len) => {
+        const r = crossHalf(botPen, L.x, L.z) + 0.004;
+        let best = Infinity;
+        for (const o of obstacles) {
+          const c = Math.cos(o.rot || 0), sn = Math.sin(o.rot || 0);
+          const dx = oPos.x - o.x, dz = oPos.z - o.z;
+          // world -> box frame (inverse of a THREE rotation.y = rot)
+          const px = dx * c - dz * sn, pz = dx * sn + dz * c;
+          const lx = L.x * c - L.z * sn, lz = L.x * sn + L.z * c;
+          const ex = o.hw + r, ez = o.hd + r;
+          let t0 = 0, t1 = len, hit = true;
+          for (const [p, d, e] of [[px, lx, ex], [pz, lz, ez]]) {
+            if (Math.abs(d) < 1e-9) { if (Math.abs(p) > e) { hit = false; break; } continue; }
+            let a = (-e - p) / d, b = (e - p) / d;
+            if (a > b) { const tmp = a; a = b; b = tmp; }
+            t0 = Math.max(t0, a); t1 = Math.min(t1, b);
+            if (t0 > t1) { hit = false; break; }
+          }
+          if (hit) best = Math.min(best, t0);
+        }
+        return best;
+      };
+      const pathLen = (L, pw) => {
+        const info = lineInfo(L);
+        const travel = botStopTravel(pw, info);
+        return info.solid ? Math.min(travel, info.contactAlong + 0.01) : travel;
+      };
+      if (Number.isFinite(firstHit(planDir, pathLen(planDir, power)))) {
+        const up = new THREE.Vector3(0, 1, 0);
+        let chosen = null, chosenPower = power;
+        // small turns first (still aimed at the player), then wider repositioning lines up to 45 degrees;
+        // a wide line that would run off the desk is tried again with less power
+        for (let deg = 3; deg <= 45 && !chosen; deg += 3) {
+          for (const sgn of (Math.random() < 0.5 ? [1, -1] : [-1, 1])) {
+            const L = planDir.clone().applyAxisAngle(up, sgn * deg * Math.PI / 180);
+            let pw = power;
+            for (let k = 0; k < 8; k++) {
+              const travel = botStopTravel(pw, lineInfo(L));
+              if (insideDesk(oPos.x + L.x * travel, oPos.z + L.z * travel, 0.06)) break;
+              pw *= 0.85;
+            }
+            if (pw > 0.08 && !Number.isFinite(firstHit(L, pathLen(L, pw)))) { chosen = L; chosenPower = pw; break; }
+          }
+        }
+        if (chosen) {
+          planDir.copy(chosen);
+          power = chosenPower;
+          isKnockout = isKnockout && lineInfo(chosen).solid;
+        } else {
+          // no clear line: creep up and stop ~2 cm before the first box
+          const tHit = firstHit(planDir, 2);
+          power = Math.max(0.08, engine.powerForDistance(botPen, Math.max(0.02, tHit - 0.02)));
+          isKnockout = false;
+        }
+        dir.copy(planDir).applyAxisAngle(up, aimErrorRad);
+        this.lastObstacleDodge = chosen ? 'turn' : 'creep';
+      }
+    }
+
     // 5. Spin Cut-Shot vs Direct Strike Point
     // No spin on knockout shots: they need a square hit (spin turns the pen and makes the contact glance)
     const useSpin = !isKnockout && (punisherBoost ? Math.random() < 0.75 : Math.random() < preset.spinChance);
@@ -362,7 +431,7 @@ export class PCOpponentController {
     const oPos = engine.opponentPen.body.translation();
     const oRot = engine.opponentPen.body.rotation();
 
-    const deskDims = { width: 0.70, length: 1.00 };
+    const deskDims = { width: engine.deskW || 0.70, length: engine.deskL || 1.00 }; // small-desk Story twist
     const shot = this.calculateShot(pPos, oPos, oRot, engine, deskDims);
 
     const impulseMag = engine.flickImpulse(engine.opponentPen, shot.power);

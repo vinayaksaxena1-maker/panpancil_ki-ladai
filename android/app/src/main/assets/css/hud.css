@@ -177,6 +177,29 @@
   transition: opacity 0.25s ease, transform 0.25s ease;
 }
 .bh-taunt.is-hiding { opacity: 0; transform: translateY(-6px); }
+/* Story stage twist sticker (hud.js showStageTwist) */
+.bh-twist {
+  pointer-events: none;
+  margin-top: 6px;
+  align-self: center;
+  max-width: min(92vw, 360px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 6px 12px;
+  background: var(--bh-mustard, #ffc107);
+  color: var(--bh-ink, #000);
+  border: 2px solid var(--bh-ink, #000);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 var(--bh-ink, #000);
+  transform: rotate(-1.5deg);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  text-align: center;
+}
+.bh-twist.is-hiding { opacity: 0; transform: rotate(-1.5deg) translateY(-6px); }
+.bh-twist__title { font-size: 13px; letter-spacing: .04em; }
+.bh-twist__tip { margin: 0; font-size: 11px; line-height: 14px; font-weight: 700; }
 .bh-taunt img { flex: none; width: 34px; height: 34px; object-fit: cover; border: 2px solid var(--bh-ink, #000); border-radius: 3px; }
 .bh-taunt__body { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .bh-taunt__name { color: var(--bh-mustard, #ffc107); font-size: 9.5px; }

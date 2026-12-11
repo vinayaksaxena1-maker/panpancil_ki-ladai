@@ -618,6 +618,12 @@ function createSoftContactShadowTexture() {
 // ---------------------------------------------------------------------------
 export function createDeskMesh(width, depth, thickness) {
   const group = new THREE.Group();
+  // The duel desk itself (top, legs, frame, its contact shadow) lives in its own group so a Story stage
+  // can shrink it (main.js setDeskScale). The classroom around it is not scaled.
+  const duel = new THREE.Group();
+  duel.name = 'duelDesk';
+  group.add(duel);
+  group.userData.duelDesk = duel;
   const { map: deskTexture, roughnessMap: deskRoughness } = createProceduralDeskTextures();
   const teakWoodMat = getFurnitureTeakMaterial();
   const contactShadowTex = createSoftContactShadowTexture();
@@ -639,7 +645,7 @@ export function createDeskMesh(width, depth, thickness) {
   top.position.y = -thickness / 2;
   top.receiveShadow = true;
   top.castShadow = true;
-  group.add(top);
+  duel.add(top);
 
   // 2. Sturdy Wooden Apron Frame & 4 Square Teak Legs
   const legHeight = 0.72;
@@ -658,7 +664,7 @@ export function createDeskMesh(width, depth, thickness) {
     leg.position.set(pos[0], pos[1], pos[2]);
     leg.castShadow = true;
     leg.receiveShadow = true;
-    group.add(leg);
+    duel.add(leg);
   });
 
   // Under-table wooden apron beams (with teak wood grain)
@@ -666,31 +672,31 @@ export function createDeskMesh(width, depth, thickness) {
   const leftApron = new THREE.Mesh(sideApronGeo, teakWoodMat);
   leftApron.position.set(-width / 2 + 0.045, -thickness - 0.037, 0);
   leftApron.castShadow = true;
-  group.add(leftApron);
+  duel.add(leftApron);
 
   const rightApron = new THREE.Mesh(sideApronGeo, teakWoodMat);
   rightApron.position.set(width / 2 - 0.045, -thickness - 0.037, 0);
   rightApron.castShadow = true;
-  group.add(rightApron);
+  duel.add(rightApron);
 
   const frontApronGeo = new THREE.BoxGeometry(width - 0.09, 0.075, 0.025);
   const frontApron = new THREE.Mesh(frontApronGeo, teakWoodMat);
   frontApron.position.set(0, -thickness - 0.037, depth / 2 - 0.045);
   frontApron.castShadow = true;
-  group.add(frontApron);
+  duel.add(frontApron);
 
   // Wooden H-stretcher footrest bars near bottom
   const hBarGeo = new THREE.BoxGeometry(width - 0.09, 0.032, 0.032);
   const frontStretcher = new THREE.Mesh(hBarGeo, teakWoodMat);
   frontStretcher.position.set(0, -legHeight * 0.78 - thickness, depth / 2 - 0.045);
   frontStretcher.castShadow = true;
-  group.add(frontStretcher);
+  duel.add(frontStretcher);
 
   const centerStretcherGeo = new THREE.BoxGeometry(0.032, 0.032, depth - 0.09);
   const centerStretcher = new THREE.Mesh(centerStretcherGeo, teakWoodMat);
   centerStretcher.position.set(0, -legHeight * 0.78 - thickness, 0);
   centerStretcher.castShadow = true;
-  group.add(centerStretcher);
+  duel.add(centerStretcher);
 
   // 3. Grounded Contact Shadows directly beneath Main Desk
   const deskShadowMat = new THREE.MeshBasicMaterial({
@@ -702,7 +708,7 @@ export function createDeskMesh(width, depth, thickness) {
   const deskShadow = new THREE.Mesh(new THREE.PlaneGeometry(width * 1.35, depth * 1.25), deskShadowMat);
   deskShadow.rotation.x = -Math.PI / 2;
   deskShadow.position.set(0, -legHeight - thickness + 0.002, 0);
-  group.add(deskShadow);
+  duel.add(deskShadow);
 
   // 4. Weathered Cement Classroom Floor
   const floorGeo = new THREE.PlaneGeometry(9, 9);
@@ -913,5 +919,63 @@ export function createDeskMesh(width, depth, thickness) {
   group.add(createWoodenSideBench(0.96, -0.48));
   group.add(createWoodenSideBench(0.96, 0.48));
 
+  return group;
+}
+
+// ---------- Boss-level desk obstacles (Arcade) ----------
+// Sizes in metres; the physics collider in main.js uses the same box size.
+export const DESK_OBSTACLE_SIZES = {
+  eraser: { w: 0.046, h: 0.011, d: 0.020 },     // classic two-tone rubber
+  sharpener: { w: 0.026, h: 0.017, d: 0.017 }   // metal blade sharpener
+};
+
+function obstacleCanvasTexture(kind) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 128;
+  const g = c.getContext('2d');
+  if (kind === 'eraser') {
+    g.fillStyle = '#f3f1ea'; g.fillRect(0, 0, 256, 128);
+    g.fillStyle = '#2f5fb3'; g.fillRect(150, 0, 106, 128);
+    g.fillStyle = '#c8282d'; g.font = 'bold 30px sans-serif'; g.fillText('RUBBER', 18, 76);
+  } else {
+    g.fillStyle = '#b9c0c7'; g.fillRect(0, 0, 256, 128);
+    g.fillStyle = '#8e969e';
+    for (let x = 0; x < 256; x += 16) g.fillRect(x, 0, 6, 128);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createDeskObstacleMesh(kind) {
+  const size = DESK_OBSTACLE_SIZES[kind] || DESK_OBSTACLE_SIZES.eraser;
+  const group = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({
+    map: obstacleCanvasTexture(kind),
+    roughness: kind === 'eraser' ? 0.85 : 0.35,
+    metalness: kind === 'eraser' ? 0.0 : 0.75
+  });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(size.w, size.h, size.d), mat);
+  body.castShadow = true;
+  body.receiveShadow = true;
+  group.add(body);
+  // cel outline like the pens
+  const outline = new THREE.Mesh(
+    new THREE.BoxGeometry(size.w, size.h, size.d),
+    new THREE.MeshBasicMaterial({ color: 0x14181f, side: THREE.BackSide })
+  );
+  outline.scale.setScalar(1.06);
+  group.add(outline);
+  if (kind === 'sharpener') {
+    // pencil hole on the front face
+    const hole = new THREE.Mesh(
+      new THREE.CircleGeometry(size.h * 0.28, 16),
+      new THREE.MeshBasicMaterial({ color: 0x111111 })
+    );
+    hole.position.set(size.w / 2 + 0.0002, 0, 0);
+    hole.rotation.y = Math.PI / 2;
+    group.add(hole);
+  }
+  group.userData.obstacleKind = kind;
   return group;
 }
