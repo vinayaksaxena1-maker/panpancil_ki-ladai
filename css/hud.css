@@ -62,6 +62,7 @@
 .bh-avatar__tag { position: absolute; bottom: -5px; left: 50%; transform: translateX(-50%); padding: 1px 4px; border-radius: 3px; background: var(--bh-ink); color: var(--acc); font-size: 8px; line-height: 11px; white-space: nowrap; }
 .bh-player__info { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .bh-player--p2 .bh-player__info { align-items: flex-end; }
+/* One line; js/hud.js (fitName) shrinks the font for long names ("GULLY FIGHTER") before falling back to "…" */
 .bh-player__name { font-family: var(--bh-display); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: 14px; line-height: 16px; color: var(--acc); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .bh-player__pen { color: var(--bh-on-variant); font-size: 8.5px; line-height: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; letter-spacing: 0.06em; }
 .bh-pips { display: flex; gap: 4px; margin-top: 2px; }
@@ -157,3 +158,49 @@
 @media (prefers-reduced-motion: reduce) {
   .bh-turn__dot { animation: none; }
 }
+
+/* Phase B: Non-blocking pre-match rival taunt speech bubble */
+.bh-taunt {
+  pointer-events: none;
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(92vw, 360px);
+  align-self: center;
+  padding: 7px 11px;
+  background: var(--bh-container, #181a24);
+  border: 2px solid var(--bh-ink, #000);
+  border-left: 4px solid var(--bh-pink, #ff2e63);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 var(--bh-ink, #000);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.bh-taunt.is-hiding { opacity: 0; transform: translateY(-6px); }
+/* Story stage twist sticker (hud.js showStageTwist) */
+.bh-twist {
+  pointer-events: none;
+  margin-top: 6px;
+  align-self: center;
+  max-width: min(92vw, 360px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 6px 12px;
+  background: var(--bh-mustard, #ffc107);
+  color: var(--bh-ink, #000);
+  border: 2px solid var(--bh-ink, #000);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 var(--bh-ink, #000);
+  transform: rotate(-1.5deg);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  text-align: center;
+}
+.bh-twist.is-hiding { opacity: 0; transform: rotate(-1.5deg) translateY(-6px); }
+.bh-twist__title { font-size: 13px; letter-spacing: .04em; }
+.bh-twist__tip { margin: 0; font-size: 11px; line-height: 14px; font-weight: 700; }
+.bh-taunt img { flex: none; width: 34px; height: 34px; object-fit: cover; border: 2px solid var(--bh-ink, #000); border-radius: 3px; }
+.bh-taunt__body { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.bh-taunt__name { color: var(--bh-mustard, #ffc107); font-size: 9.5px; }
+.bh-taunt__line { margin: 0; font-size: 12px; line-height: 15px; color: var(--bh-on, #f5f5f5); font-style: italic; }

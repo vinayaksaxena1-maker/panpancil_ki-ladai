@@ -41,6 +41,10 @@ export class MatchRules {
     this.matchOver = false;
     this.winner = null;
 
+    // Stage twist "double flick": once per round this side flicks twice in a row (main.js setStageTwist)
+    this.bonusFlickSide = null; // null | 'player' | 'opponent'
+    this.bonusFlickUsed = false;
+
     // Callbacks
     this.onStateChange = options.onStateChange || null;
     this.onScoreUpdate = options.onScoreUpdate || null;
@@ -58,11 +62,18 @@ export class MatchRules {
     this.winner = null;
     this.roundOpener = 'player';
     this.activeTurn = 'player';
+    this.bonusFlickUsed = false;
     
     this.setState(MatchState.P1_AIMING);
     if (this.onScoreUpdate) {
       this.onScoreUpdate(this.score.player, this.score.opponent, this.currentRound);
     }
+  }
+
+  /** Give one side a second flick in a row, once per round (null = off). Kept across startMatch(). */
+  setBonusFlick(side) {
+    this.bonusFlickSide = (side === 'player' || side === 'opponent') ? side : null;
+    this.bonusFlickUsed = false;
   }
 
   setState(newState, payload = {}) {
@@ -183,6 +194,26 @@ export class MatchRules {
       return result;
     }
 
+    // Case 4a: Double flick - both pens on desk and this side still has its once-per-round bonus flick
+    if (this.bonusFlickSide && this.activeTurn === this.bonusFlickSide && !this.bonusFlickUsed) {
+      this.bonusFlickUsed = true;
+      this.setState(this.activeTurn === 'player' ? MatchState.P1_AIMING : MatchState.OPPONENT_AIMING);
+      const bonusLabel = this.activeTurn === 'player' ? p1Label : p2Label;
+      const bonus = {
+        type: 'BONUS_FLICK',
+        winner: null,
+        message: `⚡ DOUBLE FLICK! ${bonusLabel} flicks again!`,
+        score: { ...this.score },
+        currentRound: this.currentRound,
+        nextTurn: this.activeTurn,
+        bonusFlick: true,
+        reFlick: false,
+        matchOver: false
+      };
+      if (this.onRoundComplete) this.onRoundComplete(bonus);
+      return bonus;
+    }
+
     // Case 4: Safe Duel - Both Pens on Desk (Turn Passes)
     this.activeTurn = (this.activeTurn === 'player') ? 'opponent' : 'player';
     const nextState = (this.activeTurn === 'player') ? MatchState.P1_AIMING : MatchState.OPPONENT_AIMING;
@@ -205,60 +236,72 @@ export class MatchRules {
 
   prepareNextRound() {
     if (this.matchOver) return;
+    this.bonusFlickUsed = false; // the double flick comes back every round (and after a re-flick)
     this.setState(MatchState.ROUND_RESET);
     this.activeTurn = this.roundOpener || 'player';
     this.setState(this.activeTurn === 'player' ? MatchState.P1_AIMING : MatchState.OPPONENT_AIMING);
   }
 
+  /**
+   * Time foul: the side that timed out loses the round.
+   * Same bookkeeping as a knockout in evaluateTurnOutcome (score, totalRoundsPlayed, roundHistory,
+   * MATCH_OVER state and the onScoreUpdate / onRoundComplete / onMatchComplete callbacks).
+   * @param {'P1'|'P2'|'BOT'} timedOutTurn
+   */
   awardFoulPoint(timedOutTurn) {
+    if (this.matchOver) {
+      return { winner: this.winner, type: 'MATCH_ALREADY_OVER', message: '', score: { ...this.score }, currentRound: this.currentRound, reFlick: false, matchOver: true };
+    }
     const is2P = this.mode === 'pass_and_play';
     const p1Label = is2P ? "Player 1" : "Player";
     const p2Label = is2P ? "Player 2" : "Opponent";
     const winner = (timedOutTurn === 'P1') ? 'opponent' : 'player';
 
-    if (winner === 'player') {
-      this.score.player++;
-      const isMatchWin = this.score.player >= this.targetWins;
-      if (isMatchWin) {
-        this.matchOver = true;
-        this.winner = 'player';
-      }
-      this.roundHistory.push({ round: this.currentRound, winner: 'player', reason: 'TIME_OUT' });
-      if (!isMatchWin) {
-        this.currentRound++;
-        this.roundOpener = (this.roundOpener === 'player') ? 'opponent' : 'player';
-      }
-      return {
-        winner: 'player',
-        type: isMatchWin ? 'MATCH_WIN_PLAYER' : 'ROUND_WIN_PLAYER',
-        message: isMatchWin 
-          ? `🏆 ${p1Label} Wins Match on Time Foul! [${this.score.player} - ${this.score.opponent}]`
-          : `⚡ ${p1Label} won round (Rival timed out)! [${this.score.player} - ${this.score.opponent}]`,
-        score: { ...this.score },
-        matchOver: isMatchWin
-      };
-    } else {
-      this.score.opponent++;
-      const isMatchWin = this.score.opponent >= this.targetWins;
-      if (isMatchWin) {
-        this.matchOver = true;
-        this.winner = 'opponent';
-      }
-      this.roundHistory.push({ round: this.currentRound, winner: 'opponent', reason: 'TIME_OUT' });
-      if (!isMatchWin) {
-        this.currentRound++;
-        this.roundOpener = (this.roundOpener === 'player') ? 'opponent' : 'player';
-      }
-      return {
-        winner: 'opponent',
-        type: isMatchWin ? 'MATCH_WIN_OPPONENT' : 'ROUND_WIN_OPPONENT',
-        message: isMatchWin 
-          ? `💀 ${p2Label} Wins Match on Time Foul! [${this.score.opponent} - ${this.score.player}]`
-          : `⚡ ${p2Label} won round (${p1Label} timed out)! [${p1Label} ${this.score.player} - ${this.score.opponent}]`,
-        score: { ...this.score },
-        matchOver: isMatchWin
-      };
+    this.setState(MatchState.ROUND_OUTCOME, { reason: 'TIME_OUT' });
+    this.score[winner]++;
+    this.totalRoundsPlayed++;
+    const isMatchWin = this.score[winner] >= this.targetWins;
+    if (isMatchWin) {
+      this.matchOver = true;
+      this.winner = winner;
+      this.setState(MatchState.MATCH_OVER, { winner, reason: 'TIME_OUT' });
     }
+
+    let message;
+    if (winner === 'player') {
+      message = isMatchWin
+        ? `🏆 ${p1Label} Wins Match on Time Foul! [${this.score.player} - ${this.score.opponent}]`
+        : `⚡ ${p1Label} won round (Rival timed out)! [${this.score.player} - ${this.score.opponent}]`;
+    } else {
+      message = isMatchWin
+        ? `💀 ${p2Label} Wins Match on Time Foul! [${this.score.opponent} - ${this.score.player}]`
+        : `⚡ ${p2Label} won round (${p1Label} timed out)! [${p1Label} ${this.score.player} - ${this.score.opponent}]`;
+    }
+
+    const result = {
+      winner,
+      type: isMatchWin ? (winner === 'player' ? 'MATCH_WIN_PLAYER' : 'MATCH_WIN_OPPONENT')
+                       : (winner === 'player' ? 'ROUND_WIN_PLAYER' : 'ROUND_WIN_OPPONENT'),
+      message,
+      reason: 'TIME_OUT',
+      score: { ...this.score },
+      currentRound: this.currentRound,
+      reFlick: false,
+      matchOver: isMatchWin
+    };
+
+    this.roundHistory.push({ round: this.currentRound, winner, reason: 'TIME_OUT' });
+    if (!isMatchWin) {
+      this.currentRound++;
+      this.roundOpener = (this.roundOpener === 'player') ? 'opponent' : 'player';
+    }
+
+    if (this.onScoreUpdate) {
+      this.onScoreUpdate(this.score.player, this.score.opponent, this.currentRound);
+    }
+    if (this.onRoundComplete) this.onRoundComplete(result);
+    if (isMatchWin && this.onMatchComplete) this.onMatchComplete(winner, this.score);
+    return result;
   }
 
   isInteractionAllowed(side) {

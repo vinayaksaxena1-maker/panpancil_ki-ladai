@@ -1,7 +1,7 @@
 // js/audio_manager.js - Central Sound & Ambience Manager for Pen Fight: Desk Wars
 // Manages 100% offline audio pooling, dynamic velocity scaling, arena ambience, and synth fallbacks
 
-import { audioSynth } from './audio_synth.js';
+import { audioSynth } from './audio_synth.js?v=e5';
 
 class AudioManager {
   constructor() {
@@ -42,46 +42,61 @@ class AudioManager {
 
   // 1. Mobile First-Touch Gesture Unlock Gate
   initMobileUnlock() {
-    const unlockHandler = () => {
-      this.unlockAudio();
-    };
-
-    window.addEventListener('pointerdown', unlockHandler, { passive: true });
-    window.addEventListener('touchstart', unlockHandler, { passive: true });
-    window.addEventListener('touchend', unlockHandler, { passive: true });
-    window.addEventListener('click', unlockHandler, { passive: true });
+    this._unlockEvents = ['pointerdown', 'touchstart', 'touchend', 'click'];
+    this._unlockHandler = () => this.unlockAudio();
+    this._unlockEvents.forEach((ev) => window.addEventListener(ev, this._unlockHandler, { passive: true }));
   }
 
+  // resume() is async: mark unlocked (and drop the 4 global listeners) only once the context really runs
   unlockAudio() {
-    audioSynth.init();
-    if (audioSynth.ctx && audioSynth.ctx.state === 'running') {
+    if (this.unlocked) return;
+    const ctx = audioSynth.init();
+    if (!ctx) return;
+    const done = () => {
+      if (ctx.state !== 'running' || this.unlocked) return;
       this.unlocked = true;
-    }
+      if (this._unlockHandler) {
+        this._unlockEvents.forEach((ev) => window.removeEventListener(ev, this._unlockHandler, { passive: true }));
+        this._unlockHandler = null;
+      }
+    };
+    if (ctx.state === 'running') done();
+    else if (ctx.resume) ctx.resume().then(done).catch(() => {});
+  }
+
+  // Match pause drawer is open (hud.js): ambience must stay silent until it closes
+  isMatchPaused() {
+    const m = typeof document !== 'undefined' && document.getElementById('pause-menu-modal');
+    return !!(m && m.classList.contains('pause-modal-open'));
+  }
+
+  // Play the ambience loop only when every condition says so
+  resumeAmbienceIfAllowed() {
+    if (!this.soundEnabled || !this.isAmbienceActive || this.ambianceVolume <= 0) return;
+    if (this.isMatchPaused() || (typeof document !== 'undefined' && document.hidden)) return;
+    if (!this.arenaAmbienceAudio) { this.startArenaAmbience(); return; }
+    this.arenaAmbienceAudio.volume = this.effectiveAmbianceVolume() * (this.isDucked ? 0.3 : 1.0);
+    if (this.arenaAmbienceAudio.paused) this.arenaAmbienceAudio.play().catch(() => {});
   }
 
   // App Lifecycle / Background Tab Audio Management
   initLifecycleListeners() {
-    if (typeof document !== 'undefined') {
-      document.addEventListener('visibilitychange', () => {
-        if (document.hidden) {
-          // App minimized or screen locked: pause background audio
-          if (this.arenaAmbienceAudio) {
-            this.arenaAmbienceAudio.pause();
-          }
-          if (audioSynth.ctx && audioSynth.ctx.state === 'running') {
-            audioSynth.ctx.suspend().catch(() => {});
-          }
-        } else {
-          // App resumed: restore ambience if active
-          if (this.soundEnabled && this.isAmbienceActive && this.arenaAmbienceAudio) {
-            this.arenaAmbienceAudio.play().catch(() => {});
-          }
-          if (audioSynth.ctx && audioSynth.ctx.state === 'suspended') {
-            audioSynth.ctx.resume().catch(() => {});
-          }
-        }
-      });
-    }
+    if (typeof document === 'undefined') return;
+    const goBackground = () => {
+      // App minimized, screen locked or page hidden: pause background audio
+      if (this.arenaAmbienceAudio) this.arenaAmbienceAudio.pause();
+      if (audioSynth.ctx && audioSynth.ctx.state === 'running') audioSynth.ctx.suspend().catch(() => {});
+    };
+    const comeBack = () => {
+      if (document.hidden) return;
+      if (audioSynth.ctx && audioSynth.ctx.state === 'suspended') audioSynth.ctx.resume().catch(() => {});
+      // Not while the match pause drawer is open (it restarts ambience itself when closed)
+      this.resumeAmbienceIfAllowed();
+    };
+    document.addEventListener('visibilitychange', () => (document.hidden ? goBackground() : comeBack()));
+    window.addEventListener('pagehide', goBackground);
+    window.addEventListener('pageshow', comeBack);
+    window.addEventListener('focus', comeBack);
   }
 
   // 2. Sync with existing game storage settings
@@ -116,8 +131,9 @@ class AudioManager {
       }
       clearTimeout(this._duckTimeout);
       this.isDucked = false;
-    } else if (this.arenaAmbienceAudio && this.isAmbienceActive) {
-      this.arenaAmbienceAudio.play().catch(() => {});
+    } else {
+      // Unmuted: start/resume ambience only if a match wants it and the pause drawer is closed
+      this.resumeAmbienceIfAllowed();
     }
   }
 
@@ -129,10 +145,15 @@ class AudioManager {
 
   setAmbianceVolume(percent) {
     this.ambianceVolume = Math.min(Math.max(percent / 100, 0), 1.0);
-    if (this.arenaAmbienceAudio) {
-      const targetVol = this.effectiveAmbianceVolume() * (this.isDucked ? 0.3 : 1.0);
-      this.arenaAmbienceAudio.volume = targetVol;
+    if (this.ambianceVolume <= 0) {
+      // 0% = really stop the loop (no silent audio element playing in the background)
+      if (this.arenaAmbienceAudio) this.arenaAmbienceAudio.pause();
+      return;
     }
+    if (this.arenaAmbienceAudio) {
+      this.arenaAmbienceAudio.volume = this.effectiveAmbianceVolume() * (this.isDucked ? 0.3 : 1.0);
+    }
+    this.resumeAmbienceIfAllowed();
   }
 
   effectiveAmbianceVolume() {
@@ -304,9 +325,10 @@ class AudioManager {
 
   // 6. Arena Ambience Controller
   startArenaAmbience(customSrc = null) {
-    if (!this.soundEnabled) return;
-    this.unlockAudio();
+    // Remember that a match wants ambience even when muted, so unmuting later starts it
     this.isAmbienceActive = true;
+    if (!this.soundEnabled || this.ambianceVolume <= 0) return;
+    this.unlockAudio();
 
     const src = customSrc || this.soundRegistry.arena_ambience.src || this.getGeneratedAmbienceUrl();
     if (!src) return;
@@ -321,6 +343,7 @@ class AudioManager {
     }
 
     this.arenaAmbienceAudio.volume = this.effectiveAmbianceVolume();
+    if (this.isMatchPaused()) return;
     this.arenaAmbienceAudio.play().catch(() => {});
   }
 

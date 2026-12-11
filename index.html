@@ -5,17 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, viewport-fit=cover">
   <title>Pen Fight: Desk Wars — Phase 1 Prototype</title>
   <link rel="stylesheet" href="./css/tokens.css?v=gmg_f1">
-  <link rel="stylesheet" href="./css/base.css?v=p3_s1">
-  <link rel="stylesheet" href="./css/splash.css?v=p3_s2">
-  <link rel="stylesheet" href="./css/attendance.css?v=gmg_av1">
-  <script src="./js/avatars.js?v=gmg_p3"></script>
+  <link rel="stylesheet" href="./css/base.css?v=e4">
+  <link rel="stylesheet" href="./css/splash.css?v=e4">
+  <link rel="stylesheet" href="./css/attendance.css?v=e4">
+  <script src="./js/avatars.js?v=gmg_st2"></script>
   <link rel="stylesheet" href="./css/menu.css?v=gmg_ht1">
   <link rel="stylesheet" href="./css/campaign.css?v=gmg_gt3">
   <link rel="stylesheet" href="./css/compass.css?v=gmg_pp1">
   <link rel="stylesheet" href="./css/match_setup.css?v=gmg_vs2">
-  <link rel="stylesheet" href="./css/hud.css?v=gmg_bh1">
+  <link rel="stylesheet" href="./css/hud.css?v=c1">
   <link rel="stylesheet" href="./css/match_result.css?v=gmg_rs1">
   <link rel="stylesheet" href="./css/trophy_cabinet.css?v=gmg_hb2">
+  <link rel="stylesheet" href="./css/arcade.css?v=e4">
   <script src="./js/tailwind.cdn.js"></script>
   <script id="tailwind-config">
     tailwind.config = {
@@ -275,8 +276,8 @@
     }
   </script>
   <script type="module">
-    import { audioManager } from './js/audio_manager.js';
-    import { audioSynth } from './js/audio_synth.js';
+    import { audioManager } from './js/audio_manager.js?v=e5';
+    import { audioSynth } from './js/audio_synth.js?v=e5';
     window.AudioManager = audioManager;
     window.AudioSynth = audioSynth;
   </script>
@@ -336,6 +337,21 @@
       <div class="bh-turnrow">
         <div id="hud-p1-turn-pill" class="bh-turn bh-turn--p1 bh-label"><span class="bh-turn__dot" aria-hidden="true"></span><span>YOUR TURN</span></div>
         <div id="hud-p2-turn-pill" class="bh-turn bh-turn--p2 bh-label is-hidden"><span class="bh-turn__dot" aria-hidden="true"></span><span id="hud-p2-turn-text">RIVAL TURN</span></div>
+      </div>
+
+      <!-- Phase B: Pre-match rival taunt speech bubble (auto-hides, pointer-events: none) -->
+      <div id="hud-rival-taunt" class="bh-taunt" style="display: none;" aria-live="polite">
+        <img id="hud-taunt-avatar" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="">
+        <div class="bh-taunt__body">
+          <span class="bh-taunt__name bh-label" id="hud-taunt-name">RIVAL</span>
+          <p class="bh-taunt__line" id="hud-taunt-line"></p>
+        </div>
+      </div>
+
+      <!-- Story stage twist sticker (stages 4-11; hud.js showStageTwist, styles .bh-twist in css/hud.css) -->
+      <div id="hud-twist-chip" class="bh-twist" style="display: none;" aria-live="polite">
+        <span class="bh-twist__title bh-label" id="hud-twist-title"></span>
+        <p class="bh-twist__tip" id="hud-twist-tip"></p>
       </div>
     </header>
 
@@ -414,7 +430,50 @@
 </div>
 
   <!-- Redesign Screen 1: Fighter Sign-Up (Stitch 07 layout, Gully Manga Gauntlet tokens; school wording removed). Houses are shown as teams; saved house values are unchanged. -->
-  <div id="splash-screen-overlay" class="att-screen">
+  <!-- Home (first screen): STORY / ARCADE in the centre, Sign up / profile button top-right. Styles: css/arcade.css (.home-*) -->
+  <div id="home-overlay" class="hq-screen home-screen">
+    <div class="home-bg" aria-hidden="true"></div>
+    <header class="home-top safe-top">
+      <span class="home-season hq-label">SEASON 01</span>
+      <button id="home-profile-btn" type="button" class="home-profile hq-press" onclick="window.openSignup('home')" aria-label="Sign up or edit profile">
+        <span class="home-profile__av"><img id="home-profile-img" alt="" src="./assets/fighters/blaze.jpg"></span>
+        <span class="home-profile__txt">
+          <span id="home-profile-name" class="home-profile__name hq-label" data-i18n="arcade.sign_up">SIGN UP</span>
+          <span id="home-profile-title" class="home-profile__title" style="display: none;"></span>
+        </span>
+        <span id="home-profile-icon" class="pf-icon" aria-hidden="true">person_add</span>
+      </button>
+    </header>
+    <main class="home-main">
+      <div class="home-brand">
+        <span class="home-brand__logo pf-icon" aria-hidden="true">edit</span>
+        <span class="home-brand__name hq-display">PEN FIGHT</span>
+        <span class="home-brand__tag hq-label">DESK WARS</span>
+        <span class="home-brand__line" data-i18n="arcade.tagline">Flick. Smash. Rule the desk!</span>
+      </div>
+      <div class="home-modes">
+        <button id="home-story-btn" type="button" class="home-mode home-mode--story hq-press" onclick="window.pfHomeStory()">
+          <span class="home-mode__icon pf-icon" aria-hidden="true">menu_book</span>
+          <span class="home-mode__txt">
+            <span class="home-mode__title hq-display" data-i18n="arcade.story">STORY</span>
+            <span class="home-mode__sub" data-i18n="arcade.home_story_sub">Tournament • 11 rivals • Pens &amp; rank</span>
+          </span>
+          <span class="pf-icon home-mode__go" aria-hidden="true">arrow_forward</span>
+        </button>
+        <button id="home-arcade-btn" type="button" class="home-mode home-mode--arcade hq-press" onclick="window.pfHomeArcade()">
+          <span class="home-mode__icon pf-icon" aria-hidden="true">joystick</span>
+          <span class="home-mode__txt">
+            <span class="home-mode__title hq-display" data-i18n="arcade.arcade">ARCADE</span>
+            <span class="home-mode__sub" data-i18n="arcade.home_arcade_sub">20 levels • Easy / Normal / Hard</span>
+          </span>
+          <span class="pf-icon home-mode__go" aria-hidden="true">arrow_forward</span>
+        </button>
+      </div>
+      <div class="home-foot hq-label"><span class="home-foot__dot" aria-hidden="true"></span><span data-i18n="attendance.offline_ready">OFFLINE READY</span></div>
+    </main>
+  </div>
+
+  <div id="splash-screen-overlay" class="att-screen splash-dismissed" style="display: none;">
     <div class="att-bg" aria-hidden="true"></div>
 
     <div class="att-wrap select-none">
@@ -426,8 +485,8 @@
 
       <!-- Register sheet -->
       <div class="att-sheet-wrap">
-        <div class="att-tape att-tape--left"><span class="pf-icon" aria-hidden="true">warning</span><span data-i18n="attendance.tape_discipline">DISCIPLINE COMM.</span></div>
-        <div class="att-tape att-tape--right" data-i18n="attendance.tape_year">ACADEMIC YR 1998-99</div>
+        <div class="att-tape att-tape--left"><span class="pf-icon" aria-hidden="true">warning</span><span data-i18n="attendance.tape_discipline">FIGHTER ID</span></div>
+        <div class="att-tape att-tape--right" data-i18n="attendance.tape_year">SEASON 01</div>
 
         <form class="att-sheet" id="att-register-form" autocomplete="off" onsubmit="return false;">
           <span class="att-hole att-hole--1" aria-hidden="true"></span>
@@ -440,7 +499,7 @@
           </button>
 
           <div class="att-head">
-            <span class="att-bell"><span class="pf-icon" aria-hidden="true">notifications_active</span><span data-i18n="attendance.bell">PERIOD 1 // BELL HAS RUNG</span></span>
+            <span class="att-bell"><span class="pf-icon" aria-hidden="true">notifications_active</span><span data-i18n="attendance.bell">ROUND 1 // FIGHT CALL</span></span>
             <span class="att-slot" data-i18n="attendance.slot">SLOT: #01</span>
           </div>
 
@@ -448,7 +507,7 @@
             <div class="att-school-line">
               <span id="pass-school-name">★ GULLY CREW ★</span>
               <span aria-hidden="true">•</span>
-              <span class="att-school-line__roll" data-i18n="attendance.muster_roll">MUSTER ROLL</span>
+              <span class="att-school-line__roll" data-i18n="attendance.muster_roll">FIGHTER REGISTRY</span>
             </div>
             <h1 class="att-title">
               <span data-i18n="attendance.title_a">ATTENDANCE:</span>
@@ -462,17 +521,17 @@
             <button type="button" id="student-avatar-frame" class="att-avatar" aria-label="Change avatar">
               <img id="student-avatar-img" data-pf-ph="player" alt="Fighter avatar" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
               <span class="att-avatar__swap pf-icon" aria-hidden="true">sync</span>
-              <span id="student-avatar-label" class="att-avatar__label" data-i18n="admission.avatar_khiladi">KHILADI</span>
+              <span id="student-avatar-label" class="att-avatar__label" data-i18n="admission.avatar_khiladi">FIGHTER</span>
             </button>
 
             <div class="att-id-fields">
               <div>
                 <label class="att-label" for="student-name-input">
-                  <span class="att-label__main"><span class="pf-icon" aria-hidden="true">edit_square</span><span data-i18n="attendance.name_label">BENCH NAME:</span></span>
+                  <span class="att-label__main"><span class="pf-icon" aria-hidden="true">edit_square</span><span data-i18n="attendance.name_label">FIGHTER NAME:</span></span>
                   <span class="att-label__meta" data-i18n="attendance.max_chars">MAX 16</span>
                 </label>
                 <div class="att-input-wrap">
-                  <input id="student-name-input" class="pf-input" type="text" maxlength="16" placeholder="Enter Name" value="Enter Name" aria-label="Fighter name" data-i18n-placeholder="admission.name_placeholder">
+                  <input id="student-name-input" class="pf-input" type="text" maxlength="16" placeholder="Enter Name" value="" aria-label="Fighter name" data-i18n-placeholder="admission.name_placeholder">
                   <span class="att-ready" data-i18n="attendance.ready">READY</span>
                 </div>
               </div>
@@ -490,7 +549,7 @@
           <!-- House selection (replaces the old house picker popup) -->
           <div>
             <div class="att-label">
-              <span class="att-label__main"><span class="pf-icon" aria-hidden="true">shield</span><span data-i18n="attendance.house_label">CHOOSE HOUSE:</span></span>
+              <span class="att-label__main"><span class="pf-icon" aria-hidden="true">shield</span><span data-i18n="attendance.house_label">CHOOSE TEAM:</span></span>
             </div>
             <div class="att-chip-grid att-chip-grid--4" id="att-house-grid">
               <button type="button" class="att-chip att-house-chip" data-house="Nehru Red" style="--house:#ef4444" onclick="window.selectHouse('Nehru Red')">
@@ -515,7 +574,7 @@
           <!-- School medium (language) -->
           <div>
             <div class="att-label">
-              <span class="att-label__main"><span class="pf-icon" aria-hidden="true">translate</span><span data-i18n="attendance.medium_label">SCHOOL MEDIUM:</span></span>
+              <span class="att-label__main"><span class="pf-icon" aria-hidden="true">translate</span><span data-i18n="attendance.medium_label">LANGUAGE:</span></span>
               <span id="splash-medium-badge" class="att-label__meta">ENGLISH</span>
             </div>
             <div class="att-chip-grid att-chip-grid--2">
@@ -540,7 +599,7 @@
             <div class="att-stamp" data-i18n="attendance.verified">VERIFIED</div>
           </div>
 
-          <!-- Primary CTA -->
+          <!-- Primary CTA (label depends on where the page was opened from: Home / Story / HQ edit) -->
           <button type="button" id="enter-classroom-btn" class="pf-btn pf-btn--primary att-cta">
             <span id="enter-classroom-label" data-i18n="attendance.cta_enter">JOIN THE FIGHT</span>
             <span class="pf-icon" aria-hidden="true">arrow_forward</span>
@@ -559,32 +618,33 @@
       </div>
     </div>
 
-      <!-- Redesign Screen 1b: Avatar picker (dark comic, school wording removed). Styles: css/attendance.css (.av-*).
-           Fighter tiles are drawn to a 160x160 image by window.selectFighterAvatar and saved like an uploaded photo. -->
-      <div id="avatar-picker-modal" class="av-backdrop" role="dialog" aria-modal="true" aria-labelledby="av-title" onclick="if(event.target===this)window.closeAvatarPicker()">
-        <div class="av-card">
-          <div class="av-head">
-            <h3 class="av-title" id="av-title"><span class="pf-icon" aria-hidden="true">face_retouching_natural</span><span data-i18n="avatar.title">CHOOSE YOUR FIGHTER</span></h3>
-            <button type="button" class="av-close" onclick="window.closeAvatarPicker()" aria-label="Close"><span class="pf-icon" aria-hidden="true">close</span></button>
-          </div>
+  </div>
 
-          <span class="av-label" data-i18n="avatar.fighters">COMIC FIGHTERS</span>
-          <div class="av-grid av-grid--3" id="av-fighter-grid">
-            <button type="button" class="av-tile" data-fighter="blaze" onclick="window.selectFighterAvatar('blaze')"><span class="av-tile__art" style="--bg:#ad0224;--fg:#ffdba0"><span class="pf-icon" aria-hidden="true">local_fire_department</span></span><span class="av-tile__name">BLAZE</span><span class="av-check pf-icon" aria-hidden="true">check</span></button>
-            <button type="button" class="av-tile" data-fighter="bolt" onclick="window.selectFighterAvatar('bolt')"><span class="av-tile__art" style="--bg:#1c1b1b;--fg:#1efbda"><span class="pf-icon" aria-hidden="true">bolt</span></span><span class="av-tile__name">BOLT</span><span class="av-check pf-icon" aria-hidden="true">check</span></button>
-            <button type="button" class="av-tile" data-fighter="brawler" onclick="window.selectFighterAvatar('brawler')"><span class="av-tile__art" style="--bg:#ffb703;--fg:#422c00"><span class="pf-icon" aria-hidden="true">sports_martial_arts</span></span><span class="av-tile__name">BRAWLER</span><span class="av-check pf-icon" aria-hidden="true">check</span></button>
-            <button type="button" class="av-tile" data-fighter="raider" onclick="window.selectFighterAvatar('raider')"><span class="av-tile__art" style="--bg:#00dcbe;--fg:#00382f"><span class="pf-icon" aria-hidden="true">sports_kabaddi</span></span><span class="av-tile__name">RAIDER</span><span class="av-check pf-icon" aria-hidden="true">check</span></button>
-            <button type="button" class="av-tile" data-fighter="skull" onclick="window.selectFighterAvatar('skull')"><span class="av-tile__art" style="--bg:#353534;--fg:#ffb3b1"><span class="pf-icon" aria-hidden="true">skull</span></span><span class="av-tile__name">SKULL</span><span class="av-check pf-icon" aria-hidden="true">check</span></button>
-            <button type="button" class="av-tile" data-fighter="inkmaster" onclick="window.selectFighterAvatar('inkmaster')"><span class="av-tile__art" style="--bg:#ffdba0;--fg:#ad0224"><span class="pf-icon" aria-hidden="true">ink_pen</span></span><span class="av-tile__name">INK MASTER</span><span class="av-check pf-icon" aria-hidden="true">check</span></button>
-          </div>
-
-          <label for="custom-avatar-input" class="av-upload">
-            <span class="pf-icon" aria-hidden="true">add_photo_alternate</span>
-            <span class="av-upload__txt"><strong data-i18n="avatar.upload">UPLOAD YOUR PHOTO</strong><span data-i18n="avatar.upload_sub">Stays on this phone only</span></span>
-          </label>
-          <input type="file" id="custom-avatar-input" accept="image/*" class="av-file" onchange="window.handleCustomAvatarUpload(event)">
-        </div>
+  <!-- Redesign Screen 1b: Avatar picker (top level, so HQ / dossier can open it while the sign-up screen is hidden) (dark comic, school wording removed). Styles: css/attendance.css (.av-*).
+       Fighter tiles are drawn to a 160x160 image by window.selectFighterAvatar and saved like an uploaded photo. -->
+  <div id="avatar-picker-modal" class="av-backdrop" role="dialog" aria-modal="true" aria-labelledby="av-title" onclick="if(event.target===this)window.closeAvatarPicker()">
+    <div class="av-card">
+      <div class="av-head">
+        <h3 class="av-title" id="av-title"><span class="pf-icon" aria-hidden="true">face_retouching_natural</span><span data-i18n="avatar.title">CHOOSE YOUR FIGHTER</span></h3>
+        <button type="button" class="av-close" onclick="window.closeAvatarPicker()" aria-label="Close"><span class="pf-icon" aria-hidden="true">close</span></button>
       </div>
+
+      <span class="av-label" data-i18n="avatar.fighters">COMIC FIGHTERS</span>
+      <div class="av-grid av-grid--3" id="av-fighter-grid">
+        <button type="button" class="av-tile" data-fighter="blaze" onclick="window.selectFighterAvatar('blaze')"><span class="av-tile__art av-tile__art--img"><img src="./assets/fighters/blaze.jpg" alt="BLAZE"></span><span class="av-tile__name">BLAZE</span><span class="av-check pf-icon" aria-hidden="true">check</span></button>
+        <button type="button" class="av-tile" data-fighter="bolt" onclick="window.selectFighterAvatar('bolt')"><span class="av-tile__art av-tile__art--img"><img src="./assets/fighters/bolt.jpg" alt="BOLT"></span><span class="av-tile__name">BOLT</span><span class="av-check pf-icon" aria-hidden="true">check</span></button>
+        <button type="button" class="av-tile" data-fighter="brawler" onclick="window.selectFighterAvatar('brawler')"><span class="av-tile__art av-tile__art--img"><img src="./assets/fighters/brawler.jpg" alt="BRAWLER"></span><span class="av-tile__name">BRAWLER</span><span class="av-check pf-icon" aria-hidden="true">check</span></button>
+        <button type="button" class="av-tile" data-fighter="raider" onclick="window.selectFighterAvatar('raider')"><span class="av-tile__art av-tile__art--img"><img src="./assets/fighters/raider.jpg" alt="RAIDER"></span><span class="av-tile__name">RAIDER</span><span class="av-check pf-icon" aria-hidden="true">check</span></button>
+        <button type="button" class="av-tile" data-fighter="skull" onclick="window.selectFighterAvatar('skull')"><span class="av-tile__art av-tile__art--img"><img src="./assets/fighters/skull.jpg" alt="SKULL"></span><span class="av-tile__name">SKULL</span><span class="av-check pf-icon" aria-hidden="true">check</span></button>
+        <button type="button" class="av-tile" data-fighter="inkmaster" onclick="window.selectFighterAvatar('inkmaster')"><span class="av-tile__art av-tile__art--img"><img src="./assets/fighters/inkmaster.jpg" alt="INK MASTER"></span><span class="av-tile__name">INK MASTER</span><span class="av-check pf-icon" aria-hidden="true">check</span></button>
+      </div>
+
+      <label for="custom-avatar-input" class="av-upload">
+        <span class="pf-icon" aria-hidden="true">add_photo_alternate</span>
+        <span class="av-upload__txt"><strong data-i18n="avatar.upload">UPLOAD YOUR PHOTO</strong><span data-i18n="avatar.upload_sub">Stays on this phone only</span></span>
+      </label>
+      <input type="file" id="custom-avatar-input" accept="image/*" class="av-file" onchange="window.handleCustomAvatarUpload(event)">
+    </div>
   </div>
 
   <!-- Phase 3 Step 3.3: Main Menu Home Screen (Pencil Sketch CTA) Overlay -->
@@ -620,6 +680,12 @@
     <main class="hq-main" id="hq-scroll">
       <div class="hq-stack">
 
+        <!-- Mode strip: back to the sign-up page to pick STORY or ARCADE -->
+        <button id="menu-mode-btn" type="button" class="hq-modebar hq-press" onclick="window.showModeSelect()">
+          <span class="hq-modebar__l"><span class="pf-icon" aria-hidden="true">menu_book</span><span class="hq-label" data-i18n="arcade.story_mode">STORY MODE</span></span>
+          <span class="hq-modebar__r hq-label"><span class="pf-icon" aria-hidden="true">swap_horiz</span><span data-i18n="arcade.change">CHANGE</span></span>
+        </button>
+
         <!-- 1. Player roster card (tilted -1deg, cream comic panel) -->
         <section class="hq-roster-wrap">
           <div class="hq-ready hq-label"><span class="pf-icon" aria-hidden="true">bolt</span><span data-i18n="hq.ready_tag">READY TO CLASH</span></div>
@@ -628,11 +694,11 @@
             <div class="hq-roster__top">
               <button type="button" class="hq-avatar hq-press" onclick="window.showCareerDossier()" aria-label="Open player profile">
                 <span class="hq-avatar__frame"><img id="menu-student-avatar" data-pf-ph="player" alt="Player avatar" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></span>
-                <span id="menu-avatar-label" class="hq-avatar__label hq-label">KHILADI</span>
+                <span id="menu-avatar-label" class="hq-avatar__label hq-label" data-i18n="admission.avatar_khiladi">FIGHTER</span>
               </button>
               <div class="hq-roster__id">
                 <span id="menu-house-badge" class="hq-team hq-label">NEHRU RED</span>
-                <h1 id="menu-student-name" class="hq-name">Enter Name</h1>
+                <h1 id="menu-student-name" class="hq-name">GULLY FIGHTER</h1>
               </div>
             </div>
 
@@ -1188,6 +1254,35 @@
         </div>
       </section>
 
+      <!-- Phase A: Stage Stars + Hint + Milestone -->
+      <section class="rs-stars" id="rs-stars-card" hidden>
+        <div class="rs-stars__row" id="rs-stars-icons" aria-label="Stage stars"></div>
+        <div class="rs-stars__meta">
+          <span class="rs-stars__hint" id="rs-stars-hint"></span>
+          <span class="rs-stars__total rs-label" id="rs-stars-total">0 / 33 ★</span>
+        </div>
+        <div class="rs-stars__milestone rs-label" id="rs-stars-milestone" hidden></div>
+      </section>
+
+      <!-- Phase B: Rival Reaction Speech Bubble -->
+      <section class="rs-rival-bubble" id="rs-rival-bubble" hidden>
+        <img class="rs-rival-bubble__ava" id="rs-rival-bubble-ava" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="">
+        <div class="rs-rival-bubble__txt">
+          <span class="rs-rival-bubble__name rs-label" id="rs-rival-bubble-name">RIVAL</span>
+          <p class="rs-rival-bubble__line" id="rs-rival-bubble-line"></p>
+        </div>
+      </section>
+
+      <!-- Phase B: Stage 11 Champion Ending Card -->
+      <section class="rs-champion" id="rs-champion-card" hidden>
+        <span class="pf-icon" aria-hidden="true">emoji_events</span>
+        <div>
+          <span class="rs-label" id="rs-champion-tag">GAUNTLET CONQUERED</span>
+          <strong id="rs-champion-title">DESK WARS CHAMPION!</strong>
+          <p id="rs-champion-desc">All 11 gully rivals defeated. The desk belongs to you.</p>
+        </div>
+      </section>
+
       <!-- Round log -->
       <section class="rs-card">
         <div class="rs-card__head"><span class="rs-label"><span class="pf-icon" aria-hidden="true">list_alt</span><span data-i18n="rs.rounds">ROUND BY ROUND</span></span></div>
@@ -1346,6 +1441,10 @@
 
           <section class="hb-set">
             <div class="hb-set__head"><span class="pf-icon" aria-hidden="true">volume_up</span><span class="hq-display" data-i18n="hb.s_audio">SOUND</span></div>
+            <div class="ex-row">
+              <span class="hq-label"><span class="pf-icon" aria-hidden="true">volume_up</span><span data-i18n="hb.s_all">ALL SOUND</span></span>
+              <button type="button" id="setting-sound-toggle" class="hb-toggle" aria-pressed="true" aria-label="All sound on/off" onclick="window.toggleMasterSound(this)"><span></span></button>
+            </div>
             <div class="hb-slider">
               <div class="hb-slider__row">
                 <span class="hq-label"><span class="pf-icon" aria-hidden="true">edit</span><span data-i18n="hb.s_sfx">FLICK &amp; HIT SFX</span></span>
@@ -2285,12 +2384,21 @@
 
         if (window.gameEngine) {
           window.gameEngine.currentStageId = stageId;
+          // WARMUP (Gauntlet): a practice match - no XP, stars or stage progress (main.js _arcadeMatchEnd)
+          window.gameEngine.warmupMatch = !!isWarmup;
           if (window.gameEngine.progression) {
             window.gameEngine.progression.currentStageId = stageId;
           }
           window.gameEngine.setGameMode('bot');
           window.gameEngine.changePen('player', equippedPenKey);
           window.gameEngine.changePen('opponent', mappedPen);
+          if (window.gameEngine.botAI && typeof window.gameEngine.botAI.setStageScale === 'function') {
+            window.gameEngine.botAI.setStageScale(stageId);
+          }
+          // Phase C-lite: this stage's twist (desk friction / clock / obstacles / boss pen); warmup gets it too
+          if (typeof window.gameEngine.setStageTwist === 'function') {
+            window.gameEngine.setStageTwist(window.gameEngine.stageTwistFor(stageId));
+          }
           window.gameEngine.resetSandbox();
         }
         window.hideCampaignMap();
@@ -2311,6 +2419,14 @@
           );
           window.hudController.updateScore(0, 0, 3);
           window.hudController.setTurn('P1');
+          if (window.hudController.setStageLabel) {
+            window.hudController.setStageLabel(isWarmup ? function () {
+              const v = (typeof window.t === 'function') ? window.t('gt.warmup_label', { n: String(stageId).padStart(2, '0') }) : '';
+              return (v && v !== 'gt.warmup_label') ? v : ('WARMUP • STAGE ' + String(stageId).padStart(2, '0'));
+            } : null);
+          }
+          if (window.hudController.showRivalTaunt) window.hudController.showRivalTaunt(stageId);
+          if (window.hudController.showStageTwist && window.gameEngine) window.hudController.showStageTwist(window.gameEngine.stageTwist);
         }
       };
 
@@ -2403,13 +2519,13 @@
         if (avatarImg && avatarLabel) {
           if (currentAvatar === 'custom' && customSrc) {
             avatarImg.src = customSrc;
-            avatarLabel.textContent = 'KHILADI ★';
+            avatarLabel.textContent = (window.pfAvatarLabel ? window.pfAvatarLabel() : 'FIGHTER');
           } else if (currentAvatar === 'girl') {
             avatarImg.src = window.pfDefaultAvatar();
-            avatarLabel.textContent = 'KHILADI ♀';
+            avatarLabel.textContent = (window.pfAvatarLabel ? window.pfAvatarLabel() : 'FIGHTER');
           } else {
             avatarImg.src = window.pfDefaultAvatar();
-            avatarLabel.textContent = 'KHILADI ♂';
+            avatarLabel.textContent = (window.pfAvatarLabel ? window.pfAvatarLabel() : 'FIGHTER');
           }
         }
 
@@ -2419,13 +2535,13 @@
         if (menuAvatar && menuAvatarLbl) {
           if (currentAvatar === 'custom' && customSrc) {
             menuAvatar.src = customSrc;
-            menuAvatarLbl.textContent = 'KHILADI ★';
+            menuAvatarLbl.textContent = (window.pfAvatarLabel ? window.pfAvatarLabel() : 'FIGHTER');
           } else if (currentAvatar === 'girl') {
             menuAvatar.src = window.pfDefaultAvatar();
-            menuAvatarLbl.textContent = 'KHILADI ♀';
+            menuAvatarLbl.textContent = (window.pfAvatarLabel ? window.pfAvatarLabel() : 'FIGHTER');
           } else {
             menuAvatar.src = window.pfDefaultAvatar();
-            menuAvatarLbl.textContent = 'KHILADI ♂';
+            menuAvatarLbl.textContent = (window.pfAvatarLabel ? window.pfAvatarLabel() : 'FIGHTER');
           }
         }
         const dossierAvatar = document.getElementById('dossier-avatar-img');
@@ -2454,15 +2570,15 @@
       window.applyAvatar = applyAvatar;
       window.saveProfilePartial = saveProfilePartial;
 
-      // Comic fighter avatars: drawn once to a 160x160 JPEG and stored exactly like an uploaded photo
-      // (profile.avatar = 'custom', profile.avatarCustom = dataURL), so every screen that shows the avatar works unchanged.
+      // Comic fighter portraits: stored in ./assets/fighters/<id>.jpg and saved like an uploaded photo
+      // (profile.avatar = 'custom', profile.avatarCustom = path), so every screen that shows the avatar works unchanged.
       const FIGHTER_AVATARS = {
-        blaze: { icon: 'local_fire_department', bg: '#ad0224', fg: '#ffdba0' },
-        bolt: { icon: 'bolt', bg: '#1c1b1b', fg: '#1efbda' },
-        brawler: { icon: 'sports_martial_arts', bg: '#ffb703', fg: '#422c00' },
-        raider: { icon: 'sports_kabaddi', bg: '#00dcbe', fg: '#00382f' },
-        skull: { icon: 'skull', bg: '#353534', fg: '#ffb3b1' },
-        inkmaster: { icon: 'ink_pen', bg: '#ffdba0', fg: '#ad0224' }
+        blaze: './assets/fighters/blaze.jpg',
+        bolt: './assets/fighters/bolt.jpg',
+        brawler: './assets/fighters/brawler.jpg',
+        raider: './assets/fighters/raider.jpg',
+        skull: './assets/fighters/skull.jpg',
+        inkmaster: './assets/fighters/inkmaster.jpg'
       };
       function syncAvatarPicker() {
         let prof = {};
@@ -2473,22 +2589,9 @@
         const isPhoto = prof.avatar === 'custom' && !prof.avatarFighter;
         document.querySelector('.av-upload')?.classList.toggle('is-on', isPhoto);
       }
-      window.selectFighterAvatar = async function(id) {
-        const f = FIGHTER_AVATARS[id];
-        if (!f) return;
-        try { if (document.fonts && document.fonts.load) await document.fonts.load("112px 'Material Symbols Outlined'", f.icon); } catch (e) {}
-        const c = document.createElement('canvas');
-        c.width = 160; c.height = 160;
-        const ctx = c.getContext('2d');
-        ctx.fillStyle = f.bg; ctx.fillRect(0, 0, 160, 160);
-        ctx.fillStyle = 'rgba(0,0,0,0.14)';
-        for (let y = 6; y < 160; y += 12) for (let x = (y / 12) % 2 ? 12 : 6; x < 160; x += 12) { ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI * 2); ctx.fill(); }
-        ctx.save(); ctx.translate(80, 84); ctx.rotate(-0.08);
-        ctx.font = "112px 'Material Symbols Outlined'"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillText(f.icon, 5, 5);
-        ctx.fillStyle = f.fg; ctx.fillText(f.icon, 0, 0);
-        ctx.restore();
-        const url = c.toDataURL('image/jpeg', 0.9);
+      window.selectFighterAvatar = function(id) {
+        const url = FIGHTER_AVATARS[id];
+        if (!url) return;
         applyAvatar('custom', url);
         saveProfilePartial({ avatar: 'custom', avatarCustom: url, avatarFighter: id });
         syncAvatarPicker();
@@ -2657,7 +2760,8 @@
           const rawSave = localStorage.getItem('penfight_save_v2');
           if (rawSave) {
             const parsed = JSON.parse(rawSave);
-            const studentName = (parsed && parsed.profile && parsed.profile.name) || "Enter Name";
+            const rawName = parsed && parsed.profile && parsed.profile.name;
+            const studentName = (rawName && rawName !== 'Enter Name') ? rawName : 'GULLY FIGHTER';
             const nameEl = document.getElementById('menu-student-name');
             if (nameEl) nameEl.textContent = studentName;
             if (typeof window.applySchoolName === 'function') {
@@ -2683,13 +2787,13 @@
             if (menuAvatarImg && menuAvatarLabel) {
               if (avatarType === 'custom' && customSrc) {
                 menuAvatarImg.src = customSrc;
-                menuAvatarLabel.textContent = 'KHILADI ★';
+                menuAvatarLabel.textContent = (window.pfAvatarLabel ? window.pfAvatarLabel() : 'FIGHTER');
               } else if (avatarType === 'girl') {
                 menuAvatarImg.src = window.pfDefaultAvatar();
-                menuAvatarLabel.textContent = 'KHILADI ♀';
+                menuAvatarLabel.textContent = (window.pfAvatarLabel ? window.pfAvatarLabel() : 'FIGHTER');
               } else {
                 menuAvatarImg.src = window.pfDefaultAvatar();
-                menuAvatarLabel.textContent = 'KHILADI ♂';
+                menuAvatarLabel.textContent = (window.pfAvatarLabel ? window.pfAvatarLabel() : 'FIGHTER');
               }
             }
 
@@ -2785,7 +2889,7 @@
           const TOTAL = 11;
           const clearedDesks = Math.min(TOTAL, Math.max(0, activeStage - 1));
           const pct = Math.min(100, Math.round((clearedDesks / TOTAL) * 100));
-          const starsOf = id => (stageStarsMap[id] !== undefined ? stageStarsMap[id] : 3);
+          const starsOf = id => (stageStarsMap[id] !== undefined ? stageStarsMap[id] : 1);
           let totalEarnedStars = 0;
           for (let i = 1; i <= clearedDesks; i++) totalEarnedStars += starsOf(i);
 
@@ -2820,6 +2924,16 @@
 
           // Rival names without the school nicknames ("Bunty 'Backbencher'" -> "BUNTY")
           const rivalName = stg => String(stg.name || '').replace(/\s*'[^']*'\s*$/, '').toUpperCase();
+          // Real match data for each stage: rival pen from CAMPAIGN_OPPONENTS (what launchStageMatch loads),
+          // pen stats from the Pen Pouch data, difficulty = the bot difficulty the player has set.
+          const realPen = id => {
+            const opp = (typeof window.pfCampaignOpponent === 'function' && window.pfCampaignOpponent(id)) || { pen: 'NATARAJ 621' };
+            let pen = null;
+            try { if (typeof window.pfPenData === 'function') pen = window.pfPenData(SETUP_PEN_KEY_MAP[opp.pen] || 'trimax'); } catch (e) {}
+            return Object.assign({ mass: 50, agility: 50, grip: 50, weight: '' }, pen || {}, { name: opp.pen });
+          };
+          const botDiff = (parsed && parsed.settings && parsed.settings.difficulty) || 'normal';
+          const diffLabel = T('vs.' + botDiff, botDiff.toUpperCase());
           const linkSvg = (dir, cls) => `<div class="gt-link ${cls || ''}" aria-hidden="true"><svg viewBox="0 0 100 40" fill="none"><path d="${dir ? 'M 25 0 Q 30 40 70 40' : 'M 75 0 Q 60 40 25 40'}" stroke="currentColor" stroke-dasharray="4 4" stroke-width="3"></path></svg></div>`;
           const starRow = n => {
             let s = '';
@@ -2857,7 +2971,7 @@
                   <div class="gt-card">
                     <div class="gt-card__row"><span class="gt-tag hq-label">${T('gt.stage', 'STAGE')} ${pad(id)}</span>${starRow(starsOf(id))}</div>
                     <div class="gt-card__row"><span class="gt-name">${rivalName(stg)}</span><span class="gt-ok hq-label">${T('gt.cleared', 'CLEARED')}</span></div>
-                    <div class="gt-card__row"><span class="gt-pen hq-label">${stg.penDisplay}</span>
+                    <div class="gt-card__row"><span class="gt-pen hq-label">${realPen(id).name}</span>
                       <button type="button" class="gt-replay hq-label hq-press" onclick="window.launchStageMatch(${id})"><span class="pf-icon" aria-hidden="true">replay</span>${T('gt.replay', 'REPLAY')}</button></div>
                   </div>
                 </div>`;
@@ -2878,24 +2992,24 @@
                         <span class="gt-boss__name hq-display">${rivalName(stg)}</span>
                       </span>
                     </div>
-                    <div class="gt-haz-head hq-label"><span>${T('gt.rival_stats', 'RIVAL STATS')}</span><span class="gt-risk">${T('gt.diff', 'DIFFICULTY')}: ${String(stg.diff || '').toUpperCase()}</span></div>
+                    <div class="gt-haz-head hq-label"><span>${T('gt.rival_stats', 'RIVAL STATS')}</span><span class="gt-risk">${T('gt.diff', 'DIFFICULTY')}: ${diffLabel}</span></div>
                     <div class="gt-haz">
                       <div class="gt-haz__tile gt-haz__tile--force">
-                        <span class="gt-haz__k hq-label"><span class="pf-icon" aria-hidden="true">bolt</span>${T('gt.force', 'FLICK FORCE')}</span>
-                        <span class="gt-haz__v">${stg.flickForce}</span>
-                        <span class="gt-haz__bar"><i style="width:${stg.flickPct}%"></i></span>
+                        <span class="gt-haz__k hq-label"><span class="pf-icon" aria-hidden="true">bolt</span>${T('vs.m_agility', 'FLICK SPEED')}</span>
+                        <span class="gt-haz__v">${realPen(id).agility}/100</span>
+                        <span class="gt-haz__bar"><i style="width:${realPen(id).agility}%"></i></span>
                       </div>
                       <div class="gt-haz__tile gt-haz__tile--grip">
-                        <span class="gt-haz__k hq-label"><span class="pf-icon" aria-hidden="true">back_hand</span>${T('gt.grip', 'GRIP')}</span>
-                        <span class="gt-haz__v">${stg.grip}</span>
-                        <span class="gt-haz__bar"><i style="width:${stg.gripPct}%"></i></span>
+                        <span class="gt-haz__k hq-label"><span class="pf-icon" aria-hidden="true">back_hand</span>${T('vs.m_grip', 'DESK GRIP')}</span>
+                        <span class="gt-haz__v">${realPen(id).grip}/100</span>
+                        <span class="gt-haz__bar"><i style="width:${realPen(id).grip}%"></i></span>
                       </div>
                     </div>
                     <div class="gt-weapon">
                       <span class="gt-weapon__l"><span class="pf-icon" aria-hidden="true">edit</span>
-                        <span><span class="hq-label">${T('gt.rival_pen', 'RIVAL PEN')}</span><span class="gt-weapon__v">${stg.penDisplay} // ${stg.massVal || ''}</span></span>
+                        <span><span class="hq-label">${T('gt.rival_pen', 'RIVAL PEN')}</span><span class="gt-weapon__v">${realPen(id).name}${realPen(id).weight ? ' // ' + realPen(id).weight : ''}</span></span>
                       </span>
-                      <span class="gt-diff hq-label">${stg.diffStars || ''}</span>
+                      <span class="gt-diff hq-label">${T('vs.m_mass', 'MASS')} ${realPen(id).mass}</span>
                     </div>
                     <div class="gt-actions">
                       <button type="button" class="gt-fight hq-display hq-press" onclick="window.launchStageMatch(${id})"><span class="pf-icon" aria-hidden="true">sports_martial_arts</span>${T('gt.fight', 'FIGHT!')}</button>
@@ -2907,9 +3021,9 @@
               html += `<div class="gt-step ${lr}">
                   <div class="gt-node gt-node--next"><span class="pf-icon" aria-hidden="true">lock_open</span></div>
                   <div class="gt-card">
-                    <div class="gt-card__row"><span class="gt-tag hq-label">${T('gt.stage', 'STAGE')} ${pad(id)} // ${T('gt.up_next', 'UP NEXT')}</span><span class="gt-next hq-label">${stg.diff ? String(stg.diff).toUpperCase() : ''}</span></div>
+                    <div class="gt-card__row"><span class="gt-tag hq-label">${T('gt.stage', 'STAGE')} ${pad(id)} // ${T('gt.up_next', 'UP NEXT')}</span><span class="gt-next hq-label">${diffLabel}</span></div>
                     <span class="gt-name">${rivalName(stg)}</span>
-                    <span class="gt-muted">${T('gt.rival_pen', 'RIVAL PEN')}: <b>${stg.penDisplay}</b> • ${T('gt.beat_to_unlock', 'Beat the active stage to unlock')}</span>
+                    <span class="gt-muted">${T('gt.rival_pen', 'RIVAL PEN')}: <b>${realPen(id).name}</b> • ${T('gt.beat_to_unlock', 'Beat the active stage to unlock')}</span>
                   </div>
                 </div>`;
             } else if (isFinal) {
@@ -2921,7 +3035,7 @@
                       <span style="min-width:0"><span class="gt-final__k hq-label">${T('gt.final_k', 'FINAL CONQUEST')}</span><h2 class="hq-display">${rivalName(stg)}</h2></span>
                       <span class="gt-final__skull"><span class="pf-icon" aria-hidden="true">skull</span></span>
                     </div>
-                    <div class="gt-final__foot hq-label"><span>${T('gt.rival_pen', 'RIVAL PEN')}: ${stg.penDisplay}</span><span class="gt-final__w">${String(stg.diff || '').toUpperCase()}</span></div>
+                    <div class="gt-final__foot hq-label"><span>${T('gt.rival_pen', 'RIVAL PEN')}: ${realPen(id).name}</span><span class="gt-final__w">${T('gt.final_boss', 'FINAL BOSS')}</span></div>
                   </div>
                 </div>`;
             }
@@ -2933,6 +3047,8 @@
       }
 
       // Step 3.5: Tin Compass Box Screen (Collectible Pen Showcase & Specs)
+      // massPct = real mass (pens.js) with Trimax = 98; agilityPct = measured 75%-power reach
+      // (physics bench P1, Dec 2026) with Apsara = 98; frictionPct = pens.js friction.
       const COMPASS_PENS = [
         {
           key: 'reynolds045',
@@ -2943,10 +3059,10 @@
           macroPhoto: './assets/pens/reynolds_macro.jpg',
           type: 'Cylinder (Fine)',
           weight: '12.2 Grams (Precision)',
-          massVal: '64 / 100',
-          massPct: 64,
-          agilityVal: '92 / 100',
-          agilityPct: 92,
+          massVal: '77 / 100',
+          massPct: 77,
+          agilityVal: '76 / 100',
+          agilityPct: 76,
           frictionVal: '35%',
           frictionPct: 35,
           tipVal: '0.5mm Needle',
@@ -2964,10 +3080,10 @@
           macroPhoto: './assets/pens/nataraj_slot.jpg',
           type: 'Hexagonal Prism',
           weight: '8.7 Grams (Ultra-Light)',
-          massVal: '45 / 100',
-          massPct: 45,
-          agilityVal: '96 / 100',
-          agilityPct: 96,
+          massVal: '55 / 100',
+          massPct: 55,
+          agilityVal: '97 / 100',
+          agilityPct: 97,
           frictionVal: '30%',
           frictionPct: 30,
           tipVal: 'Sharpened HB Lead',
@@ -2985,10 +3101,10 @@
           macroPhoto: './assets/pens/gripper_slot.jpg',
           type: 'Ergonomic Rubber Grip',
           weight: '13.3 Grams (Grip-Lock)',
-          massVal: '72 / 100',
-          massPct: 72,
-          agilityVal: '85 / 100',
-          agilityPct: 85,
+          massVal: '84 / 100',
+          massPct: 84,
+          agilityVal: '79 / 100',
+          agilityPct: 79,
           frictionVal: '28%',
           frictionPct: 28,
           tipVal: '0.7mm Ball Lubriflow',
@@ -3006,17 +3122,17 @@
           macroPhoto: './assets/pens/pen_extra.jpg',
           type: 'Japanese Liquid Ink Needle',
           weight: '11.2 Grams (Precision Dart)',
-          massVal: '58 / 100',
-          massPct: 58,
-          agilityVal: '95 / 100',
-          agilityPct: 95,
+          massVal: '71 / 100',
+          massPct: 71,
+          agilityVal: '82 / 100',
+          agilityPct: 82,
           frictionVal: '32%',
           frictionPct: 32,
           tipVal: '0.5mm 3-Dimple Tip',
           tipPct: 95,
           unlockedDefault: false,
           reqStage: 5,
-          lore: '"Strictly forbidden in middle school exam halls! Razor sharp needle point delivers devastating precision trickshots."'
+          lore: '"Banned from every serious desk duel! Razor sharp needle point delivers devastating precision trickshots."'
         },
         {
           key: 'trimax',
@@ -3029,15 +3145,15 @@
           weight: '15.5 Grams (Maximum Impact)',
           massVal: '98 / 100',
           massPct: 98,
-          agilityVal: '68 / 100',
-          agilityPct: 68,
+          agilityVal: '62 / 100',
+          agilityPct: 62,
           frictionVal: '42%',
           frictionPct: 42,
           tipVal: '0.8mm Heavy Flow',
           tipPct: 90,
           unlockedDefault: false,
           reqStage: 8,
-          lore: '"The Heavyweight Champion of Saraswati Vidyalaya. Flat triangular body locks onto the desk wood. Nearly impossible to toss off."'
+          lore: '"The heavyweight champion of the gully. Flat triangular body locks onto the desk wood. Nearly impossible to toss off."'
         },
         {
           key: 'apsaraPlatinum',
@@ -3048,8 +3164,8 @@
           macroPhoto: './assets/pens/apsara_slot.jpg',
           type: 'Hexagonal Graphite Elite',
           weight: '8.7 Grams (Extra Dark Stealth)',
-          massVal: '50 / 100',
-          massPct: 50,
+          massVal: '55 / 100',
+          massPct: 55,
           agilityVal: '98 / 100',
           agilityPct: 98,
           frictionVal: '29%',
@@ -3058,7 +3174,7 @@
           tipPct: 75,
           unlockedDefault: false,
           reqStage: 10,
-          lore: '"Top of the class stealth weapon. Dark silver and metallic black hexagon body with razor-tight center of gravity for championship finals."'
+          lore: '"Top-tier stealth weapon. Dark silver and metallic black hexagon body with razor-tight center of gravity for championship finals."'
         }
       ];
 
@@ -3476,6 +3592,12 @@
           window.gameEngine.changePen('player', equippedPenKey);
           window.gameEngine.changePen('opponent', rivalPenKey);
           window.gameEngine.setGameMode('bot');
+          if (window.gameEngine.botAI && typeof window.gameEngine.botAI.setStageScale === 'function') {
+            window.gameEngine.botAI.setStageScale(null);
+          }
+          if (typeof window.gameEngine.setStageTwist === 'function') {
+            window.gameEngine.setStageTwist(window.gameEngine.stageTwistFor(currentStageId));
+          }
           window.gameEngine.resetSandbox();
         }
         window.hideMatchSetup();
@@ -3493,6 +3615,8 @@
           );
           window.hudController.updateScore(0, 0, 3);
           window.hudController.setTurn('P1');
+          if (window.hudController.showRivalTaunt) window.hudController.showRivalTaunt(currentStageId);
+          if (window.hudController.showStageTwist && window.gameEngine) window.hudController.showStageTwist(window.gameEngine.stageTwist);
         }
       };
 
@@ -3505,6 +3629,7 @@
         const p1Avatar = profile.avatarCustom || window.pfDefaultAvatar();
 
         if (window.gameEngine) {
+          if (typeof window.gameEngine.setStageTwist === 'function') window.gameEngine.setStageTwist(null);
           window.gameEngine.changePen('player', p1.key);
           window.gameEngine.changePen('opponent', p2.key);
           window.gameEngine.setGameMode('pass_and_play');
@@ -3524,6 +3649,7 @@
           );
           window.hudController.updateScore(0, 0, 3);
           window.hudController.setTurn('P1');
+          // No rival taunt in Pass & Play: the opponent is Player 2, not a Gauntlet rival
         }
       };
 
@@ -3533,10 +3659,10 @@
         if (rawSave) {
           const parsed = JSON.parse(rawSave);
           if (parsed && parsed.profile) {
-            if (parsed.profile.name && nameInput) {
+            if (parsed.profile.name && parsed.profile.name !== 'Enter Name' && nameInput) {
               nameInput.value = parsed.profile.name;
             } else if (nameInput) {
-              nameInput.value = "Enter Name";
+              nameInput.value = "";
             }
             if (parsed.profile.schoolName && schoolInput) {
               schoolInput.value = parsed.profile.schoolName;
@@ -3553,7 +3679,7 @@
           if (rankText) rankText.textContent = calculateRank(xp);
         } else {
           if (rankText) rankText.textContent = calculateRank(0);
-          if (nameInput) nameInput.value = "Enter Name";
+          if (nameInput) nameInput.value = "";
           if (schoolInput) schoolInput.value = "";
           if (typeof window.applySchoolName === 'function') window.applySchoolName("");
         }
@@ -3570,9 +3696,18 @@
         });
       }
 
-      if (enterBtn && splashOverlay) {
-        enterBtn.addEventListener('click', function() {
-          const chosenName = (nameInput && nameInput.value.trim()) || "Enter Name";
+      // Sign-up page buttons: STORY (enterBtn) -> HQ, ARCADE -> Arcade levels. Both save the profile first.
+      const pfSubmitSignup = function(target) {
+          const chosenName = (nameInput && nameInput.value.trim()) || "";
+          // A fighter needs a name: keep the sign-up open and point at the empty box
+          if (!chosenName) {
+            if (nameInput) {
+              nameInput.classList.add('is-error');
+              nameInput.focus();
+              setTimeout(() => nameInput.classList.remove('is-error'), 1400);
+            }
+            return;
+          }
           const chosenSchool = (schoolInput && schoolInput.value.trim()) || "";
           
           // Persist to game storage
@@ -3601,12 +3736,6 @@
           const hudAvatar = document.getElementById('hud-p1-avatar');
           if (hudAvatar && avatarImg) hudAvatar.src = avatarImg.src;
 
-          // Reset button label for future visits
-          const enterLabel = enterBtn.querySelector('span.relative');
-          if (enterLabel) {
-            enterLabel.innerHTML = `<span>ENTER CLASSROOM</span><span class="text-[22px] font-bold inline-block transform translate-y-0.5" style="font-family: 'Caveat', cursive;">➔</span>`;
-          }
-
           // Button feedback & instant direct page turn
           enterBtn.style.transform = 'translateY(3px)';
 
@@ -3615,8 +3744,9 @@
             window.AudioManager.unlockAudio();
           }
           
-          // Immediately bring up Main Menu directly behind Splash (z-index 500 under 1000)
-          window.showMainMenu();
+          // Immediately bring up the next screen directly behind Splash
+          if (target === 'home') window.showHome();
+          else window.showMainMenu();
 
           setTimeout(() => {
             splashOverlay.classList.add('splash-dismissed');
@@ -3624,29 +3754,110 @@
               splashOverlay.style.display = 'none';
             }, 380);
           }, 90);
+      };
+      // Where the sign-up page goes after saving: 'home' (opened from Home), 'story' (first Story visit) or HQ (edit from HQ)
+      let pfSignupTarget = 'story';
+      if (enterBtn && splashOverlay) {
+        enterBtn.addEventListener('click', function() {
+          const target = splashOverlay.classList.contains('is-editing') ? 'story' : pfSignupTarget;
+          pfSignupTarget = 'story';
+          splashOverlay.classList.remove('is-from-home');
+          pfSubmitSignup(target);
         });
       }
 
+      // ---------- Home (first screen) ----------
+      const homeOverlay = document.getElementById('home-overlay');
+      const pfReadProfile = function() {
+        try { return (JSON.parse(localStorage.getItem('penfight_save_v2') || '{}') || {}).profile || {}; } catch(e) { return {}; }
+      };
+      const pfHasProfile = function() {
+        const p = pfReadProfile();
+        return !!(p.name && p.name.trim() && p.name !== 'Enter Name');
+      };
+      const syncHomeProfile = function() {
+        const p = pfReadProfile();
+        const nameEl = document.getElementById('home-profile-name');
+        const iconEl = document.getElementById('home-profile-icon');
+        const imgEl = document.getElementById('home-profile-img');
+        const btn = document.getElementById('home-profile-btn');
+        const has = pfHasProfile();
+        if (btn) btn.classList.toggle('has-profile', has);
+        if (nameEl) {
+          if (has) { nameEl.removeAttribute('data-i18n'); nameEl.textContent = p.name; }
+          else {
+            nameEl.setAttribute('data-i18n', 'arcade.sign_up');
+            nameEl.textContent = (typeof window.t === 'function' && window.t('arcade.sign_up') !== 'arcade.sign_up') ? window.t('arcade.sign_up') : 'SIGN UP';
+          }
+        }
+        if (iconEl) iconEl.textContent = has ? 'edit' : 'person_add';
+        if (imgEl) imgEl.src = p.avatarCustom || (window.pfDefaultAvatar ? window.pfDefaultAvatar() : './assets/fighters/blaze.jpg');
+      };
+      window.showHome = function() {
+        if (window.hideCareerDossier) window.hideCareerDossier();
+        if (window.hudController) window.hudController.hide();
+        if (window.matchResultController) window.matchResultController.hide();
+        if (window.arcadeController) window.arcadeController.hide();
+        if (window.AudioManager && window.AudioManager.stopArenaAmbience) window.AudioManager.stopArenaAmbience();
+        if (menuOverlay && menuOverlay.style.display !== 'none') window.hideMainMenu();
+        if (campaignOverlay && campaignOverlay.style.display !== 'none') window.hideCampaignMap();
+        if (splashOverlay) { splashOverlay.classList.add('splash-dismissed'); splashOverlay.style.display = 'none'; }
+        syncHomeProfile();
+        if (homeOverlay) homeOverlay.style.display = 'flex';
+      };
+      // HQ "STORY MODE ⇄ CHANGE" strip goes back to Home
+      window.showModeSelect = window.showHome;
+      const hideHome = function() { if (homeOverlay) homeOverlay.style.display = 'none'; };
+
+      // Sign-up page opened from Home ('home': save -> back to Home) or from STORY for a new player ('story': save -> HQ)
+      window.openSignup = function(target) {
+        pfSignupTarget = target === 'home' ? 'home' : 'story';
+        if (typeof window.pfSetSignupEditing === 'function') window.pfSetSignupEditing(false);
+        if (typeof window.pfSetSignupLabel === 'function') {
+          if (pfSignupTarget === 'home') window.pfSetSignupLabel('arcade.save_profile', 'SAVE PROFILE');
+          else window.pfSetSignupLabel('attendance.cta_enter', 'JOIN THE FIGHT');
+        }
+        if (!splashOverlay) return;
+        splashOverlay.classList.add('is-from-home');
+        splashOverlay.scrollTop = 0;
+        splashOverlay.style.display = 'flex';
+        requestAnimationFrame(() => {
+          splashOverlay.classList.remove('splash-dismissed');
+        });
+        setTimeout(hideHome, 380);
+      };
+      // Close (X) on a sign-up page opened from Home
+      window.pfCloseSignupToHome = function() {
+        pfSignupTarget = 'story';
+        if (splashOverlay) splashOverlay.classList.remove('is-from-home');
+        window.showHome();
+      };
+      window.pfHomeStory = function() {
+        if (!pfHasProfile()) { window.openSignup('story'); return; }
+        hideHome();
+        window.showMainMenu();
+      };
+      window.pfHomeArcade = function() {
+        hideHome();
+        if (window.showArcade) window.showArcade();
+      };
+      syncHomeProfile();
+
       window.editAdmissionId = function() {
         if (window.hideCareerDossier) window.hideCareerDossier();
+        if (splashOverlay) splashOverlay.classList.remove('is-from-home');
         if (window.hideMainMenu) window.hideMainMenu();
         if (splashOverlay) {
           let saved = {};
           try { saved = JSON.parse(localStorage.getItem('penfight_save_v2') || '{}'); } catch(e) {}
           const profile = saved.profile || {};
-          if (nameInput && profile.name) nameInput.value = profile.name;
+          if (nameInput) nameInput.value = (profile.name && profile.name !== 'Enter Name') ? profile.name : '';
           if (schoolInput) schoolInput.value = profile.schoolName || "";
           if (profile.house && typeof window.selectHouse === 'function') {
             window.selectHouse(profile.house);
           }
           if (profile.avatar && typeof window.selectPresetAvatar === 'function' && ['boy', 'girl'].includes(profile.avatar)) {
             window.selectPresetAvatar(profile.avatar);
-          }
-          if (enterBtn) {
-            const enterLabel = enterBtn.querySelector('span.relative');
-            if (enterLabel) {
-              enterLabel.innerHTML = `<span>SAVE & RETURN TO HUB</span><span class="text-[22px] font-bold inline-block transform translate-y-0.5" style="font-family: 'Caveat', cursive;">➔</span>`;
-            }
           }
           if (typeof window.translateDOM === 'function') {
             window.translateDOM();
@@ -3658,21 +3869,7 @@
         }
       };
 
-      // Smart Launch: If user already has saved schoolMedium in localStorage, show Main Menu directly
-      try {
-        const rawSave = localStorage.getItem('penfight_save_v2');
-        if (rawSave) {
-          const parsed = JSON.parse(rawSave);
-          const savedMedium = (parsed && parsed.settings && parsed.settings.schoolMedium) || (parsed && parsed.profile && parsed.profile.schoolMedium);
-          if (savedMedium && splashOverlay && menuOverlay) {
-            splashOverlay.style.display = 'none';
-            splashOverlay.classList.add('splash-dismissed');
-            window.showMainMenu();
-          }
-        }
-      } catch (e) {
-        console.warn('Smart launch check failed:', e);
-      }
+      // Launch: the Home page (STORY / ARCADE + Sign up) is always the first screen.
       // Global Tactile UI Click Audio Delegation (Single source of truth with multi-touch filter)
       document.addEventListener('pointerdown', (e) => {
         if (e.isPrimary === false) return;
@@ -3684,12 +3881,16 @@
     })();
   </script>
 
-  <script src="./js/i18n.js?v=gmg_ht1"></script>
-  <script src="./js/hud.js?v=gmg_p3"></script>
+  <script src="./js/i18n.js?v=r1"></script>
+  <script src="./js/hud.js?v=c4"></script>
   <script src="./js/match_result.js?v=gmg_p3"></script>
-  <script src="./js/trophy_cabinet.js?v=gmg_rs1"></script>
-  <script src="./js/attendance_ui.js?v=gmg_ld1"></script>
-  <script type="module" src="./js/main.js?v=gmg_p3"></script>
+  <script src="./js/trophy_cabinet.js?v=r1"></script>
+  <script src="./js/attendance_ui.js?v=arc4"></script>
+  <script src="./js/arcade.js?v=c3"></script>
+  <script src="./js/extras.js?v=ex2"></script>
+  <script src="./js/daily.js?v=ex1"></script>
+  <script src="./js/back_nav.js?v=ex1"></script>
+  <script type="module" src="./js/main.js?v=c3"></script>
 </body>
 </html>
 

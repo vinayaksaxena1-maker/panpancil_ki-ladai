@@ -246,6 +246,7 @@ export function createPenMesh(config) {
     flatShading: config.type === 'triangular' || config.type === 'hexagonal'
   });
   const barrel = new THREE.Mesh(barrelGeo, barrelMat);
+  barrel.userData.part = 'barrel';
   barrel.rotation.x = Math.PI / 2;
   barrel.castShadow = true;
   barrel.receiveShadow = true;
@@ -337,6 +338,7 @@ export function createPenMesh(config) {
     flatShading: config.type === 'triangular'
   });
   const cap = new THREE.Mesh(capGeo, capMat);
+  cap.userData.part = 'cap';
   cap.rotation.x = Math.PI / 2;
   cap.position.z = barrelLen / 2 + capLen / 2;
   cap.castShadow = true;
@@ -362,6 +364,7 @@ export function createPenMesh(config) {
     clearcoat: 0.60
   });
   const clip = new THREE.Mesh(clipGeo, clipMat);
+  clip.userData.part = 'clip';
   clip.position.set(0, capRadius + radius * 0.20, barrelLen / 2 + capLen * 0.45);
   clip.castShadow = true;
   group.add(clip);
@@ -398,4 +401,42 @@ export function createPenMesh(config) {
   }
 
   return group;
+}
+
+// ---------- Reward pen skins (cosmetic only: colours, never physics) ----------
+// tint multiplies the barrel decal; cap/clip get new colours; glow adds emissive light.
+export const PEN_SKINS = {
+  fire:  { tint: 0xffa47a, cap: 0xd62828, clip: 0xffb703, glow: 0x000000 },
+  ocean: { tint: 0x8fe3f0, cap: 0x0a6e8a, clip: 0xe0fbfc, glow: 0x000000 },
+  gold:  { tint: 0xffe4a0, cap: 0xb8860b, clip: 0xffd700, glow: 0x000000, metal: 0.85 },
+  neon:  { tint: 0xc8fff4, cap: 0x1efbda, clip: 0xff2bd6, glow: 0x0b6f62 }
+};
+
+// Apply (or with skinId null, remove) a skin on a mesh made by createPenMesh.
+export function applyPenSkin(group, skinId) {
+  if (!group) return;
+  const skin = skinId ? PEN_SKINS[skinId] : null;
+  group.traverse((obj) => {
+    const part = obj.userData && obj.userData.part;
+    if (!part || !obj.material) return;
+    const m = obj.material;
+    if (!obj.userData.orig) {
+      obj.userData.orig = {
+        color: m.color.getHex(),
+        emissive: m.emissive ? m.emissive.getHex() : 0,
+        metalness: m.metalness
+      };
+    }
+    const o = obj.userData.orig;
+    let color = o.color, emissive = o.emissive, metal = o.metalness;
+    if (skin) {
+      if (part === 'barrel') { color = skin.tint; emissive = skin.glow; }
+      else if (part === 'cap') { color = skin.cap; emissive = skin.glow; if (skin.metal) metal = skin.metal; }
+      else if (part === 'clip') { color = skin.clip; if (skin.metal) metal = skin.metal; }
+    }
+    m.color.setHex(color);
+    if (m.emissive) m.emissive.setHex(emissive);
+    m.metalness = metal;
+    m.needsUpdate = true;
+  });
 }

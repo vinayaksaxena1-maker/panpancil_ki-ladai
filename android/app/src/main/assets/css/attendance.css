@@ -427,8 +427,8 @@
 }
 
 /* Avatar picker (Screen 1b) — dark comic card, Gully Manga Gauntlet tokens */
-.av-backdrop { position: fixed; inset: 0; z-index: 1500; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(8, 8, 8, 0.74); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); opacity: 0; pointer-events: none; transition: opacity 0.22s ease; touch-action: pan-y; }
-.av-backdrop.modal-open { opacity: 1; pointer-events: auto; }
+.av-backdrop { position: fixed; inset: 0; z-index: 1500; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(8, 8, 8, 0.74); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.22s ease, visibility 0s linear 0.22s; touch-action: pan-y; }
+.av-backdrop.modal-open { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 0.22s ease, visibility 0s; }
 .av-card { position: relative; width: 100%; max-width: 360px; max-height: 100%; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 10px; padding: 16px 14px 14px; background: #1c1b1b; color: #e5e2e1; box-shadow: 5px 5px 0 #0e0e0e; border-radius: 6px; font-family: 'Space Grotesk', 'Nunito Sans', system-ui, sans-serif; transform: translateY(14px) rotate(-0.6deg) scale(0.96); transition: transform 0.24s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
 .av-backdrop.modal-open .av-card { transform: rotate(-0.6deg); }
 .av-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -446,6 +446,7 @@
 .av-tile.is-on { background: #ffb703; color: #422c00; }
 .av-tile__art { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 1 / 1; overflow: hidden; border-radius: 3px; background: var(--bg, #353534); color: var(--fg, #ffdba0); background-image: radial-gradient(rgba(0, 0, 0, 0.16) 1.6px, transparent 1.8px); background-size: 10px 10px; }
 .av-tile__art .pf-icon { font-size: 46px; transform: rotate(-5deg); text-shadow: 3px 3px 0 rgba(0, 0, 0, 0.35); }
+.av-tile__art--img img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
 .av-tile--photo .av-tile__art { aspect-ratio: 4 / 3; }
 .av-tile--photo .av-tile__art img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(0.2) contrast(1.05); }
 .av-tile__name { font-family: 'Anybody', 'Titan One', 'Arial Black', sans-serif; font-weight: 900; font-style: italic; text-transform: uppercase; font-size: 11px; line-height: 13px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

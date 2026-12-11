@@ -266,6 +266,15 @@ export class ProgressionEngine {
     this.passAndPlayCount = initialState.passAndPlayCount || 0;
     this.pensUsed = new Set(initialState.pensUsed || ['reynolds045']);
     this.unlockedBadges = new Set(initialState.unlockedBadges || []);
+    this.stageStars = (initialState.stageStars && typeof initialState.stageStars === 'object')
+      ? { ...initialState.stageStars }
+      : {};
+    this.claimedStarMilestones = new Set(initialState.claimedStarMilestones || []);
+    // Saves from before the stars system: every stage below the highest unlocked one was already won,
+    // so it counts as 1 star (same as the Gauntlet map shows) for totals and star milestones.
+    for (let id = 1; id < this.highestStageUnlocked && id <= CAMPAIGN_STAGES.length; id++) {
+      if (this.stageStars[id] === undefined) this.stageStars[id] = 1;
+    }
   }
 
   getCurrentLevel() {
@@ -332,6 +341,8 @@ export class ProgressionEngine {
 
     let earnedXp = 0;
     const newBadges = [];
+    let stageStarsEarned = 0;
+    const newStarMilestones = [];
 
     if (isWin) {
       this.matchesWon++;
@@ -353,15 +364,38 @@ export class ProgressionEngine {
       if (difficulty === 'hard') earnedXp += 30;
       else if (difficulty === 'normal') earnedXp += 15;
 
-      // Stage completion bonus
-      earnedXp += Math.min(stageId * 15, 150);
+      // Stage completion bonus (Gauntlet / bot matches only; Pass & Play has no stage)
+      if (mode === 'bot') earnedXp += Math.min(stageId * 15, 150);
 
-      // Advance campaign if playing current highest unlocked stage
-      if (stageId === this.highestStageUnlocked && stageId < CAMPAIGN_STAGES.length) {
-        this.highestStageUnlocked = stageId + 1;
-        this.currentStageId = stageId + 1;
-      } else if (isWin && stageId < CAMPAIGN_STAGES.length) {
-        this.currentStageId = stageId + 1;
+      // Phase A: Stage Stars (0-3) & Milestones (10/20/30 stars) for bot/campaign matches
+      if (mode === 'bot') {
+        stageStarsEarned = (difficulty === 'hard' && isCleanSweep) ? 3 : (isCleanSweep ? 2 : 1);
+        const prevBest = Number(this.stageStars[stageId] || 0);
+        if (stageStarsEarned > prevBest) {
+          this.stageStars[stageId] = stageStarsEarned;
+        }
+
+        const totalStarsNow = Object.values(this.stageStars).reduce((sum, s) => sum + (Number(s) || 0), 0);
+        const starMilestones = [
+          { stars: 10, xp: 100 },
+          { stars: 20, xp: 200 },
+          { stars: 30, xp: 350 }
+        ];
+        for (const ms of starMilestones) {
+          if (totalStarsNow >= ms.stars && !this.claimedStarMilestones.has(ms.stars)) {
+            this.claimedStarMilestones.add(ms.stars);
+            earnedXp += ms.xp;
+            newStarMilestones.push(ms);
+          }
+        }
+
+        // Advance campaign if playing current highest unlocked stage
+        if (stageId === this.highestStageUnlocked && stageId < CAMPAIGN_STAGES.length) {
+          this.highestStageUnlocked = stageId + 1;
+          this.currentStageId = stageId + 1;
+        } else if (stageId < CAMPAIGN_STAGES.length) {
+          this.currentStageId = stageId + 1;
+        }
       }
 
       // Evaluate Badges
@@ -435,6 +469,8 @@ export class ProgressionEngine {
 
     this.xp += earnedXp;
 
+    const totalStars = Object.values(this.stageStars).reduce((sum, s) => sum + (Number(s) || 0), 0);
+
     return {
       isWin,
       earnedXp,
@@ -444,7 +480,11 @@ export class ProgressionEngine {
       highestStageUnlocked: this.highestStageUnlocked,
       winStreak: this.winStreak,
       matchesWon: this.matchesWon,
-      matchesPlayed: this.matchesPlayed
+      matchesPlayed: this.matchesPlayed,
+      stageStarsEarned,
+      stageBestStars: Number(this.stageStars[stageId] || 0),
+      totalStars,
+      newStarMilestones
     };
   }
 
@@ -466,7 +506,9 @@ export class ProgressionEngine {
       highestWinStreak: this.highestWinStreak,
       passAndPlayCount: this.passAndPlayCount,
       pensUsed: Array.from(this.pensUsed),
-      unlockedBadges: Array.from(this.unlockedBadges)
+      unlockedBadges: Array.from(this.unlockedBadges),
+      stageStars: { ...this.stageStars },
+      claimedStarMilestones: Array.from(this.claimedStarMilestones)
     };
   }
 
@@ -481,5 +523,7 @@ export class ProgressionEngine {
     this.passAndPlayCount = 0;
     this.pensUsed = new Set(['reynolds045']);
     this.unlockedBadges = new Set();
+    this.stageStars = {};
+    this.claimedStarMilestones = new Set();
   }
 }

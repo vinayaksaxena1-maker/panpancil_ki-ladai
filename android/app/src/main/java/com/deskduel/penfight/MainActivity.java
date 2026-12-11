@@ -112,13 +112,22 @@ public class MainActivity extends Activity {
         }
     }
 
+    // Back button: the game is one page, so the page decides (js/back_nav.js -> window.pfHandleBack()).
+    // It closes the top-most popup/screen and returns "handled"; only on Home (pressed twice) it returns "exit".
+    // If the page is not ready or has no handler, fall back to the normal Android behaviour.
     @Override
     public void onBackPressed() {
-        if (mWebView != null && mWebView.canGoBack()) {
-            mWebView.goBack();
-        } else {
+        if (mWebView == null) {
             super.onBackPressed();
+            return;
         }
+        mWebView.evaluateJavascript(
+            "(function(){try{return window.pfHandleBack?window.pfHandleBack():'exit';}catch(e){return 'exit';}})()",
+            result -> {
+                if (result == null || "null".equals(result) || result.contains("exit")) {
+                    finish();
+                }
+            });
     }
 
     @Override

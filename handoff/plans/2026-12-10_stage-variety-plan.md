@@ -2,7 +2,7 @@
 
 **तारीख़:** 2026-12-10
 **लिखा:** Claude Code
-**Status:** DRAFT — user की मंज़ूरी का इंतज़ार
+**Status:** Phase A, B DONE (2026-12-11); Phase C **पूरा** DONE (2026-12-12, `change_notes/2026-12-12_stage-twists-phase-c-lite.md`; `rules.js` की permission मिली) — फ़ोन पर balance बाकी; Phase D बाद में
 
 ---
 
@@ -104,3 +104,29 @@ Phase B bina kisi locked file ke ho sakta hai.
 - [ ] Phase C ke liye `desk.js`, `bot.js`, `rules.js` kholne ki permission?
 - [ ] Stage-wise twists ki table theek hai, ya koi twist badalna hai?
 - [ ] Rival dialogue ka tone: mazakiya, ya thoda gussa / dhamki wala?
+- [ ] Neeche diye gaye **Antigravity Suggestions** mein se kaun-kaun se add karne hain?
+
+---
+
+## 9. Claude Code Review To-Do (Phase A & B Implemented — 2026-12-11)
+*Phase A (Stars System) aur Phase B (Rival Dialogue) implement ho chuke hain (`handoff/change_notes/2026-12-11_phase-a-b-stars-dialogue.md`). Claude Code ko neeche diye points check karne hain:*
+- [ ] `js/progression.js` & `js/storage.js`: `stageStars` (0–3★), `10/20/30` star milestones (`+100/+200/+350 XP`), aur Pass & Play stage-advance guard verify karna.
+- [ ] `js/match_result.js`, `index.html`, `css/match_result.css`: Match Result par `#rs-stars-card`, `#rs-rival-bubble`, aur Stage 11 `#rs-champion-card` ka mobile layout check karna.
+- [ ] `js/hud.js`, `css/hud.css`, `js/i18n.js`: Pre-match `#hud-rival-taunt` (3.2s non-blocking toast) aur 11 rivals × 3 languages dialogue check karna.
+- [ ] `android/app/src/main/assets/` parity verify karke naya commit / APK build decide karna.
+
+---
+
+## 8. Antigravity ke Suggestions (User Attraction & Risk Guardrail)
+*Added by Antigravity (2026-12-11) — abhi sirf proposal hai, implementation aapki approval ke baad:*
+
+1. **Star Milestone par Exclusive Cosmetic / Trail Reward (Phase A+):**
+   - Sirf `10/20/30 ⭐` par bonus XP kafi nahi lagta; `15 ⭐` ya `30 ⭐` par ek **exclusive Pen Trail / Aura** (e.g. *Fire / Neon Ink*) unlock karne se players purane stages par 3-star chase karne zaroor wapas aayenge.
+2. **Twist ke sath "Counter-Pen Tip" (VS Screen):**
+   - Jaise Stage 5 (*Phisalta desk*) par tip dikhe: *"Tip: High-grip / heavy pen use karo!"* — isse player Pen Pouch mein jaakar alag-alag pens try karega aur har pen ki value badhegi.
+3. **Final KO Comic Impact + "Next Rival" Instant Hook (Match Result):**
+   - Winning KO par 0.4s micro slow-mo + comic stamp (*"BAHAR!" / "KHATAM!"*), aur Result screen par **"Next Rival: Stage X"** preview button taaki player turant agla match shuru kare.
+4. **Daily Gully Challenge (Zero New Assets, High Retention):**
+   - Roz ek existing stage + random twist par bonus challenge (e.g. *"Aaj ka Challenge: Stage 3 Chhota Desk par 3-0 jeeto = 2x XP"*). Roz app kholne ki wajah banti hai.
+5. **⚠️ Technical Guardrail (Phase C se pehle zaroori):**
+   - Phase C (small desk, slippery/sticky friction, obstacles) shuru karne se pehle [2026-12-11_ui-engine-sound-audit.md](file:///d:/FInal/handoff/bug_reports/2026-12-11_ui-engine-sound-audit.md) ke **edge-hang (`0.35–0.37m`)** aur **collision impulse** bugs fix karna zaroori hai, warna chhote/slippery desk par pens kinare par atakne lagenge.

@@ -163,7 +163,9 @@
       state.visible = true;
       hudController.hydrateFromSave();
       hudController.setTurn(state.currentTurn);
-      hudController.startTimer();
+      // A new match starts without the last stage's twist sticker (launchStageMatch shows its own after show())
+      if (typeof hudController.showStageTwist === 'function') hudController.showStageTwist(null);
+      hudController.startTimer((window.gameEngine && window.gameEngine.turnTimeSec) || 165);
       emit('show');
     },
 
@@ -183,6 +185,7 @@
       }
       state.visible = false;
       hudController.stopTimer();
+      if (hudController.hideRivalTaunt) hudController.hideRivalTaunt();
       emit('hide');
     },
 
@@ -216,11 +219,21 @@
       if (!DOM.recessPill) cacheDOMElements();
       const pp = isPassPlay();
       if (DOM.recessPill) {
+        // Arcade (js/arcade.js) sets its own label through setStageLabel; null = normal stage text
+        const custom = (!pp && typeof state.stageLabelFn === 'function') ? state.stageLabelFn() : null;
         DOM.recessPill.textContent = pp
           ? T('hud.mode_pass', 'PASS & PLAY')
-          : `${T('gt.stage', 'STAGE')} ${String(stage).padStart(2, '0')} • ${T('hud.mode_bot', 'VS BOT')}`;
+          : (custom || `${T('gt.stage', 'STAGE')} ${String(stage).padStart(2, '0')} • ${T('hud.mode_bot', 'VS BOT')}`);
       }
       if (DOM.p2Tag) DOM.p2Tag.textContent = pp ? T('hud.p2_tag', 'P2') : T('hud.bot_tag', 'BOT');
+    },
+
+    /**
+     * Arcade: label function for the stage pill (re-run on language change). Pass null to go back to "STAGE xx".
+     */
+    setStageLabel: function(fn) {
+      state.stageLabelFn = (typeof fn === 'function') ? fn : null;
+      hudController.setStage(state.stageId || 1);
     },
 
     /**
@@ -467,8 +480,16 @@
         if (btn) btn.classList.toggle('is-on', d === curDiff);
       });
       // Bot difficulty means nothing in a 2-player match
+      // Arcade (js/arcade.js) fixes the bot level per level, so no difficulty switch there either
+      const inArcade = !!(window.gameEngine && window.gameEngine.arcadeLevel);
       const diffRow = document.getElementById('pause-diff-row');
-      if (diffRow) diffRow.style.display = isPassPlay() ? 'none' : '';
+      if (diffRow) diffRow.style.display = (isPassPlay() || inArcade) ? 'none' : '';
+      const quitLabel = DOM.pauseQuitBtn && DOM.pauseQuitBtn.querySelector('[data-i18n]');
+      if (quitLabel) {
+        const key = inArcade ? 'arcade.quit_levels' : 'pause.quit_btn';
+        quitLabel.setAttribute('data-i18n', key);
+        quitLabel.textContent = inArcade ? T(key, 'QUIT TO LEVELS') : T(key, 'QUIT TO HQ');
+      }
 
       // Hydrate Pause SFX Toggle state from AudioManager
       if (DOM.pauseSfxToggle) {
@@ -501,9 +522,9 @@
       }, 260);
       state.isPaused = false;
 
-      // Resume classroom ambience if sound is active
-      if (window.AudioManager && window.AudioManager.soundEnabled && window.AudioManager.isAmbienceActive && window.AudioManager.arenaAmbienceAudio) {
-        window.AudioManager.arenaAmbienceAudio.play().catch(() => {});
+      // Resume ambience only if sound is on, a match wants it and its volume is above 0
+      if (window.AudioManager && typeof window.AudioManager.resumeAmbienceIfAllowed === 'function') {
+        window.AudioManager.resumeAmbienceIfAllowed();
       }
 
       emit('resume');
@@ -515,6 +536,11 @@
     startTimer: function(totalSeconds = 165) {
       state.timerSeconds = totalSeconds;
       hudController.stopTimer();
+      // Show the new clock at once (it used to keep the old text until the first tick, e.g. 02:45 on a 60 s Speed Round)
+      if (!DOM.matchTimer) cacheDOMElements();
+      if (DOM.matchTimer) {
+        DOM.matchTimer.textContent = `${Math.floor(totalSeconds / 60).toString().padStart(2, '0')}:${(totalSeconds % 60).toString().padStart(2, '0')}`;
+      }
 
       state.timerInterval = setInterval(() => {
         if (state.isPaused) return;
@@ -607,7 +633,7 @@
       DOM.pauseRestartBtn.addEventListener('click', () => {
         hudController.closePauseModal();
         hudController.updateScore(0, 0, state.maxRounds);
-        hudController.startTimer(165);
+        hudController.startTimer((window.gameEngine && window.gameEngine.turnTimeSec) || 165);
         emit('restart');
       });
     }
@@ -673,11 +699,111 @@
     }
   }
 
+  // Long fighter names: shrink the font (down to 10px) until the name fits on one line; "…" only after that.
+  // Names are set from several places (hud.js and index.html), so a MutationObserver re-fits on every change.
+  function fitName(el) {
+    if (!el || !el.isConnected) return;
+    el.style.fontSize = '';
+    if (!el.clientWidth) return;
+    let size = parseFloat(getComputedStyle(el).fontSize) || 14;
+    while (el.scrollWidth > el.clientWidth + 1 && size > 10) {
+      size -= 0.5;
+      el.style.fontSize = size + 'px';
+    }
+  }
+  function fitAllNames() {
+    ['hud-p1-name', 'hud-p2-name'].forEach(id => fitName(document.getElementById(id)));
+  }
+  hudController.fitNames = fitAllNames;
+
+  // Phase B: Pre-match rival taunt toast (non-blocking, auto-hides in 3.2s)
+  let tauntTimer = null;
+  hudController.hideRivalTaunt = function() {
+    if (tauntTimer) { clearTimeout(tauntTimer); tauntTimer = null; }
+    const box = document.getElementById('hud-rival-taunt');
+    if (box) {
+      box.classList.remove('is-hiding');
+      box.style.display = 'none';
+    }
+  };
+  hudController.showRivalTaunt = function(stageId) {
+    const box = document.getElementById('hud-rival-taunt');
+    if (!box || typeof window.pfRivalDialogue !== 'function') return;
+    const line = window.pfRivalDialogue(stageId, 'taunt');
+    if (!line) return;
+    if (tauntTimer) { clearTimeout(tauntTimer); tauntTimer = null; }
+    const opp = (typeof window.pfCampaignOpponent === 'function' && window.pfCampaignOpponent(stageId)) || {};
+    const nameEl = document.getElementById('hud-taunt-name');
+    const lineEl = document.getElementById('hud-taunt-line');
+    const avaEl = document.getElementById('hud-taunt-avatar');
+    if (nameEl) nameEl.textContent = (opp.name || `STAGE ${stageId}`).toUpperCase();
+    if (lineEl) lineEl.textContent = `"${line}"`;
+    if (avaEl && typeof window.pfRivalAvatar === 'function') {
+      avaEl.src = window.pfRivalAvatar(stageId);
+    }
+    box.classList.remove('is-hiding');
+    box.style.display = 'flex';
+    tauntTimer = setTimeout(() => {
+      box.classList.add('is-hiding');
+      setTimeout(() => {
+        if (box.classList.contains('is-hiding')) {
+          box.style.display = 'none';
+          box.classList.remove('is-hiding');
+        }
+      }, 260);
+    }, 3200);
+  };
+  // Stage twist sticker (Story stages 4-11): "⚠ SLIPPERY DESK!" + a counter tip, shown for 4.5 s at match start
+  let twistTimer = null;
+  hudController.showStageTwist = function(twist) {
+    const box = document.getElementById('hud-twist-chip');
+    if (!box) return;
+    if (twistTimer) { clearTimeout(twistTimer); twistTimer = null; }
+    if (!twist) { box.style.display = 'none'; return; }
+    const T = (k, fb) => (typeof window.t === 'function' && window.t(k) !== k) ? window.t(k) : fb;
+    const FB = {
+      boss: ['👑 BOSS PEN!', 'Heavier and faster. Hit it head-on.'],
+      final_boss: ['👑 FINAL BOSS!', 'Heaviest pen, small desk, Hard AI. Stay away from the edges.'],
+      small: ['📏 SMALL DESK!', 'Edges are close. Control your power.'],
+      double_flick: ['⚡ DOUBLE FLICK BOSS!', 'Once a round the rival flicks twice. Stay central.'],
+      slippery: ['⚠ SLIPPERY DESK!', 'Pens slide far. Use less power.'],
+      sticky: ['⚠ STICKY DESK!', 'Pens stop early. Flick harder.'],
+      obstacle: ['🧽 ERASER ON THE DESK!', 'Hide behind it or bank around it.'],
+      obstacles2: ['🧽 TWO ERASERS!', 'Find the open lane first.'],
+      speed: ['⏱ SPEED ROUND!', 'Only 60 seconds. No time to think.']
+    };
+    const fb = FB[twist.id] || ['⚠ TWIST!', ''];
+    const tEl = document.getElementById('hud-twist-title');
+    const dEl = document.getElementById('hud-twist-tip');
+    if (tEl) tEl.textContent = T('twist.' + twist.id, fb[0]);
+    if (dEl) dEl.textContent = T('twist.' + twist.id + '_tip', fb[1]);
+    box.classList.remove('is-hiding');
+    box.style.display = 'flex';
+    twistTimer = setTimeout(() => {
+      box.classList.add('is-hiding');
+      setTimeout(() => {
+        if (box.classList.contains('is-hiding')) { box.style.display = 'none'; box.classList.remove('is-hiding'); }
+      }, 260);
+    }, 4500);
+  };
+  function watchNames() {
+    if (typeof MutationObserver !== 'function') return;
+    const mo = new MutationObserver(() => requestAnimationFrame(fitAllNames));
+    ['hud-p1-name', 'hud-p2-name'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) mo.observe(el, { childList: true, characterData: true, subtree: true });
+    });
+    hudController.on('show', () => requestAnimationFrame(fitAllNames));
+    window.addEventListener('resize', () => requestAnimationFrame(fitAllNames));
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitAllNames);
+  }
+
   // Auto-init on DOMContentLoaded or immediate if already loaded
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', bindEventListeners);
+    document.addEventListener('DOMContentLoaded', () => { bindEventListeners(); watchNames(); });
   } else {
     bindEventListeners();
+    watchNames();
   }
 
   // Expose global controller
