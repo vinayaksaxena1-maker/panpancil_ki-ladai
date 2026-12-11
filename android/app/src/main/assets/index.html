@@ -2329,6 +2329,9 @@
           window.gameEngine.setGameMode('bot');
           window.gameEngine.changePen('player', equippedPenKey);
           window.gameEngine.changePen('opponent', mappedPen);
+          if (window.gameEngine.botAI && typeof window.gameEngine.botAI.setStageScale === 'function') {
+            window.gameEngine.botAI.setStageScale(stageId);
+          }
           window.gameEngine.resetSandbox();
         }
         window.hideCampaignMap();
@@ -3512,6 +3515,9 @@
           window.gameEngine.changePen('player', equippedPenKey);
           window.gameEngine.changePen('opponent', rivalPenKey);
           window.gameEngine.setGameMode('bot');
+          if (window.gameEngine.botAI && typeof window.gameEngine.botAI.setStageScale === 'function') {
+            window.gameEngine.botAI.setStageScale(null);
+          }
           window.gameEngine.resetSandbox();
         }
         window.hideMatchSetup();
@@ -3727,7 +3733,7 @@
   <script src="./js/match_result.js?v=gmg_p3"></script>
   <script src="./js/trophy_cabinet.js?v=gmg_rs1"></script>
   <script src="./js/attendance_ui.js?v=gmg_ld1"></script>
-  <script type="module" src="./js/main.js?v=phys_p4"></script>
+  <script type="module" src="./js/main.js?v=phys_p5"></script>
 </body>
 </html>
 

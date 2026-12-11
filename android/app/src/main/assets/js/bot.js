@@ -51,8 +51,19 @@ export const DIFFICULTY_PRESETS = {
 export class PCOpponentController {
   constructor(options = {}) {
     this.difficulty = options.difficulty || 'normal';
+    this.stageScale = 1.0;
     this.isThinking = false;
     this.lastShotData = null;
+  }
+
+  setStageScale(stageId) {
+    if (stageId == null || !Number.isFinite(Number(stageId))) {
+      this.stageScale = 1.0;
+    } else {
+      const id = Math.max(1, Math.min(11, Number(stageId)));
+      this.stageScale = 1.12 - 0.024 * (id - 1);
+    }
+    return this.stageScale;
   }
 
   setDifficulty(mode) {
@@ -126,8 +137,13 @@ export class PCOpponentController {
       dir.applyAxisAngle(new THREE.Vector3(0, 1, 0), flankRad);
     }
 
-    // 2. Angular Aim Spread Error
-    const aimSpreadRad = preset.aimSpreadDeg * Math.PI / 180;
+    // 2. Angular Aim Spread Error (scaled by stageScale)
+    const scale = this.stageScale ?? 1.0;
+    const aimSpreadDeg = preset.aimSpreadDeg * scale;
+    const powerNoise = preset.powerNoise * scale;
+    const mistakeChance = preset.mistakeChance * scale * scale;
+
+    const aimSpreadRad = aimSpreadDeg * Math.PI / 180;
     const aimErrorRad = (Math.random() - 0.5) * 2 * aimSpreadRad;
     dir.applyAxisAngle(new THREE.Vector3(0, 1, 0), aimErrorRad);
 
@@ -142,12 +158,12 @@ export class PCOpponentController {
     }
 
     // Human-like occasional weak mistake shot
-    if (Math.random() < preset.mistakeChance) {
+    if (Math.random() < mistakeChance) {
       power *= 0.5 + Math.random() * 0.2;
     }
 
     // Power noise
-    power *= 1 + (Math.random() - 0.5) * 2 * preset.powerNoise;
+    power *= 1 + (Math.random() - 0.5) * 2 * powerNoise;
     power = Math.min(1, Math.max(0.08, power));
 
     // 4. Self-Preservation (all 4 desk edges)
