@@ -3,7 +3,7 @@ import RAPIER from 'rapier';
 import { createDeskMesh, updateBlackboardDisplay } from './desk.js?v=gmg_p2';
 import { PEN_CONFIGS, createPenMesh } from './pens.js?v=pbr_restitution_048';
 import { synth } from './sound.js';
-import { ProgressionEngine, CAMPAIGN_STAGES, BADGES, LEVELS } from './progression.js?v=p2_s4';
+import { ProgressionEngine, CAMPAIGN_STAGES, BADGES, LEVELS } from './progression.js?v=gmg_st2';
 import { storage } from './storage.js?v=gmg_fix1';
 import { MatchRules, MatchState } from './rules.js?v=p3_s17_alt_turns';
 import { PCOpponentController } from './bot.js?v=p3_s20_friction060';
@@ -81,6 +81,8 @@ class GameEngine {
     // Hydrate game mode & difficulty
     const initialMode = savedState.settings.mode || 'bot';
     const initialDiff = savedState.settings.difficulty || 'normal';
+    // Keep the engine's difficulty in step with the bot, so stars/XP use the real difficulty after a restart
+    this.difficulty = initialDiff;
 
     // Phase 2 Step 2.2: Mathematical Bot AI Controller
     this.botAI = new PCOpponentController({ difficulty: initialDiff, thinkTimeMs: 800, deskFriction: DESK_FRICTION });

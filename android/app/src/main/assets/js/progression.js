@@ -270,6 +270,11 @@ export class ProgressionEngine {
       ? { ...initialState.stageStars }
       : {};
     this.claimedStarMilestones = new Set(initialState.claimedStarMilestones || []);
+    // Saves from before the stars system: every stage below the highest unlocked one was already won,
+    // so it counts as 1 star (same as the Gauntlet map shows) for totals and star milestones.
+    for (let id = 1; id < this.highestStageUnlocked && id <= CAMPAIGN_STAGES.length; id++) {
+      if (this.stageStars[id] === undefined) this.stageStars[id] = 1;
+    }
   }
 
   getCurrentLevel() {
@@ -359,8 +364,8 @@ export class ProgressionEngine {
       if (difficulty === 'hard') earnedXp += 30;
       else if (difficulty === 'normal') earnedXp += 15;
 
-      // Stage completion bonus
-      earnedXp += Math.min(stageId * 15, 150);
+      // Stage completion bonus (Gauntlet / bot matches only; Pass & Play has no stage)
+      if (mode === 'bot') earnedXp += Math.min(stageId * 15, 150);
 
       // Phase A: Stage Stars (0-3) & Milestones (10/20/30 stars) for bot/campaign matches
       if (mode === 'bot') {
