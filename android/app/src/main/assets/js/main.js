@@ -6,7 +6,7 @@ import { synth } from './sound.js';
 import { ProgressionEngine, CAMPAIGN_STAGES, BADGES, LEVELS } from './progression.js?v=gmg_st2';
 import { storage } from './storage.js?v=gmg_fix1';
 import { MatchRules, MatchState } from './rules.js?v=p3_s17_alt_turns';
-import { PCOpponentController } from './bot.js?v=p3_s20_friction060';
+import { PCOpponentController } from './bot.js?v=phys_p4';
 
 // Table dimensions (meters) - Vertical Student Duel Desk (0.70m x 1.00m)
 const DESK_WIDTH = 0.70;      // 70 cm width (X-axis, East-West)
