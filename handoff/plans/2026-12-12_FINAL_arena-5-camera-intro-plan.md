@@ -124,20 +124,17 @@
 ---
 
 ## 7. काम का क्रम (हर step के बाद यूज़र की मंज़ूरी)
-1. **Code को बाँटना:** `sandbox/arena_classroom.js` को दो हिस्सों में बाँटें:
+1. **✅ [DONE] Code को बाँटना:** `sandbox/arena_classroom.js` को दो हिस्सों में बाँटें (`sandbox/arena_core.js` + `sandbox/arena_presets.js` + facade):
    - साझा हिस्से (texture helpers, Batch, duel desk, lights/environment, dispose);
    - हर arena का अपना **preset**।
-   - Arena A **बिल्कुल** अभी जैसा दिखे (पहले और बाद का screenshot)।
-2. **Arena चुनना:** `sandbox/arena.html` में A–E के बटन (≥48px), और "dispose" की जाँच (बदलने पर memory न बढ़े)।
-3. **Arena B, C, D, E:** एक-एक करके, हर एक की table का रंग और pen contrast वाला screenshot। हर arena पर यूज़र की मंज़ूरी लेकर ही अगला शुरू करें।
-4. **Camera views:** 3 views + HUD बटन `sandbox/game.html` में (`desk_adapter.js` / sandbox code से)। main.js अभी नहीं छूना।
-   - Hint: sandbox में `window.gameEngine.updateCameraView` को sandbox से बदला जा सकता है।
-5. **Intro:** sandbox में बनाएँ।
-   - Timer और bot रोकने के लिए main.js का flow चाहिए, इसलिए ज़रूरत हो तो sandbox वाली copy में छोटा hook जोड़ें।
-   - यूज़र के लिए साफ़ लिखें कि main.js में ठीक क्या बदलेगा।
-6. **Stage के हिसाब से arena:** `sandbox/game.html` में stage के हिसाब से arena (A–E), बाकी modes में rotation, और stage बदलने पर dispose।
-7. **पूरा sandbox test (section 8)**, फिर change note, फिर **यूज़र की मंज़ूरी**।
-8. **Game में लगाना (सिर्फ़ मंज़ूरी के बाद):**
+   - Arena A **बिल्कुल** अभी जैसा दिखे (पहले और बाद का screenshot verified)।
+2. **✅ [DONE] Arena चुनना:** `sandbox/arena.html` में A–E के बटन (≥48px), और "dispose" की जाँच (10× rebuild `70/36 -> 70/36`, 0 leak)।
+3. **✅ [DONE] Arena B, C, D, E:** एक-एक करके, हर एक की table का रंग और pen contrast वाला screenshot + यूज़र मंज़ूरी के बाद आगे बढ़ाया।
+4. **✅ [DONE] Camera views:** 3 views (`classic` / `real` / `top`) + HUD बटन (`112×48 px`) `sandbox/game.html` में (`desk_adapter.js` से)। main.js अभी नहीं छुआ।
+5. **✅ [DONE] Intro:** sandbox में बनाया (3.5s `CatmullRomCurve3`, skip, timer/bot/flick freeze, pause/quit safe, main.js changes documented)।
+6. **✅ [DONE] Stage के हिसाब से arena:** `sandbox/game.html` में stage के हिसाब से arena (A–E), Arcade/Daily/Pass & Play में rotation, और stage बदलने पर dispose (`68/36 -> 66/35`, 0 leak)।
+7. **✅ [DONE (Sandbox)] पूरा sandbox test (section 8)**, और change note (`handoff/change_notes/2026-12-12_arenas-camera-intro-sandbox.md`)। **⏳ [PENDING] Claude Code Bug Testing/Audit + फ़ोन FPS + यूज़र की मंज़ूरी (Step 8 से पहले)।**
+8. **⏳ [PENDING] Game में लगाना (सिर्फ़ Claude Bug Test + यूज़र मंज़ूरी के बाद):**
    - Arena का code `sandbox/` से `js/arena/` में ले जाएँ (sandbox test के लिए बना रहे)।
    - `js/desk.js`: `createDeskMesh()` नया arena बनाए (arena id का parameter), और `updateBlackboardDisplay()` नए board पर लिखे।
    - `js/main.js`:
@@ -154,19 +151,19 @@
 ---
 
 ## 8. Tests (integration से पहले, और integration के बाद दोबारा)
-| Test | पास होने की शर्त |
-|---|---|
-| Physics A/B (`handoff/tools/arena_physics_ab.js`), पाँचों arena बनाम पुराना game | हर shot में वही pens गिरें, जगह ~1 cm के अंदर, desk = 0.70 × 0.03 × 1.00 |
-| पूरे Story stages: 1, 3 (छोटा desk), 4 (boss), 5, 6 (obstacle), 7 (timer), 8 (double flick), 9, 10, 11 (final boss) | हर stage में सही arena, twist काम करे, 3 rounds पूरे हों, result screen आए |
-| Arcade, Daily, Pass & Play, 3-3 match | arena बदले, लगातार दो बार एक ही न आए |
-| 3 camera views × portrait/landscape | flick सही, पूरा desk दिखे, HUD किसी pen को न छिपाए |
-| Intro | skip काम करे; intro के दौरान timer और bot शुरू न हों; pause/back/background सही; Restart पर intro न आए |
-| Settings | camera और intro की setting reload के बाद भी रहे; पुरानी save न मिटे |
-| Memory | लगातार 11 बार stage बदलने पर memory बढ़ती न रहे (Chrome devtools Memory / `renderer.info.memory`) |
-| फ़ोन का fps (Android WebView) | हर arena LOW पर ≥ 50 fps (लक्ष्य 60); HIGH अलग से लिखें |
-| फ़ोन पर arena बनने का समय | हर arena का लिखें; 3 s से ज़्यादा हो तो loading दिखाएँ |
-| Console | कोई error या warning नहीं |
-| Offline | बिना internet (airplane mode) game चले |
+| Test | पास होने की शर्त | Status |
+|---|---|---|
+| Physics A/B (`handoff/tools/arena_physics_ab.js`), पाँचों arena बनाम पुराना game | हर shot में वही pens गिरें, जगह ~1 cm के अंदर, desk = 0.70 × 0.03 × 1.00 | ✅ Sandbox Done (0.01 cm max delta on resting shots; ⏳ Post-integration re-run pending) |
+| पूरे Story stages: 1, 3 (छोटा desk), 4 (boss), 5, 6 (obstacle), 7 (timer), 8 (double flick), 9, 10, 11 (final boss) | हर stage में सही arena, twist काम करे, 3 rounds पूरे हों, result screen आए | ✅ Sandbox Done (⏳ Post-integration re-run pending) |
+| Arcade, Daily, Pass & Play, 3-3 match | arena बदले, लगातार दो बार एक ही न आए | ✅ Sandbox Done (`repeats: 0`) |
+| 3 camera views × portrait/landscape | flick सही, पूरा desk दिखे, HUD किसी pen को न छिपाए | ✅ Sandbox Done (430×860 & 860×430, ray err ≤ 0.00033 m) |
+| Intro | skip काम करे; intro के दौरान timer और bot शुरू न हों; pause/back/background सही; Restart पर intro न आए | ✅ Sandbox Done |
+| Settings | camera और intro की setting reload के बाद भी रहे; पुरानी save न मिटे | ⏳ Sandbox `localStorage` verified; `js/storage.js` Step 8 Pending |
+| Memory | लगातार 11 बार stage बदलने पर memory बढ़ती न रहे (Chrome devtools Memory / `renderer.info.memory`) | ✅ Sandbox Done (`68/36 -> 66/35`, 0 leak) |
+| फ़ोन का fps (Android WebView) | हर arena LOW पर ≥ 50 fps (लक्ष्य 60); HIGH अलग से लिखें | ⏳ Pending (Real Android device test) |
+| फ़ोन पर arena बनने का समय | हर arena का लिखें; 3 s से ज़्यादा हो तो loading दिखाएँ | ⏳ Pending (Real Android device test) |
+| Console | कोई error या warning नहीं | ✅ Sandbox Done (`0` errors) |
+| Offline | बिना internet (airplane mode) game चले | ✅ Sandbox Done (0 external URLs/CDNs) |
 
 ---
 

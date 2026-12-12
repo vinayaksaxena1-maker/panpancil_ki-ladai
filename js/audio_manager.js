@@ -12,6 +12,10 @@ class AudioManager {
 
     this.unlocked = false;
     this.channelPools = {};
+    // cheer.mp3 is 20 s and boo.mp3 5 s long: play only a short burst, then fade out
+    this.resultSoundMs = 2500;
+    this.resultFadeMs = 600;
+    this._resultTimers = [];
     this.arenaAmbienceAudio = null;
     this.isDucked = false;
     this.isAmbienceActive = false;
@@ -85,6 +89,7 @@ class AudioManager {
     const goBackground = () => {
       // App minimized, screen locked or page hidden: pause background audio
       if (this.arenaAmbienceAudio) this.arenaAmbienceAudio.pause();
+      this.stopResultSounds(0);
       if (audioSynth.ctx && audioSynth.ctx.state === 'running') audioSynth.ctx.suspend().catch(() => {});
     };
     const comeBack = () => {
@@ -273,13 +278,58 @@ class AudioManager {
   }
 
   playRoundWin() {
+    this.stopResultSounds(0);
     this.duckAmbience(1800);
     this.play('round_win');
+    this._scheduleResultFade('round_win');
   }
 
   playRoundLoss() {
+    this.stopResultSounds(0);
     this.duckAmbience(1500);
     this.play('round_loss');
+    this._scheduleResultFade('round_loss');
+  }
+
+  // Fade the cheer / boo out after a short burst (the recordings are much longer than a round break)
+  _scheduleResultFade(key) {
+    const t = setTimeout(() => {
+      this._resultTimers = this._resultTimers.filter((x) => x !== t);
+      this._fadeOutPool(key, this.resultFadeMs);
+    }, this.resultSoundMs);
+    this._resultTimers.push(t);
+  }
+
+  // Stop the cheer / boo: next round, pause, quit, background. fadeMs 0 = at once.
+  stopResultSounds(fadeMs = 250) {
+    this._resultTimers.forEach((t) => clearTimeout(t));
+    this._resultTimers = [];
+    this._fadeOutPool('round_win', fadeMs);
+    this._fadeOutPool('round_loss', fadeMs);
+  }
+
+  _fadeOutPool(key, fadeMs) {
+    const pool = this.channelPools[key];
+    if (!pool) return;
+    pool.channels.forEach((ch) => {
+      if (ch._pfFade) { clearInterval(ch._pfFade); ch._pfFade = null; }
+      if (ch.paused) return;
+      if (!fadeMs || fadeMs <= 0) { ch.pause(); return; }
+      const startVol = ch.volume;
+      const steps = Math.max(1, Math.round(fadeMs / 40));
+      let i = 0;
+      ch._pfFade = setInterval(() => {
+        i++;
+        if (i >= steps || ch.paused) {
+          clearInterval(ch._pfFade);
+          ch._pfFade = null;
+          ch.pause();
+          ch.volume = startVol;
+          return;
+        }
+        ch.volume = Math.max(0, startVol * (1 - i / steps));
+      }, 40);
+    });
   }
 
   playBell() {

@@ -2,11 +2,11 @@ import * as THREE from 'three';
 import RAPIER from 'rapier';
 import { createDeskMesh, updateBlackboardDisplay, createDeskObstacleMesh, DESK_OBSTACLE_SIZES } from './desk.js?v=c2';
 import { PEN_CONFIGS, createPenMesh, applyPenSkin } from './pens.js?v=skin1';
-import { synth } from './sound.js?v=e5';
+import { synth } from './sound.js?v=s1';
 import { ProgressionEngine, CAMPAIGN_STAGES, BADGES, LEVELS } from './progression.js?v=gmg_st2';
 import { storage } from './storage.js?v=gmg_fix1';
 import { MatchRules, MatchState } from './rules.js?v=c2';
-import { PCOpponentController } from './bot.js?v=c2';
+import { PCOpponentController } from './bot.js?v=c4';
 
 // Table dimensions (meters) - Vertical Student Duel Desk (0.70m x 1.00m)
 const DESK_WIDTH = 0.70;      // 70 cm width (X-axis, East-West)
@@ -564,8 +564,12 @@ class GameEngine {
           window.hudController.setTurn('P1');
         }
       });
+      window.hudController.on('pause', () => {
+        if (synth && synth.manager && typeof synth.manager.stopResultSounds === 'function') synth.manager.stopResultSounds();
+      });
       window.hudController.on('quit', () => {
         this.clearTimers();
+        if (synth && synth.manager && typeof synth.manager.stopResultSounds === 'function') synth.manager.stopResultSounds(0);
         if (window.hudController) window.hudController.hide();
         if (this.arcadeLevel && window.arcadeController) window.arcadeController.onQuit();
         else if (window.showMainMenu) window.showMainMenu();
@@ -838,13 +842,14 @@ class GameEngine {
       if (synth && synth.manager) synth.manager.playRoundWin();
       updateBlackboardDisplay(`${p1Label} WINS MATCH! [${outcome.score.player} - ${outcome.score.opponent}]`);
     } else if (outcome.type === 'MATCH_WIN_OPPONENT') {
-      if (synth && synth.manager) synth.manager.playRoundLoss();
+      // Pass & Play: P2 winning is a win too, so cheer instead of boo
+      if (synth && synth.manager) { if (is2P) synth.manager.playRoundWin(); else synth.manager.playRoundLoss(); }
       updateBlackboardDisplay(`${p2Label} WINS MATCH! [${outcome.score.opponent} - ${outcome.score.player}]`);
     } else if (outcome.winner === 'player') {
       if (synth && synth.manager) synth.manager.playRoundWin();
       updateBlackboardDisplay(`ROUND WON! [${p1Label}: ${outcome.score.player} - ${outcome.score.opponent}]`);
     } else if (outcome.winner === 'opponent') {
-      if (synth && synth.manager) synth.manager.playRoundLoss();
+      if (synth && synth.manager) { if (is2P) synth.manager.playRoundWin(); else synth.manager.playRoundLoss(); }
       updateBlackboardDisplay(`ROUND WON! [${p2Label}: ${outcome.score.opponent} - ${outcome.score.player}]`);
     } else if (outcome.type === 'BONUS_FLICK') {
       updateBlackboardDisplay('DOUBLE FLICK!');
@@ -1220,6 +1225,8 @@ class GameEngine {
 
   resetRound() {
     this.clearTimers();
+    // the last round's cheer / boo must not carry into the new round
+    if (synth && synth.manager && typeof synth.manager.stopResultSounds === 'function') synth.manager.stopResultSounds();
     this.isSimulating = false;
     this.simElapsed = 0;
     this.stableStartSimTime = 0;
