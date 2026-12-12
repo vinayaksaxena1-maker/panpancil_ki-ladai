@@ -57,3 +57,19 @@
 - [ ] Story: jeet/haar ke card par band ho, aur REMATCH par wapas aaye
 - [ ] Gauntlet WARMUP ke baad map par band rahe
 - [ ] Home, HQ, Settings aur Arena tab par koi ambience na ho
+
+## Update 2026-12-13: bhanbhanahat band (Test 5)
+- User ne Test 5 mein kaha ki ye awaaz bahut kharab lagti hai, isliye ise band kar diya.
+- Abhi match bina background awaaz ke chalega. Shot, hit, cheer aur boo pehle jaise bajte rahenge.
+- `js/audio_manager.js` (`?v=s5`):
+  - `GENERATED_AMBIENCE = false`, isliye `startArenaAmbience()` koi generated loop nahi banata;
+  - app khulte hi loop banana (idle prebuild) bhi hata diya.
+- Generator ka code abhi rakha hai; music files lagne ke baad hata denge.
+- Agla kadam: `handoff/plans/2026-12-13_arena-music-request.md` (Antigravity arena music laayega).
+- Versions: `sound.js?v=s5`, `main.js?v=c13`. Android copy aur `sandbox/game.html` bhi update.
+- Browser jaanch: Story match mein ambience object nahi bana; console mein koi naya error nahi.
+
+### Antigravity test
+- [ ] Match mein koi background bhanbhanahat na ho
+- [ ] Pen ki awaaz, hit, cheer aur boo theek bajein
+- [ ] Settings ka ambience toggle dabane se kuch na toote
