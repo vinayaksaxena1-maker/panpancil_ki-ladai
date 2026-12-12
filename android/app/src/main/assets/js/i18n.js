@@ -241,6 +241,18 @@
         "s_sfx": "FLICK & HIT SFX",
         "s_test": "TEST",
         "s_amb": "CROWD AMBIENCE",
+        "s_cam": "CAMERA",
+        "s_cam_view": "MATCH VIEW",
+        "cam_classic": "CLASSIC",
+        "cam_real": "REAL",
+        "cam_top": "TOP",
+        "s_intro": "MATCH INTRO",
+        "intro_skip": "TAP ANYWHERE TO SKIP",
+        "arena_A": "CLASS 7",
+        "arena_B": "LUNCH BREAK",
+        "arena_C": "CLASS 8",
+        "arena_D": "STAFF ROOM CORRIDOR",
+        "arena_E": "SCHOOL HALL FINAL",
         "s_rules": "FIGHT RULES",
         "r1_t": "Off the desk = round lost",
         "r1_d": "If your pen falls off the desk, your rival takes the round.",
@@ -796,6 +808,18 @@
         "s_sfx": "FLICK & HIT SFX",
         "s_test": "TEST",
         "s_amb": "CROWD KA SHOR",
+        "s_cam": "CAMERA",
+        "s_cam_view": "MATCH KA VIEW",
+        "cam_classic": "CLASSIC",
+        "cam_real": "ASLI",
+        "cam_top": "UPAR SE",
+        "s_intro": "MATCH INTRO",
+        "intro_skip": "SKIP KARNE KE LIYE KAHIN BHI TAP KARO",
+        "arena_A": "CLASS 7",
+        "arena_B": "LUNCH BREAK",
+        "arena_C": "CLASS 8",
+        "arena_D": "STAFF ROOM KA CORRIDOR",
+        "arena_E": "SCHOOL HALL FINAL",
         "s_rules": "LADAI KE NIYAM",
         "r1_t": "Desk se gira = round gaya",
         "r1_d": "Tumhara pen desk se gira toh round rival ka.",
@@ -1351,6 +1375,18 @@
         "s_sfx": "फ्लिक और टक्कर की आवाज़",
         "s_test": "टेस्ट",
         "s_amb": "भीड़ का शोर",
+        "s_cam": "कैमरा",
+        "s_cam_view": "मैच का व्यू",
+        "cam_classic": "क्लासिक",
+        "cam_real": "असली",
+        "cam_top": "ऊपर से",
+        "s_intro": "मैच इंट्रो",
+        "intro_skip": "छोड़ने के लिए कहीं भी टैप करें",
+        "arena_A": "कक्षा 7",
+        "arena_B": "लंच ब्रेक",
+        "arena_C": "कक्षा 8",
+        "arena_D": "स्टाफ़ रूम का गलियारा",
+        "arena_E": "स्कूल हॉल फ़ाइनल",
         "s_rules": "लड़ाई के नियम",
         "r1_t": "डेस्क से गिरा = राउंड गया",
         "r1_d": "तुम्हारा पेन डेस्क से गिरा तो राउंड प्रतिद्वंद्वी का।",
@@ -2015,6 +2051,7 @@
     } catch (e) {}
 
     translateDOM();
+    if (typeof window.pfSyncCameraSettings === 'function') window.pfSyncCameraSettings();   // HUD camera button label
 
     if (window.hudController && typeof window.hudController.onLanguageChange === 'function') {
       window.hudController.onLanguageChange(targetLang);
@@ -2052,6 +2089,7 @@
     } catch (e) {}
 
     translateDOM();
+    if (typeof window.pfSyncCameraSettings === 'function') window.pfSyncCameraSettings();   // HUD camera button label
 
     if (window.hudController && typeof window.hudController.onLanguageChange === 'function') {
       window.hudController.onLanguageChange(lang);

@@ -204,3 +204,16 @@
 .bh-taunt__body { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .bh-taunt__name { color: var(--bh-mustard, #ffc107); font-size: 9.5px; }
 .bh-taunt__line { margin: 0; font-size: 12px; line-height: 15px; color: var(--bh-on, #f5f5f5); font-style: italic; }
+
+/* ---- Step 8 part 2: camera view button + match intro banner (js/arena/arena_game.js) ---- */
+.bh-root .hud-cam-btn { position: absolute; right: 10px; bottom: calc(64px + env(safe-area-inset-bottom)); z-index: 65; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 104px; min-height: 48px; padding: 0 12px; border: 2px solid var(--bh-ink, #000); border-radius: 6px; box-shadow: 3px 3px 0 var(--bh-ink, #000); background: var(--bh-mustard, #ffc107); color: #000; font: 800 11px/1 system-ui, sans-serif; letter-spacing: .05em; text-transform: uppercase; pointer-events: auto; touch-action: manipulation; cursor: pointer; }
+.bh-root .hud-cam-btn .pf-icon { font-size: 18px; }
+.bh-root .hud-cam-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--bh-ink, #000); }
+.hud-intro-banner { position: absolute; left: 50%; bottom: calc(120px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 70; display: none; align-items: center; gap: 10px; padding: 8px 14px; border: 2px solid #000; border-radius: 8px; background: rgba(19, 19, 22, 0.92); color: #fff; box-shadow: 4px 4px 0 #000; pointer-events: none; min-width: min(280px, 90%); max-width: 90%; font-family: system-ui, sans-serif; }
+.hud-intro-banner.is-on { display: flex; }
+.hud-intro-banner img { width: 40px; height: 40px; border-radius: 5px; object-fit: cover; border: 2px solid var(--bh-mustard, #ffc107); }
+.hud-intro-banner img[hidden] { display: none; }
+.hud-intro-banner__txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+#hud-intro-stage { font-size: 10px; font-weight: 800; letter-spacing: .08em; color: var(--bh-mustard, #ffc107); text-transform: uppercase; }
+#hud-intro-rival { font-size: 14px; font-weight: 900; font-style: italic; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#hud-intro-skip { font-size: 9px; font-weight: 700; color: #4dd0e1; letter-spacing: .08em; }

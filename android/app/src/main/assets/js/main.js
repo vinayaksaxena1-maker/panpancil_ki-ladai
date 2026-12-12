@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import RAPIER from 'rapier';
 // The 5 arenas (js/arena/): createDeskMesh/updateBlackboardDisplay come from arena_game.js, which re-exports desk.js
-import { createDeskMesh, updateBlackboardDisplay, createDeskObstacleMesh, DESK_OBSTACLE_SIZES, attachArena, switchArenaForMode, updateArena } from './arena/arena_game.js?v=g1';
+import { createDeskMesh, updateBlackboardDisplay, createDeskObstacleMesh, DESK_OBSTACLE_SIZES, attachArena, switchArenaForMode, updateArena, applyCameraView, startMatchIntro } from './arena/arena_game.js?v=g4';
 import { PEN_CONFIGS, createPenMesh, applyPenSkin } from './pens.js?v=skin1';
 import { synth } from './sound.js?v=s5';
 import { ProgressionEngine, CAMPAIGN_STAGES, BADGES, LEVELS } from './progression.js?v=gmg_st2';
-import { storage } from './storage.js?v=gmg_fix1';
+import { storage } from './storage.js?v=cam1';
 import { MatchRules, MatchState } from './rules.js?v=c2';
 import { PCOpponentController } from './bot.js?v=c4';
 
@@ -339,27 +339,9 @@ class GameEngine {
     this.animate();
   }
 
+  // Classic (default) = the old camera, exactly; Real and Top from Settings / the HUD button (js/arena/arena_game.js)
   updateCameraView() {
-    const aspect = window.innerWidth / window.innerHeight;
-    this.camera.aspect = aspect;
-
-    if (aspect >= 1.2) {
-      // Landscape (PC / Laptop - exact penfight.xyz framing)
-      this.camera.fov = 55;
-      this.camera.position.set(0, 0.90, 1.05);
-      this.camera.lookAt(0, 0.08, -0.16);
-    } else if (aspect <= 0.75) {
-      // Portrait (Mobile)
-      this.camera.fov = 66;
-      this.camera.position.set(0, 1.05, 0.94);
-      this.camera.lookAt(0, 0.10, -0.18);
-    } else {
-      // Tablet / Medium
-      this.camera.fov = 60;
-      this.camera.position.set(0, 0.95, 1.02);
-      this.camera.lookAt(0, 0.08, -0.18);
-    }
-    this.camera.updateProjectionMatrix();
+    applyCameraView(this.camera);
   }
 
   syncUIWithStorage() {
@@ -402,6 +384,8 @@ class GameEngine {
     // after resetRound(): its clearTimers() would cancel this blackboard clear
     this._later(() => updateBlackboardDisplay(null), 1500);
     this.updateTurnBadge();
+    // Match intro (if on): flies around the arena; flick, turn timer and the bot's first shot wait for it
+    startMatchIntro(this);
   }
 
   spawnPen(config, pos, rotY) {
