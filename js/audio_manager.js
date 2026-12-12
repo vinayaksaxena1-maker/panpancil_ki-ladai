@@ -81,6 +81,9 @@ class AudioManager {
     this.resultSoundMs = 2500;
     this.resultFadeMs = 600;
     this._resultTimers = [];
+    // Cheer / boo decoded once into WebAudio buffers (see _playResultClip)
+    this._clips = {};
+    this._activeClips = [];
     this.arenaAmbienceAudio = null;
     this.isDucked = false;
     this.isAmbienceActive = false;
@@ -124,6 +127,7 @@ class AudioManager {
     const done = () => {
       if (ctx.state !== 'running' || this.unlocked) return;
       this.unlocked = true;
+      this._preloadResultClips();
       if (this._unlockHandler) {
         this._unlockEvents.forEach((ev) => window.removeEventListener(ev, this._unlockHandler, { passive: true }));
         this._unlockHandler = null;
@@ -346,6 +350,7 @@ class AudioManager {
   playRoundWin() {
     this.stopResultSounds(0);
     this.duckAmbience(1800);
+    if (this._playResultClip('round_win')) return;
     this.play('round_win');
     this._scheduleResultFade('round_win');
   }
@@ -353,8 +358,63 @@ class AudioManager {
   playRoundLoss() {
     this.stopResultSounds(0);
     this.duckAmbience(1500);
+    if (this._playResultClip('round_loss')) return;
     this.play('round_loss');
     this._scheduleResultFade('round_loss');
+  }
+
+  // Story stage clear clap was hit-and-miss on phones ("clapping after a stage clear is inconsistent"):
+  // cheer.mp3 is a 20 s file played through an <audio> element that is rewound (currentTime = 0) every time,
+  // and on a phone that seek/buffer can take ~0.5-1 s while the 2.5 s fade-out timer is already running,
+  // so the clap was full, clipped or missing. Decoded once into a WebAudio buffer it starts at once and the
+  // fade runs on the audio clock. The <audio> path stays as the fallback until the decode is done.
+  _preloadResultClips() {
+    ['round_win', 'round_loss'].forEach((key) => this._loadClip(key));
+  }
+
+  _loadClip(key) {
+    const reg = this.soundRegistry[key];
+    const ctx = audioSynth.ctx;
+    if (!reg || !reg.src || !ctx || this._clips[key] || typeof fetch !== 'function') return;
+    this._clips[key] = { buffer: null };
+    fetch(reg.src)
+      .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+      .then((ab) => new Promise((resolve, reject) => {
+        // the callback form also works on older Android WebViews
+        const p = ctx.decodeAudioData(ab, resolve, reject);
+        if (p && typeof p.then === 'function') p.then(resolve, reject);
+      }))
+      .then((buf) => { this._clips[key].buffer = buf; })
+      .catch(() => { delete this._clips[key]; });   // keep the <audio> fallback
+  }
+
+  // true = handled here (played from the decoded buffer, or muted): full volume for resultSoundMs, then fade
+  _playResultClip(key) {
+    if (!this.soundEnabled || this.sfxVolume <= 0) return true;
+    const clip = this._clips[key];
+    const ctx = audioSynth.ctx;
+    if (!clip || !clip.buffer || !ctx || ctx.state !== 'running') { this._loadClip(key); return false; }
+    const vol = Math.min(Math.max(this.masterVolume * this.sfxVolume, 0), 1);
+    const now = ctx.currentTime;
+    const hold = this.resultSoundMs / 1000;
+    const fade = this.resultFadeMs / 1000;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.setValueAtTime(vol, now + hold);
+    gain.gain.linearRampToValueAtTime(0, now + hold + fade);
+    gain.connect(ctx.destination);   // same level as the <audio> path (not through the synth compressor)
+    const src = ctx.createBufferSource();
+    src.buffer = clip.buffer;
+    src.connect(gain);
+    src.start(now);
+    src.stop(now + hold + fade + 0.05);
+    const entry = { src, gain };
+    src.onended = () => {
+      this._activeClips = this._activeClips.filter((c) => c !== entry);
+      try { src.disconnect(); gain.disconnect(); } catch (e) {}
+    };
+    this._activeClips.push(entry);
+    return true;
   }
 
   // Fade the cheer / boo out after a short burst (the recordings are much longer than a round break)
@@ -372,6 +432,17 @@ class AudioManager {
     this._resultTimers = [];
     this._fadeOutPool('round_win', fadeMs);
     this._fadeOutPool('round_loss', fadeMs);
+    const ctx = audioSynth.ctx;
+    this._activeClips.forEach(({ src, gain }) => {
+      try {
+        if (!ctx || !fadeMs || fadeMs <= 0) { src.stop(); return; }
+        const now = ctx.currentTime;
+        gain.gain.cancelScheduledValues(now);
+        gain.gain.setValueAtTime(gain.gain.value, now);
+        gain.gain.linearRampToValueAtTime(0, now + fadeMs / 1000);
+        src.stop(now + fadeMs / 1000 + 0.02);
+      } catch (e) {}
+    });
   }
 
   _fadeOutPool(key, fadeMs) {
