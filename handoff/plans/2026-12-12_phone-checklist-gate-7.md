@@ -93,8 +93,12 @@ Claude का code audit (Gate 7A का code वाला हिस्सा) �
 
 ### Test 4 (agla): LOW = dhoop off + env off + nakli parchhai (2026-12-12)
 - Change note: `handoff/change_notes/2026-12-12_low-no-sun-no-env-blob-shadow.md`
-- Redmi: `arena.html?pr=1`, LOW, A–E fps: A __ B __ C __ D __ E __ (ummeed ~60)
-- `game.html?q=low` match: parchhai theek? ___
+- Redmi: `arena.html?pr=1`, LOW, A–E fps: **A 58, B 54, C 54, D 60, E 60** (pehle 16/13/15/19/16) ✅
+- `game.html?q=low` match: chalta hai.
+  - Lekin pens dikhne mein mushkil hain: hare pen gehri bhoori desk par.
+  - Pen ka size aur camera purane arena jaise hi hain; farq rang ke contrast ka hai.
+  - LOW desk glow + gehri parchhai lagayi; Test 5 mein check karna hai.
+- Daily Challenge result par NEXT LEVEL kuch nahi karta tha → FIXED (`change_notes/2026-12-12_result-card-next-level-hidden.md`)
 
 ## 2. Game sandbox (`game.html?q=low`) में खेलकर देखें
 - [ ] **Story stage → arena:** stage 1 = A, 4 = B, 7 = C, 10 = D, 11 = E। हर एक में सही कमरा दिखे, 3 rounds पूरे हों और result screen आए।

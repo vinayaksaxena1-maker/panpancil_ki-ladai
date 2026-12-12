@@ -24,4 +24,25 @@ function makePhoneFriendly(built) {
   built.environment = null;
   built.makeEnvironment = () => null;
   built.lowPhone = true;
+  brightenDuelDesk(built.duelDesk);
+}
+
+// Without the sun the duel desk top is a dark brown, and the dark pens (green Pilot / Apsara) blend into it
+// on the phone (Test 4). Give only the desk top a warm self-glow from its own wood texture, so it reads as
+// lit wood and the pens stand out; the rest of the room is unchanged. Emissive costs no extra pass.
+// (Raising .color barely helped: with the sun off almost no direct light reaches the top.)
+const LOW_DESK_GLOW = { r: 1, g: 0.86, b: 0.66, intensity: 1.6 };
+function brightenDuelDesk(desk) {
+  if (!desk) return;
+  const done = new Set();
+  desk.traverse((o) => {
+    if (!o.isMesh || !Array.isArray(o.material)) return;   // the planks use [topMat, edgeMat]
+    const top = o.material[0];
+    if (!top || done.has(top) || !top.emissive || !top.map) return;
+    done.add(top);
+    top.emissive.setRGB(LOW_DESK_GLOW.r, LOW_DESK_GLOW.g, LOW_DESK_GLOW.b);
+    top.emissiveMap = top.map;
+    top.emissiveIntensity = LOW_DESK_GLOW.intensity;
+    top.needsUpdate = true;
+  });
 }

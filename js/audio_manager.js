@@ -111,6 +111,10 @@ class AudioManager {
     this._unlockEvents = ['pointerdown', 'touchstart', 'touchend', 'click'];
     this._unlockHandler = () => this.unlockAudio();
     this._unlockEvents.forEach((ev) => window.addEventListener(ev, this._unlockHandler, { passive: true }));
+    // Make the ambience loop while the menus are idle (it takes ~1 s on a slow phone), not at match start
+    const prebuild = () => { try { this.getAmbienceSamples(); } catch (e) {} };
+    if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(prebuild, { timeout: 4000 });
+    else setTimeout(prebuild, 2500);
   }
 
   // resume() is async: mark unlocked (and drop the 4 global listeners) only once the context really runs
@@ -224,7 +228,8 @@ class AudioManager {
   }
 
   effectiveAmbianceVolume() {
-    return Math.min(Math.max(this.masterVolume * this.ambianceVolume * 0.4, 0), 1.0);
+    // 0.6: the murmur sits under the SFX at the default 45% slider (0.45 * 0.6 = 0.27 gain)
+    return Math.min(Math.max(this.masterVolume * this.ambianceVolume * 0.6, 0), 1.0);
   }
 
   // 3. Audio Channel Pool Factory
@@ -399,17 +404,65 @@ class AudioManager {
     this.play('match_bell');
   }
 
-  // A soft, seamless 8-second "arena hum" loop (filtered brown noise with a slow swell), peak 0.35.
+  // A seamless 8-second "classroom murmur" loop: many kids talking quietly at once, made offline in code.
+  // (The old loop was a low brown-noise hum: 99% of it sat below 300 Hz, which phone speakers cannot play,
+  // so on phones the ambience was silent.) Each voice is a child-pitched buzz (210-330 Hz) shaped by two
+  // vowel formants that change every syllable; 14 voices plus a little room hiss blur into a murmur in the
+  // 300-3500 Hz speech band. Peak 0.5; the first/last second are cross-faded so the loop has no seam.
   getAmbienceSamples() {
     if (this._ambienceSamples) return this._ambienceSamples;
     const rate = 22050, secs = 8, n = rate * secs, fade = rate; // 1 s crossfade for a seamless loop
-    const raw = new Float32Array(n + fade);
-    let brown = 0, lp = 0;
-    for (let i = 0; i < raw.length; i++) {
-      brown = (brown + (Math.random() * 2 - 1) * 0.02) * 0.998;
-      lp += (brown - lp) * 0.08;
-      const swell = 0.75 + 0.25 * Math.sin((i / rate) * Math.PI * 2 / secs * 2);
-      raw[i] = lp * swell;
+    const len = n + fade;
+    const raw = new Float32Array(len);
+    const TWO_PI = Math.PI * 2;
+    // kid-ish vowels (Hz): a, e, i, o, u, schwa
+    const VOWELS = [[1000, 1700], [600, 2400], [420, 2900], [650, 1100], [470, 1200], [620, 1650]];
+    const bp = (f, q) => {                      // constant 0 dB peak band-pass biquad coefficients
+      const w = TWO_PI * f / rate, al = Math.sin(w) / (2 * q), a0 = 1 + al;
+      return { b0: al / a0, b2: -al / a0, a1: -2 * Math.cos(w) / a0, a2: (1 - al) / a0 };
+    };
+    const VOICES = 14;
+    for (let v = 0; v < VOICES; v++) {
+      const f0 = 210 + Math.random() * 120;
+      const gain = 0.5 + Math.random() * 0.5;
+      let phase = Math.random(), vib = Math.random() * TWO_PI;
+      let i = Math.floor(Math.random() * rate * 0.6);   // voices start at different moments
+      const s1 = [0, 0, 0, 0], s2 = [0, 0, 0, 0];      // filter state x1,x2,y1,y2 per formant
+      while (i < len) {
+        const syl = Math.floor(rate * (0.11 + Math.random() * 0.17));
+        const vw = VOWELS[Math.floor(Math.random() * VOWELS.length)];
+        const c1 = bp(vw[0] * (0.92 + Math.random() * 0.16), 6), c2 = bp(vw[1] * (0.92 + Math.random() * 0.16), 9);
+        const pitch = f0 * (0.9 + Math.random() * 0.25);
+        const end = Math.min(len, i + syl);
+        for (let k = i; k < end; k++) {
+          const t = (k - i) / syl;
+          const env = Math.sin(Math.PI * t);
+          vib += TWO_PI * 5.5 / rate;
+          phase += pitch * (1 + 0.02 * Math.sin(vib)) / rate;
+          if (phase >= 1) phase -= 1;
+          const src = (phase - 0.5) + (Math.random() - 0.5) * 0.15;   // buzz + a little breath
+          const y1 = c1.b0 * src + c1.b2 * s1[1] - c1.a1 * s1[2] - c1.a2 * s1[3];
+          s1[1] = s1[0]; s1[0] = src; s1[3] = s1[2]; s1[2] = y1;
+          const y2 = c2.b0 * src + c2.b2 * s2[1] - c2.a1 * s2[2] - c2.a2 * s2[3];
+          s2[1] = s2[0]; s2[0] = src; s2[3] = s2[2]; s2[2] = y2;
+          raw[k] += (y1 + 0.6 * y2) * env * gain;
+        }
+        // short gap between words, sometimes a longer pause
+        i = end + Math.floor(rate * (Math.random() < 0.25 ? 0.25 + Math.random() * 0.6 : Math.random() * 0.08));
+      }
+    }
+    // room hiss in the speech band, and a high-pass at ~250 Hz (nothing a phone speaker would drop)
+    const hiss = bp(1400, 0.7);
+    const hs = [0, 0, 0, 0];
+    const hpA = Math.exp(-TWO_PI * 250 / rate);
+    let hpX = 0, hpY = 0;
+    for (let k = 0; k < len; k++) {
+      const w = Math.random() * 2 - 1;
+      const h = hiss.b0 * w + hiss.b2 * hs[1] - hiss.a1 * hs[2] - hiss.a2 * hs[3];
+      hs[1] = hs[0]; hs[0] = w; hs[3] = hs[2]; hs[2] = h;
+      const x = raw[k] + h * 0.04;
+      hpY = hpA * (hpY + x - hpX); hpX = x;
+      raw[k] = hpY;
     }
     const out = new Float32Array(n);
     for (let i = 0; i < n; i++) {
@@ -418,8 +471,8 @@ class AudioManager {
     }
     let peak = 0;
     for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(out[i]));
-    const gain = peak > 0 ? 0.35 / peak : 0;
-    for (let i = 0; i < n; i++) out[i] *= gain;
+    const g = peak > 0 ? 0.5 / peak : 0;
+    for (let i = 0; i < n; i++) out[i] *= g;
     this._ambienceSamples = { rate, data: out };
     return this._ambienceSamples;
   }

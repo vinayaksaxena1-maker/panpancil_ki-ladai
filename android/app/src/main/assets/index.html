@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="./css/hud.css?v=c1">
   <link rel="stylesheet" href="./css/match_result.css?v=gmg_rs1">
   <link rel="stylesheet" href="./css/trophy_cabinet.css?v=gmg_hb2">
-  <link rel="stylesheet" href="./css/arcade.css?v=e4">
+  <link rel="stylesheet" href="./css/arcade.css?v=e5">
   <script src="./js/tailwind.cdn.js"></script>
   <script id="tailwind-config">
     tailwind.config = {
@@ -276,7 +276,7 @@
     }
   </script>
   <script type="module">
-    import { audioManager } from './js/audio_manager.js?v=s2';
+    import { audioManager } from './js/audio_manager.js?v=s4';
     import { audioSynth } from './js/audio_synth.js?v=e5';
     window.AudioManager = audioManager;
     window.AudioSynth = audioSynth;
@@ -3493,6 +3493,14 @@
         set('setup-p1-name', String(profile.name || setupT('vs.p1', 'PLAYER 1')).toUpperCase());
         set('setup-p1-lvl', `LVL ${lvl}`);
         set('setup-p1-side', isPP ? setupT('vs.p1_side_pp', 'P1 • FLICKS FIRST') : setupT('vs.p1_side', 'P1 • YOU'));
+        // P1 photo: the player's own avatar (same as Home / HUD); Pass & Play keeps the plain P1 icon
+        const p1Avatar = $('setup-p1-avatar');
+        if (p1Avatar) {
+          const p1Photo = isPP ? '' : (profile.avatarCustom || (window.pfDefaultAvatar && window.pfDefaultAvatar()) || '');
+          p1Avatar.innerHTML = p1Photo
+            ? `<img src="${setupEsc(p1Photo)}" alt="" onerror="this.parentNode.innerHTML='<span class=&quot;pf-icon&quot;>gesture</span>'">`
+            : '<span class="pf-icon" aria-hidden="true">gesture</span>';
+        }
         const p1Key = isPP ? PASSPLAY_PENS[setupP1Index].key : (profile.selectedPlayerPen || 'reynolds045');
         const p1Pen = setupPenData(p1Key);
         const p1Img = $('setup-p1-pen-img'); if (p1Img) { p1Img.src = p1Pen.img; p1Img.alt = p1Pen.name; }
@@ -3884,15 +3892,15 @@
   </script>
 
   <script src="./js/i18n.js?v=r1"></script>
-  <script src="./js/hud.js?v=c4"></script>
+  <script src="./js/hud.js?v=c5"></script>
   <script src="./js/match_result.js?v=gmg_p3"></script>
   <script src="./js/trophy_cabinet.js?v=r1"></script>
   <script src="./js/attendance_ui.js?v=arc4"></script>
-  <script src="./js/arcade.js?v=c3"></script>
+  <script src="./js/arcade.js?v=c4"></script>
   <script src="./js/extras.js?v=ex2"></script>
   <script src="./js/daily.js?v=ex1"></script>
   <script src="./js/back_nav.js?v=ex1"></script>
-  <script type="module" src="./js/main.js?v=c10"></script>
+  <script type="module" src="./js/main.js?v=c12"></script>
 </body>
 </html>
 

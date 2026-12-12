@@ -174,6 +174,9 @@
      */
     hide: function() {
       if (!DOM.hudOverlay) cacheDOMElements();
+      // The HUD is the match screen: once it hides (result card, Quit, HQ, map, setup, warmup done...)
+      // the classroom ambience must stop too. Every match start calls startArenaAmbience() again.
+      if (window.AudioManager && typeof window.AudioManager.stopArenaAmbience === 'function') window.AudioManager.stopArenaAmbience();
       if (DOM.hudOverlay) {
         DOM.hudOverlay.style.display = 'none';
       }

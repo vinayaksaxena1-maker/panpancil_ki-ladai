@@ -438,7 +438,9 @@
     starsEl.setAttribute('aria-label', (opts.stars || 0) + '/3 stars');
     result.querySelector('#arc-res-best').style.display = opts.best ? '' : 'none';
     result.querySelector('#arc-res-hint').style.display = opts.hint ? '' : 'none';
-    result.querySelector('#arc-res-next').style.display = opts.next ? '' : 'none';
+    // `hidden`, not style.display: .arc-btn has display:flex !important, which beat the inline style,
+    // so NEXT LEVEL showed (and did nothing) on the Daily card and after an Arcade loss
+    result.querySelector('#arc-res-next').hidden = !opts.next;
     const backLbl = result.querySelector('#arc-res-levels [data-i18n]');
     if (backLbl) { backLbl.setAttribute('data-i18n', opts.backLabelKey || 'arcade.levels'); }
     resultActions = { next: opts.next, retry: opts.retry, levels: opts.back };

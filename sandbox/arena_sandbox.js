@@ -6,9 +6,9 @@
 import * as THREE from 'three';
 import { createDeskMesh } from '../js/desk.js';
 import { PEN_CONFIGS, createPenMesh } from '../js/pens.js';
-import { buildRealisticClassroom, ARENA_IDS, ARENA_PRESETS, disposeArena, DESK_W, DESK_L } from './arena_classroom.js?v=lo2';
+import { buildRealisticClassroom, ARENA_IDS, ARENA_PRESETS, disposeArena, DESK_W, DESK_L } from './arena_classroom.js?v=lo4';
 import { createPhotoPass } from './arena_post.js';
-import { createBlobShadow, updateBlobShadow } from './pen_blob_shadow.js';
+import { createBlobShadow, updateBlobShadow } from './pen_blob_shadow.js?v=b2';
 
 const stage = document.getElementById('stage');
 const info = document.getElementById('sb-info');

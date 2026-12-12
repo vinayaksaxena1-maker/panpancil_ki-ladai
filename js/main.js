@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import RAPIER from 'rapier';
 import { createDeskMesh, updateBlackboardDisplay, createDeskObstacleMesh, DESK_OBSTACLE_SIZES } from './desk.js?v=c2';
 import { PEN_CONFIGS, createPenMesh, applyPenSkin } from './pens.js?v=skin1';
-import { synth } from './sound.js?v=s2';
+import { synth } from './sound.js?v=s4';
 import { ProgressionEngine, CAMPAIGN_STAGES, BADGES, LEVELS } from './progression.js?v=gmg_st2';
 import { storage } from './storage.js?v=gmg_fix1';
 import { MatchRules, MatchState } from './rules.js?v=c2';

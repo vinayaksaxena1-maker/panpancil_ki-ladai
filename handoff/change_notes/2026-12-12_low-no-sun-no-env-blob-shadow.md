@@ -36,6 +36,19 @@
 - [ ] Parchhai desk ke upar "tairti" ya chamakti (flicker) to nahi dikhti
 - [ ] Console mein koi naya error nahi
 
+## Update (Test 4 ke baad): pens saaf dikhein
+- Test 4 mein pens gehri bhoori desk mein ghul rahe the (size aur camera purane jaise hi hain).
+- LOW mein sirf duel desk ke top ko apni wood texture se garam "glow" (emissive 1.6) milti hai. Isse desk halki dikhti hai aur pens alag dikhte hain. Isse koi extra render pass nahi banta.
+- Nakli parchhai thodi gehri ki (beech mein 0.92).
+- cache-bust:
+  - `arena_classroom.js?v=lo4`
+  - `desk_adapter.js?v=lo4`
+  - `pen_blob_shadow.js?v=b2`
+  - `arena_sandbox.js?v=f7`
+- [ ] Redmi par `game.html?q=low` mein pens desk par saaf dikhein (A–E)
+- [ ] Desk bahut zyada safed/chamakdaar to nahi lagti
+- [ ] fps phir se ~54–60 hi rahe
+
 ## पता है पर अभी बाकी
 - Bina dhoop ke room thoda flat dikh sakta hai. Agar bura lage to baad mein halki light badha sakte hain.
 - Ye sab abhi sirf sandbox mein hai. Asli game mein laana Step 8 (locked `desk.js`) ke saath hoga, approval ke baad.
