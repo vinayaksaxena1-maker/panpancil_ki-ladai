@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { createDeskMesh } from '../js/desk.js';
 import { PEN_CONFIGS, createPenMesh } from '../js/pens.js';
-import { buildRealisticClassroom, ARENA_IDS, ARENA_PRESETS, disposeArena, DESK_W, DESK_L } from './arena_classroom.js';
+import { buildRealisticClassroom, ARENA_IDS, ARENA_PRESETS, disposeArena, DESK_W, DESK_L } from './arena_classroom.js?v=lo1';
 import { createPhotoPass } from './arena_post.js';
 
 const stage = document.getElementById('stage');

@@ -3870,14 +3870,16 @@
       };
 
       // Launch: the Home page (STORY / ARCADE + Sign up) is always the first screen.
-      // Global Tactile UI Click Audio Delegation (Single source of truth with multi-touch filter)
-      document.addEventListener('pointerdown', (e) => {
-        if (e.isPrimary === false) return;
-        const clickable = e.target.closest('button, [role="button"], .pencil-btn-tactile, a, input[type="range"]');
-        if (clickable && window.AudioManager) {
+      // Global Tactile UI Click Audio Delegation (single source of truth).
+      // On 'click', not 'pointerdown': a finger that starts a scroll on a card or button fires pointerdown
+      // but no click, so scrolling a list used to tick on every swipe.
+      document.addEventListener('click', (e) => {
+        const target = e.target instanceof Element ? e.target : null;
+        const clickable = target && target.closest('button, [role="button"], .pencil-btn-tactile, a, input[type="range"]');
+        if (clickable && !clickable.disabled && window.AudioManager) {
           window.AudioManager.playClick();
         }
-      }, { passive: true });
+      }, { capture: true, passive: true });
     })();
   </script>
 
@@ -3890,7 +3892,7 @@
   <script src="./js/extras.js?v=ex2"></script>
   <script src="./js/daily.js?v=ex1"></script>
   <script src="./js/back_nav.js?v=ex1"></script>
-  <script type="module" src="./js/main.js?v=c7"></script>
+  <script type="module" src="./js/main.js?v=c9"></script>
 </body>
 </html>
 

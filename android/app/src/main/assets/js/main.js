@@ -249,7 +249,13 @@ class GameEngine {
       powerPreference: 'high-performance'
     });
     this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    // Phones (touch screens) render at pixel ratio 1: at 2 a 1080p phone draws ~4x the pixels and the game
+    // ran at ~23 fps on a Redmi Note 6 Pro / Galaxy A30 (50-60 fps at 1). Others keep up to 2.
+    // ?pr=<0.5..2> overrides it for phone speed tests.
+    const prParam = parseFloat(new URLSearchParams(location.search).get('pr'));
+    const isTouch = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+    const prCap = Number.isFinite(prParam) ? Math.max(0.5, Math.min(2, prParam)) : (isTouch ? 1 : 2);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, prCap));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -768,15 +774,9 @@ class GameEngine {
     const pPos = this.playerPen.body.translation();
     const oPos = this.opponentPen.body.translation();
 
-    // Throttled desk friction slide sound (only during active simulation)
-    const maxSpeed = Math.max(pSpeed, oSpeed);
-    const now = performance.now();
-    if (this.isSimulating && maxSpeed > 0.45 && (!this._lastSlideTime || now - this._lastSlideTime > 260)) {
-      if ((!this.playerPen.isFallen && pPos.y > -0.01) || (!this.opponentPen.isFallen && oPos.y > -0.01)) {
-        this._lastSlideTime = now;
-        if (synth && synth.manager) synth.manager.play('slide');
-      }
-    }
+    // (The desk slide sound used to repeat every 260 ms while a pen moved fast. On phones each one is a
+    // short "tak", so a shot that hit nothing still sounded like two or more hits. Removed: flick, clack
+    // and fall sounds are enough.)
 
     if (this.isSimulating && !this.playerPen.isFallen && this.isPenOffDesk(this.playerPen)) {
       this.playerPen.isFallen = true;
@@ -1323,24 +1323,31 @@ class GameEngine {
 
   checkPenClack() {
     if (!this.playerPen || !this.opponentPen || this.playerPen.isFallen || this.opponentPen.isFallen) return;
-    const pP = this.playerPen.body.translation();
-    const oP = this.opponentPen.body.translation();
-    const penDist = Math.hypot(pP.x - oP.x, pP.z - oP.z);
-    // One clack per hit: after a clack the pens are still close and still moving apart for a moment, which
-    // used to play a second clack once a 75 ms timer ran out (heard as a double hit, worst on slow phones).
-    // Now the clack re-arms only when the pens have moved apart again, or after 400 ms.
-    const now = performance.now();
-    if (penDist > 0.10 || now - (this._lastClackAt || 0) > 400) this.collisionSoundCooldown = false;
-    if (penDist < 0.09) {
-      const pLin = this.playerPen.body.linvel();
-      const oLin = this.opponentPen.body.linvel();
-      const relSpeed = Math.hypot(pLin.x - oLin.x, pLin.z - oLin.z);
-      if (relSpeed > 0.18 && !this.collisionSoundCooldown && this.isSimulating) {
-        synth.playClack(Math.min(relSpeed / 1.2, 1.5));
-        if (window.pfHaptic) window.pfHaptic('clack', Math.min(relSpeed / 1.2, 1.5));
-        this.collisionSoundCooldown = true;
-        this._lastClackAt = now;
+    const a = this.playerPen.collider, b = this.opponentPen.collider;
+    if (!a || !b) return;
+    // Clack only on a real touch (Rapier contact closer than 3 mm). It used to fire whenever the pen
+    // centres were within 9 cm, so a pen passing close by without touching still clacked.
+    let touching = false;
+    this.world.contactPair(a, b, (manifold) => {
+      for (let i = 0; i < manifold.numContacts(); i++) {
+        if (manifold.contactDist(i) < 0.003) { touching = true; break; }
       }
+    });
+    const now = performance.now();
+    // One clack per hit: re-arm only once the pens are apart again (and at least 120 ms later)
+    if (!touching) {
+      if (now - (this._lastClackAt || 0) > 120) this.collisionSoundCooldown = false;
+      return;
+    }
+    if (this.collisionSoundCooldown || !this.isSimulating) return;
+    const pLin = this.playerPen.body.linvel();
+    const oLin = this.opponentPen.body.linvel();
+    const relSpeed = Math.hypot(pLin.x - oLin.x, pLin.z - oLin.z);
+    if (relSpeed > 0.18) {
+      synth.playClack(Math.min(relSpeed / 1.2, 1.5));
+      if (window.pfHaptic) window.pfHaptic('clack', Math.min(relSpeed / 1.2, 1.5));
+      this.collisionSoundCooldown = true;
+      this._lastClackAt = now;
     }
   }
 

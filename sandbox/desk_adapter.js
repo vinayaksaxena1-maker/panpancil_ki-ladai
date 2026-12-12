@@ -7,7 +7,7 @@
 // photo pass) is exactly what js/main.js will have to do when the arena moves into the game.
 import * as THREE from 'three';
 import * as realDesk from '../js/desk.js?v=real';
-import { buildRealisticClassroom, ARENA_IDS, disposeArena } from './arena_classroom.js';
+import { buildRealisticClassroom, ARENA_IDS, disposeArena } from './arena_classroom.js?v=lo1';
 import { createPhotoPass } from './arena_post.js';
 
 export * from '../js/desk.js?v=real';   // the local exports below take precedence

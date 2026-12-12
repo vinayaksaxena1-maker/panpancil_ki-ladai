@@ -47,7 +47,25 @@ Claude का code audit (Gate 7A का code वाला हिस्सा) �
 2. `arena.html?pr=1&aa=0`: साथ में antialias भी बंद
 3. `arena.html?pr=1&aa=0&sh=0`: साथ में shadows भी बंद
 
+**Speed test के नतीजे (Redmi, pr 1.00, canvas 375x658; यूज़र के मुताबिक़ A30 भी ऐसा ही), नए meter से:**
+
+| | aa on, shadow on | aa off, shadow on | aa off, shadow off |
+|---|---|---|---|
+| PURANA | 50 | 50 | 60 |
+| NAYA A LOW | 15 | 18 | 42 |
+| NAYA A HIGH | 14 | 14 | 34 |
+
+- Pixel ratio 1 से PURANA 23 से 50 fps पर आ गया। **Game के लिए सबसे बड़ा फ़ायदा यही है।**
+- Antialias का असर लगभग नहीं है।
+- NAYA में **shadows सबसे भारी हैं**। Shadows बंद करने पर LOW 15–18 से 42 fps हो गया। Shadow pass draw calls और tris को दोगुना कर देता है (113 / 84k बनाम 63 / 42k)।
+- ध्यान दें: पहले वाली table में NAYA LOW के 23–34 fps पुराने meter से थे। वह meter fps को ज़्यादा बताता था, इसलिए वे नंबर असल से ऊँचे हैं।
+
 **फ़ैसला: Gate 7A FAIL.** दोनों phones पर LOW में भी 20–34 fps आया, जबकि शर्त ≥ 50 है। हर arena का build 3.5–7 s लेता है, यानी सब 3000 ms से ऊपर हैं। धूप OFF करने पर fps 15–40% बढ़ा, यानी shadows/धूप भारी हैं।
+
+**"Game tez karo" fix के बाद दोबारा नापें** (change note: `2026-12-12_speed-phone-pixel-ratio-and-low-shadows.md`):
+- असली game अब phone पर pixel ratio 1 पर चलता है, और NAYA LOW में अब सिर्फ़ pens की shadow पड़ती है (कमरे की नहीं)।
+- [ ] `arena.html?pr=1` → QUALITY: LOW, हर arena A–E का fps लिखें: A ___ B ___ C ___ D ___ E ___
+- [ ] असली game (`/`) में Arcade match कैसा लगा (smooth / अब भी धीमा): ___
 
 **पास होने की शर्त:**
 - **LOW पर हर arena ≥ 50 fps** (लक्ष्य 60)।
