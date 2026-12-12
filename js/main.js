@@ -3,7 +3,7 @@ import RAPIER from 'rapier';
 // The 5 arenas (js/arena/): createDeskMesh/updateBlackboardDisplay come from arena_game.js, which re-exports desk.js
 import { createDeskMesh, updateBlackboardDisplay, createDeskObstacleMesh, DESK_OBSTACLE_SIZES, attachArena, switchArenaForMode, updateArena, applyCameraView, startMatchIntro } from './arena/arena_game.js?v=g6';
 import { PEN_CONFIGS, createPenMesh, applyPenSkin } from './pens.js?v=skin1';
-import { synth } from './sound.js?v=s5';
+import { synth } from './sound.js?v=s6';
 import { ProgressionEngine, CAMPAIGN_STAGES, BADGES, LEVELS } from './progression.js?v=gmg_st2';
 import { storage } from './storage.js?v=gfx1';
 import { MatchRules, MatchState } from './rules.js?v=c2';
