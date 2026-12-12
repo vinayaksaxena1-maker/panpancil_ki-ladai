@@ -98,8 +98,8 @@ export function setGraphicsQuality(q) {
   if (ge && ge.storage) ge.storage.save({ settings: { graphicsQuality: q } });
   if (q === QUALITY) { syncSettingsUI(); return; }
   QUALITY = q;
-  if (ge && ge.scene && arena) switchArena(ge, currentArenaId, { force: true });
   syncSettingsUI();
+  if (ge && ge.scene && arena) afterPaint(() => switchArena(ge, currentArenaId, { force: true }));
 }
 window.pfSetGraphicsQuality = (q) => setGraphicsQuality(q);
 
@@ -131,12 +131,59 @@ export function switchArenaForMode(ge, mode) {
   if (ARENA_IDS.includes(ARENA_PARAM)) id = ARENA_PARAM;
   else if (mode === 'pass_and_play' || (ge && ge.arcadeLevel)) id = pickRotationArena();   // Arcade + Daily set arcadeLevel
   else id = arenaForStage((ge && ge.currentStageId) || 1);
-  switchArena(ge, id);
-  return currentArenaId;
+  if (!ge || !ge.scene || (id === currentArenaId && arena && ge.deskMesh === arena.root)) return currentArenaId;
+  // Building an arena blocks the page for ~1-2 s on a phone (Test 6: a frozen screen after FIGHT).
+  // Show the loading label first, build once it is on screen; until then flick, timer and bot wait.
+  Object.assign(loadState, { pending: true, canceled: false, wantIntro: false });
+  if (window.hudController && typeof window.hudController.stopTimer === 'function') window.hudController.stopTimer();
+  afterPaint(() => {
+    switchArena(ge, id);
+    updateBlackboardDisplay(lastAnnouncement);   // the new board starts blank
+  }, () => {
+    loadState.pending = false;
+    if (loadState.canceled) return;
+    if (loadState.wantIntro && introEnabled()) startIntro(ge, { keepBot: true });
+    else releaseHeld(ge);
+  });
+  return id;
+}
+
+// ---- loading label: shown while an arena is built (match start, Settings -> GRAPHICS)
+const loadState = { pending: false, canceled: false, wantIntro: false };
+let lastAnnouncement = null;
+
+function showLoading(on) {
+  let el = document.getElementById('arena-loading');
+  if (!el && on) {
+    el = document.createElement('div');
+    el.id = 'arena-loading';
+    el.className = 'arena-loading';
+    el.setAttribute('role', 'status');
+    el.innerHTML = '<span class="arena-loading__dots" aria-hidden="true"><i></i><i></i><i></i></span><span id="arena-loading-text"></span>';
+    document.body.appendChild(el);
+  }
+  if (!el) return;
+  if (on) document.getElementById('arena-loading-text').textContent = tr('hb.arena_loading', 'GETTING THE ARENA READY…');
+  el.classList.toggle('is-on', !!on);
+}
+
+// Show the label, let the browser paint it, then run the heavy build. rAF fires before the paint and the
+// timeout after it; the 300 ms fallback covers a hidden tab, where rAF does not run.
+function afterPaint(build, done) {
+  showLoading(true);
+  let ran = false;
+  const run = () => {
+    if (ran) return;
+    ran = true;
+    try { build(); } finally { showLoading(false); done && done(); }
+  };
+  requestAnimationFrame(() => setTimeout(run, 0));
+  setTimeout(run, 300);
 }
 
 // After setGameMode() has set up the match: fly around the arena first (if the intro is on)
 export function startMatchIntro(ge) {
+  if (loadState.pending) { loadState.wantIntro = true; return; }   // starts once the arena is built
   startIntro(ge);
 }
 
@@ -183,6 +230,7 @@ function setupBoard() {
 }
 
 export function updateBlackboardDisplay(announcement = null) {
+  lastAnnouncement = announcement;
   if (!board) { if (!arena) realDesk.updateBlackboardDisplay(announcement); return; }
   const { ctx, base, w, h, tex } = board;
   ctx.drawImage(base, 0, 0);
@@ -388,14 +436,15 @@ function isHudBlockedForIntro() {
   return vis('howto-modal') || vis('pause-menu-modal') || vis('home-overlay');
 }
 
-function startIntro(ge) {
+function startIntro(ge, { keepBot = false } = {}) {
   if (!introEnabled() || !ge || !ge.camera) return;
   if (introState.botTimerId) { clearTimeout(introState.botTimerId); introState.botTimerId = null; }
   const pose = getCameraPose(getCameraView());
   const { posCurve, lookCurve } = getIntroCurves(currentArenaId, pose);
   Object.assign(introState, {
     posCurve, lookCurve, endFov: pose.fov, active: true, elapsed: 0, lastTick: performance.now(),
-    deferredBot: false, deferredTimerSec: ge.turnTimeSec || 165,
+    deferredBot: keepBot ? introState.deferredBot : false,
+    deferredTimerSec: keepBot && introState.deferredTimerSec ? introState.deferredTimerSec : (ge.turnTimeSec || 165),
   });
   if (window.hudController && typeof window.hudController.stopTimer === 'function') window.hudController.stopTimer();
   showTimerText(introState.deferredTimerSec);
@@ -418,6 +467,11 @@ function finishIntro(ge, { canceled = false } = {}) {
   showIntroBanner(false);
   if (ge && ge.camera) applyCameraView(ge.camera);
   if (canceled) return;
+  releaseHeld(ge);
+}
+
+// The intro (or the arena loading) is over: start the turn timer and the bot's deferred opening shot.
+function releaseHeld(ge) {
   const hud = window.hudController;
   if (hud && typeof hud.isVisible === 'function' && hud.isVisible() && typeof introState.origStartTimer === 'function') {
     introState.origStartTimer.call(hud, introState.deferredTimerSec || (ge && ge.turnTimeSec) || 165);
@@ -426,7 +480,7 @@ function finishIntro(ge, { canceled = false } = {}) {
     introState.deferredBot = false;
     introState.botTimerId = setTimeout(() => {
       introState.botTimerId = null;
-      if (!introState.active && !ge.rules.matchOver && ge.rules.activeTurn === 'opponent' && !ge.isSimulating) ge.executeBotFlick();
+      if (!isHeld() && !ge.rules.matchOver && ge.rules.activeTurn === 'opponent' && !ge.isSimulating) ge.executeBotFlick();
     }, 450);
   }
 }
@@ -448,6 +502,9 @@ function stepIntroFrame(ge) {
   if (t >= 1) finishIntro(ge, { canceled: false });
 }
 
+// The match is on hold while the arena is being built or the intro flies
+function isHeld() { return introState.active || loadState.pending; }
+
 function installIntroControls(ge) {
   const hud = window.hudController;
   if (introState.hooked || !ge || !hud) return;
@@ -456,13 +513,13 @@ function installIntroControls(ge) {
   // 1. no flick / aim during the intro
   if (ge.rules && typeof ge.rules.isInteractionAllowed === 'function') {
     const origAllowed = ge.rules.isInteractionAllowed.bind(ge.rules);
-    ge.rules.isInteractionAllowed = (side) => (introState.active ? false : origAllowed(side));
+    ge.rules.isInteractionAllowed = (side) => (isHeld() ? false : origAllowed(side));
   }
   // 2. the bot's opening shot waits for the end of the intro
   if (typeof ge.executeBotFlick === 'function') {
     const origBot = ge.executeBotFlick.bind(ge);
     ge.executeBotFlick = () => {
-      if (introState.active) { introState.deferredBot = true; return; }
+      if (isHeld()) { introState.deferredBot = true; return; }
       return origBot();
     };
   }
@@ -471,7 +528,7 @@ function installIntroControls(ge) {
     introState.origStartTimer = hud.startTimer;
     hud.startTimer = (sec = 165) => {
       introState.deferredTimerSec = sec;
-      if (introState.active) { showTimerText(sec); return; }
+      if (isHeld()) { showTimerText(sec); return; }
       return introState.origStartTimer.call(hud, sec);
     };
   }
@@ -484,14 +541,14 @@ function installIntroControls(ge) {
     finishIntro(ge, { canceled: false });
   }, true);
   // 5. quit / restart / pause / background
-  hud.on('quit', () => finishIntro(ge, { canceled: true }));
+  hud.on('quit', () => { loadState.canceled = true; introState.deferredBot = false; finishIntro(ge, { canceled: true }); });
   // restart: main.js resetSandbox() already schedules the bot's opening shot, so drop the deferred one
   hud.on('restart', () => { introState.deferredBot = false; finishIntro(ge, { canceled: false }); });
   hud.on('pause', () => { introState.lastTick = performance.now(); });
   document.addEventListener('visibilitychange', () => { introState.lastTick = performance.now(); });
 
   window.__arenaIntro = {
-    state: () => ({ active: introState.active, enabled: introEnabled(), elapsed: +introState.elapsed.toFixed(2), deferredBot: introState.deferredBot }),
+    state: () => ({ loading: loadState.pending, active: introState.active, enabled: introEnabled(), elapsed: +introState.elapsed.toFixed(2), deferredBot: introState.deferredBot }),
     skip: () => finishIntro(ge, { canceled: false }),
   };
 }
