@@ -19,9 +19,19 @@ import { createBlobShadow, updateBlobShadow } from './pen_blob_shadow.js?v=g1';
 
 export * from '../desk.js?v=c2';   // the local exports below take precedence
 
-// LOW is the default (phones: 54-60 fps in all five arenas, Test 5). ?q=high for tests until part 3
-// adds the Settings option. HIGH = sun shadows, environment map and the photo pass.
-const QUALITY = new URLSearchParams(location.search).get('q') === 'high' ? 'high' : 'low';
+// LOW is the default (phones: 54-60 fps in all five arenas, Test 5). HIGH = sun shadows, environment map
+// and the photo pass, for strong phones / PCs: Settings -> GRAPHICS (settings.graphicsQuality).
+// ?q=high|low overrides it for tests.
+const Q_PARAM = new URLSearchParams(location.search).get('q');
+function readSavedQuality() {
+  if (Q_PARAM === 'high' || Q_PARAM === 'low') return Q_PARAM;
+  try {   // read straight from the save: the desk is built inside the GameEngine constructor
+    const st = JSON.parse(localStorage.getItem('penfight_save_v2') || '{}');
+    return st && st.settings && st.settings.graphicsQuality === 'high' ? 'high' : 'low';
+  } catch (e) { return 'low'; }
+}
+let QUALITY = readSavedQuality();
+let photoPass = null;      // used only while QUALITY is 'high'
 const ARENA_PARAM = new URLSearchParams(location.search).get('arena');   // ?arena=A..E forces one (tests)
 const EXPOSURE = 1.45;
 
@@ -67,14 +77,31 @@ export function attachArena(ge) {
   installCameraButton();
   installIntroControls(ge);
   syncSettingsUI();
-  if (QUALITY === 'high') {
-    const post = createPhotoPass(renderer);
-    const rawRender = renderer.render.bind(renderer);
-    renderer.render = (s, c) => (s === scene && renderer.getRenderTarget() === null)
-      ? post.render(s, c, performance.now() / 1000)
-      : rawRender(s, c);
-  }
+  // The photo pass runs only while QUALITY is 'high'; the wrapper stays so Settings can switch it live.
+  // Made before the wrapper, so it keeps the un-patched render; its render target is made on the first HIGH frame.
+  photoPass = createPhotoPass(renderer);
+  const rawRender = renderer.render.bind(renderer);
+  renderer.render = (s, c) => {
+    if (QUALITY === 'high' && s === scene && renderer.getRenderTarget() === null) {
+      return photoPass.render(s, c, performance.now() / 1000);
+    }
+    return rawRender(s, c);
+  };
 }
+
+export function getGraphicsQuality() { return QUALITY; }
+
+// Settings -> GRAPHICS. Saves the choice and rebuilds the current arena with it (~1-2 s).
+export function setGraphicsQuality(q) {
+  q = q === 'high' ? 'high' : 'low';
+  const ge = window.gameEngine;
+  if (ge && ge.storage) ge.storage.save({ settings: { graphicsQuality: q } });
+  if (q === QUALITY) { syncSettingsUI(); return; }
+  QUALITY = q;
+  if (ge && ge.scene && arena) switchArena(ge, currentArenaId, { force: true });
+  syncSettingsUI();
+}
+window.pfSetGraphicsQuality = (q) => setGraphicsQuality(q);
 
 function applySceneLook(scene) {
   scene.background = arena.background;
@@ -113,9 +140,9 @@ export function startMatchIntro(ge) {
   startIntro(ge);
 }
 
-function switchArena(ge, id) {
+function switchArena(ge, id, { force = false } = {}) {
   if (!ge || !ge.scene) return;
-  if (id === currentArenaId && arena && ge.deskMesh === arena.root) return;
+  if (!force && id === currentArenaId && arena && ge.deskMesh === arena.root) return;
   const oldRoot = ge.deskMesh;
   if (oldRoot) ge.scene.remove(oldRoot);
   if (arena) disposeArena(arena, ge.scene);   // one arena in memory at a time
@@ -273,6 +300,10 @@ function syncSettingsUI() {
   for (const v of CAM_VIEWS) {
     const b = document.getElementById('setting-cam-' + v);
     if (b) { b.classList.toggle('is-on', v === view); b.setAttribute('aria-pressed', String(v === view)); }
+  }
+  for (const q of ['low', 'high']) {
+    const b = document.getElementById('setting-gfx-' + q);
+    if (b) { b.classList.toggle('is-on', q === QUALITY); b.setAttribute('aria-pressed', String(q === QUALITY)); }
   }
   const it = document.getElementById('setting-intro-toggle');
   if (it) it.setAttribute('aria-pressed', String(introEnabled()));

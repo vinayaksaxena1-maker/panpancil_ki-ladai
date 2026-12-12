@@ -1468,13 +1468,19 @@
           </section>
 
           <section class="hb-set">
-            <div class="hb-set__head"><span class="pf-icon" aria-hidden="true">videocam</span><span class="hq-display" data-i18n="hb.s_cam">CAMERA</span></div>
+            <div class="hb-set__head"><span class="pf-icon" aria-hidden="true">videocam</span><span class="hq-display" data-i18n="hb.s_cam">CAMERA &amp; GRAPHICS</span></div>
             <span class="hb-set__label hq-label" data-i18n="hb.s_cam_view">MATCH VIEW</span>
             <div class="hb-seg hb-seg--3">
               <button type="button" id="setting-cam-classic" class="hb-seg__btn hq-label" aria-pressed="true" onclick="window.pfSetCameraView && window.pfSetCameraView('classic')" data-i18n="hb.cam_classic">CLASSIC</button>
               <button type="button" id="setting-cam-real" class="hb-seg__btn hq-label" aria-pressed="false" onclick="window.pfSetCameraView && window.pfSetCameraView('real')" data-i18n="hb.cam_real">REAL</button>
               <button type="button" id="setting-cam-top" class="hb-seg__btn hq-label" aria-pressed="false" onclick="window.pfSetCameraView && window.pfSetCameraView('top')" data-i18n="hb.cam_top">TOP</button>
             </div>
+            <span class="hb-set__label hq-label" data-i18n="hb.s_gfx">GRAPHICS</span>
+            <div class="hb-seg">
+              <button type="button" id="setting-gfx-low" class="hb-seg__btn hq-label" aria-pressed="true" onclick="window.pfSetGraphicsQuality && window.pfSetGraphicsQuality('low')" data-i18n="hb.gfx_low">LOW • SMOOTH</button>
+              <button type="button" id="setting-gfx-high" class="hb-seg__btn hq-label" aria-pressed="false" onclick="window.pfSetGraphicsQuality && window.pfSetGraphicsQuality('high')" data-i18n="hb.gfx_high">HIGH • REALISTIC</button>
+            </div>
+            <span class="hb-set__label hq-label" data-i18n="hb.s_gfx_note">HIGH needs a strong phone. Slow game? Pick LOW.</span>
             <div class="ex-row">
               <span class="hq-label"><span class="pf-icon" aria-hidden="true">movie</span><span data-i18n="hb.s_intro">MATCH INTRO</span></span>
               <button type="button" id="setting-intro-toggle" class="hb-toggle" aria-pressed="true" aria-label="Match intro on/off" onclick="window.pfToggleIntro && window.pfToggleIntro()"><span></span></button>
@@ -3905,7 +3911,7 @@
     })();
   </script>
 
-  <script src="./js/i18n.js?v=r2"></script>
+  <script src="./js/i18n.js?v=r4"></script>
   <script src="./js/hud.js?v=c5"></script>
   <script src="./js/match_result.js?v=gmg_p3"></script>
   <script src="./js/trophy_cabinet.js?v=r1"></script>
@@ -3914,7 +3920,7 @@
   <script src="./js/extras.js?v=ex2"></script>
   <script src="./js/daily.js?v=ex1"></script>
   <script src="./js/back_nav.js?v=ex1"></script>
-  <script type="module" src="./js/main.js?v=c17"></script>
+  <script type="module" src="./js/main.js?v=c18"></script>
 </body>
 </html>
 
