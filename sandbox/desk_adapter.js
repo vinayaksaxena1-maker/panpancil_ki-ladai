@@ -585,7 +585,12 @@ function installIntroControls() {
 
   // 6. Pause / quit / restart / background safety
   hud.on('quit', () => finishIntro({ canceled: true }));
-  hud.on('restart', () => finishIntro({ canceled: true }));
+  // restart: end the intro normally, so the match clock (deferred by the restart button) starts.
+  // main.js resetSandbox() has already scheduled the bot's opening shot, so drop the deferred one.
+  hud.on('restart', () => {
+    introState.deferredBot = false;
+    finishIntro({ canceled: false });
+  });
   hud.on('pause', () => { introState.lastTick = performance.now(); });
   document.addEventListener('visibilitychange', () => {
     introState.lastTick = performance.now();

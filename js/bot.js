@@ -51,6 +51,7 @@ export const DIFFICULTY_PRESETS = {
     selfPreserve: true,
     koChance: 0.95,
     contactKeep: 0.18,
+    koMinCross: 0.6,              // knockout only when the player's pen lies across the shot line (see calculateShot)
     obstacleAware: 1,
     thinkMs: 800,
     label: 'Hard Mode'
@@ -249,7 +250,17 @@ export class PCOpponentController {
     let isKnockout = false;
     const contactAlong = koLine.contactAlong;
     const pEdge = edgeAlong(pPos.x, pPos.z, directDir.x, directDir.z);
-    if (Number.isFinite(pEdge) && koLine.solid) {
+    // How much the player's pen lies across the knockout line (1 = broadside, 0 = along it). Close-range
+    // knockouts on a pen lying along the line slide past it and the bot flies off the desk itself
+    // (bench: ~87% bot falls under 0.3, ~2% at 0.85+), so a preset with koMinCross skips those.
+    let playerCross = 1;
+    if (playerPen) {
+      const pr = playerPen.body.rotation();
+      const pAx = new THREE.Vector3(0, 0, 1).applyQuaternion(new THREE.Quaternion(pr.x, pr.y, pr.z, pr.w));
+      playerCross = Math.abs(pAx.x * directDir.z - pAx.z * directDir.x);
+    }
+    const koAngleOk = playerCross >= (preset.koMinCross ?? 0);
+    if (Number.isFinite(pEdge) && koLine.solid && koAngleOk) {
       const vVictim = Math.sqrt(2 * decP * (pEdge + 0.03));
       const vContact = vVictim / giveRatio;
       const v0 = Math.sqrt(vContact * vContact + 2 * decB * contactAlong);
@@ -369,15 +380,19 @@ export class PCOpponentController {
       }
     }
 
-    // 5. Spin Cut-Shot vs Direct Strike Point
-    // No spin on knockout shots: they need a square hit (spin turns the pen and makes the contact glance)
-    const useSpin = !isKnockout && (punisherBoost ? Math.random() < 0.75 : Math.random() < preset.spinChance);
+    // 5. Spin: the bot flicks from off the pen's centre like a player does, so its pen always turns.
+    // Knockout shots get only a light spin (a hard spin turns the pen and makes the contact glance);
+    // other shots get a medium spin, or the strong cut-shot spin (spinChance / punisher) as before.
     const penHalfLen = (botConfig.length || 0.146) / 2;
-    let spinOffset = 0;
-    if (useSpin) {
-      const spinMult = (this.difficulty === 'hard' || punisherBoost) ? 0.75 : 0.45;
-      spinOffset = (Math.random() > 0.5 ? 1 : -1) * penHalfLen * spinMult;
+    let spinMult;
+    if (isKnockout) {
+      spinMult = 0.15 + Math.random() * 0.10;
+    } else if (punisherBoost ? Math.random() < 0.75 : Math.random() < preset.spinChance) {
+      spinMult = (this.difficulty === 'hard' || punisherBoost) ? 0.75 : 0.45;
+    } else {
+      spinMult = 0.25 + Math.random() * 0.15;
     }
+    const spinOffset = (Math.random() > 0.5 ? 1 : -1) * penHalfLen * spinMult;
 
     const shotData = {
       direction: { x: dir.x, y: 0, z: dir.z },
