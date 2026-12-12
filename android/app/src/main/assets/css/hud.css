@@ -217,3 +217,12 @@
 #hud-intro-stage { font-size: 10px; font-weight: 800; letter-spacing: .08em; color: var(--bh-mustard, #ffc107); text-transform: uppercase; }
 #hud-intro-rival { font-size: 14px; font-weight: 900; font-style: italic; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #hud-intro-skip { font-size: 9px; font-weight: 700; color: #4dd0e1; letter-spacing: .08em; }
+
+/* ---- arena loading label (js/arena/arena_game.js): shown while an arena is built, ~1-2 s ---- */
+.arena-loading { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 9999; display: none; flex-direction: column; align-items: center; gap: 10px; padding: 16px 22px; border: 2px solid #000; border-radius: 10px; background: rgba(19, 19, 22, 0.94); color: #ffc107; box-shadow: 4px 4px 0 #000; font: 900 13px/1.2 system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; text-align: center; min-width: min(260px, 86vw); max-width: 86vw; pointer-events: none; }
+.arena-loading.is-on { display: flex; }
+.arena-loading__dots { display: flex; gap: 6px; }
+.arena-loading__dots i { width: 9px; height: 9px; border-radius: 50%; background: #4dd0e1; animation: arenaDot 0.9s infinite ease-in-out; }
+.arena-loading__dots i:nth-child(2) { animation-delay: .15s; }
+.arena-loading__dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes arenaDot { 0%, 80%, 100% { opacity: .3; transform: scale(.8); } 40% { opacity: 1; transform: scale(1.15); } }
