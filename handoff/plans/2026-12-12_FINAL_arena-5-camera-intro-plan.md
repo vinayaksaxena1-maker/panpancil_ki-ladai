@@ -135,6 +135,7 @@
 6. **✅ [DONE] Stage के हिसाब से arena:** `sandbox/game.html` में stage के हिसाब से arena (A–E), Arcade/Daily/Pass & Play में rotation, और stage बदलने पर dispose (`68/36 -> 66/35`, 0 leak)।
 7. **✅ [DONE (Sandbox)] पूरा sandbox test (section 8)**, और change note (`handoff/change_notes/2026-12-12_arenas-camera-intro-sandbox.md`)। **⏳ [PENDING] Claude Code Bug Testing/Audit + फ़ोन FPS + यूज़र की मंज़ूरी (Step 8 से पहले)।**
 8. **⏳ [PENDING] Game में लगाना (सिर्फ़ Claude Bug Test + यूज़र मंज़ूरी के बाद):**
+   - **2026-12-13: यूज़र ने मंज़ूरी दी; Claude कर रहा है, 3 हिस्सों में।** ✅ हिस्सा 1 (arenas + LOW + blob shadow, Classic camera; `desk.js` नहीं छुई) → `handoff/change_notes/2026-12-13_step8-part1-arenas-in-game.md`। ⏳ हिस्सा 2: camera views + intro + `storage.js`। ⏳ हिस्सा 3: HIGH option।
    - Arena का code `sandbox/` से `js/arena/` में ले जाएँ (sandbox test के लिए बना रहे)।
    - `js/desk.js`: `createDeskMesh()` नया arena बनाए (arena id का parameter), और `updateBlackboardDisplay()` नए board पर लिखे।
    - `js/main.js`:

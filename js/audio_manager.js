@@ -6,6 +6,9 @@ import { audioSynth } from './audio_synth.js?v=e5';
 // Gapless looping on WebAudio, with the few <audio> members the manager and hud.js use
 // (volume, paused, play(), pause(), currentTime). An <audio loop> element leaves a gap at every loop
 // on Android Chrome: on the Redmi Note 6 Pro video the hum cut out for 0.15-0.5 s every 8.2 s.
+// Generated ambience off: see startArenaAmbience()
+const GENERATED_AMBIENCE = false;
+
 class WebAudioLoop {
   constructor(getSamples) {
     this._getSamples = getSamples;
@@ -111,10 +114,6 @@ class AudioManager {
     this._unlockEvents = ['pointerdown', 'touchstart', 'touchend', 'click'];
     this._unlockHandler = () => this.unlockAudio();
     this._unlockEvents.forEach((ev) => window.addEventListener(ev, this._unlockHandler, { passive: true }));
-    // Make the ambience loop while the menus are idle (it takes ~1 s on a slow phone), not at match start
-    const prebuild = () => { try { this.getAmbienceSamples(); } catch (e) {} };
-    if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(prebuild, { timeout: 4000 });
-    else setTimeout(prebuild, 2500);
   }
 
   // resume() is async: mark unlocked (and drop the 4 global listeners) only once the context really runs
@@ -506,6 +505,13 @@ class AudioManager {
     this.unlockAudio();
 
     const fileSrc = customSrc || this.soundRegistry.arena_ambience.src;
+    // 2026-12-13: the generated murmur sounded bad on phones (Test 5), so the match is silent until the
+    // arena music files arrive (handoff/plans/2026-12-13_arena-music-request.md). Set GENERATED_AMBIENCE
+    // to true to bring the generated loop back.
+    if (!fileSrc && !GENERATED_AMBIENCE) {
+      if (this.arenaAmbienceAudio) this.arenaAmbienceAudio.pause();
+      return;
+    }
     if (!fileSrc && audioSynth.init()) {
       // generated hum: gapless WebAudio loop
       if (!(this.arenaAmbienceAudio instanceof WebAudioLoop)) {

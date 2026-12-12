@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import RAPIER from 'rapier';
-import { createDeskMesh, updateBlackboardDisplay, createDeskObstacleMesh, DESK_OBSTACLE_SIZES } from './desk.js?v=c2';
+// The 5 arenas (js/arena/): createDeskMesh/updateBlackboardDisplay come from arena_game.js, which re-exports desk.js
+import { createDeskMesh, updateBlackboardDisplay, createDeskObstacleMesh, DESK_OBSTACLE_SIZES, attachArena, switchArenaForMode, updateArena } from './arena/arena_game.js?v=g1';
 import { PEN_CONFIGS, createPenMesh, applyPenSkin } from './pens.js?v=skin1';
-import { synth } from './sound.js?v=s4';
+import { synth } from './sound.js?v=s5';
 import { ProgressionEngine, CAMPAIGN_STAGES, BADGES, LEVELS } from './progression.js?v=gmg_st2';
 import { storage } from './storage.js?v=gmg_fix1';
 import { MatchRules, MatchState } from './rules.js?v=c2';
@@ -265,6 +266,8 @@ class GameEngine {
     // 5. Central Desk & Classroom Environment
     this.deskMesh = createDeskMesh(DESK_WIDTH, DESK_LENGTH, DESK_THICKNESS);
     this.scene.add(this.deskMesh);
+    // Arena lighting replaces the lights above (they are removed), plus its background, fog and tone mapping
+    attachArena(this);
 
     // Rapier desk collider
     const deskBodyDesc = RAPIER.RigidBodyDesc.fixed().setTranslation(0, -DESK_THICKNESS / 2, 0);
@@ -387,6 +390,8 @@ class GameEngine {
   setGameMode(mode) {
     if (!['bot', 'pass_and_play'].includes(mode)) return;
     this.clearTimers();
+    // A new match: the arena for this Story stage, or the next one in the A-E rotation (other modes)
+    switchArenaForMode(this, mode);
     this.playerUsedSpin = false;
     this.rules.startMatch(mode);
     this.resetMatchStats();
@@ -1507,6 +1512,7 @@ class GameEngine {
 
     // Freeze physics if match is paused
     if (window.hudController && typeof window.hudController.isPaused === 'function' && window.hudController.isPaused()) {
+      updateArena(this, dt);
       this.renderer.render(this.scene, this.camera);
       return;
     }
@@ -1527,6 +1533,7 @@ class GameEngine {
     const alpha = Math.min(this.accumulator / this.fixedTimeStep, 1.0);
     this.interpolateTransforms(alpha);
 
+    updateArena(this, dt);   // after the pens moved: their LOW blob shadows follow them
     this.renderer.render(this.scene, this.camera);
   }
 }

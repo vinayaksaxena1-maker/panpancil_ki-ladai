@@ -1,4 +1,4 @@
-// sandbox/arena_presets.js Ã¢â‚¬â€ arena presets (A: Class 7, plus B-E in Step 3)
+// sandbox/arena_presets.js: arena presets (A: Class 7, plus B-E in Step 3)
 import * as THREE from 'three';
 import {
   FLOOR_Y, CEIL_Y, ROOM_X, ROOM_FRONT, ROOM_BACK, ROOM_H, ROOM_D, MID_Z,
@@ -355,7 +355,7 @@ export const ARENA_PRESETS = {
       return buildClassroomShell({
         renderer,
         ...opts,
-        boardOpts: { classLabel: 'Ã Â¤â€¢Ã Â¤â€¢Ã Â¥ÂÃ Â¤Â·Ã Â¤Â¾ 7', prompt1: 'LUNCH BREAK', prompt2: 'HW: Ex 4.2' },
+        boardOpts: { classLabel: 'कक्षा 7', prompt1: 'LUNCH BREAK', prompt2: 'HW: Ex 4.2' },
         duelDeskOpts: {
           topTextures,
           legPal: [[52, 34, 20], [88, 58, 34], [122, 86, 54], [120, 110, 98]],
@@ -575,7 +575,7 @@ export const ARENA_PRESETS = {
         wallBase: [222, 218, 206],
         dado: { height: 1.25, color: [114, 152, 146] },
         floorTint: [100, 102, 104],
-        boardOpts: { classLabel: 'Ã Â¤â€¢Ã Â¤â€¢Ã Â¥ÂÃ Â¤Â·Ã Â¤Â¾ 8', prompt1: 'xÃ‚Â² + 5x + 6 = 0', prompt2: 'Solve for x', baseRgb: [30, 58, 48] },
+        boardOpts: { classLabel: 'कक्षा 8', prompt1: 'x² + 5x + 6 = 0', prompt2: 'Solve for x', baseRgb: [30, 58, 48] },
         doorLabels: ['8-A', 'CLASS VIII'],
         duelDeskOpts: {
           topTextures,
