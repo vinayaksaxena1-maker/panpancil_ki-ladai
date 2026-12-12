@@ -59,3 +59,18 @@
 - Hissa 3: Settings mein HIGH quality option.
 - Arena banne mein abhi koi loading screen nahi hai. Phone par lamba lage to lagayenge.
 - Arena-wise music: `handoff/plans/2026-12-13_arena-music-request.md` (files ka intezaar).
+
+## Test 6 (user ka phone video, Redmi, 2026-12-13 12:29–12:36 AM; file `Downloads\Redme 6Pro\TEst 3\WhatsApp Video 2026-12-13 at 12.40.08 AM.mp4`)
+Claude ne har 6 s ka frame dekha:
+- ✅ Story stage 1 → A (Class 7), stage 4 → B (lunch break: tiffin aur bottles).
+- ✅ Arcade:
+  - L6 → B, L7 → C (gehri akhrot jaisi desk), L8 → D (hari paint wali bench);
+  - Hard L1 aur Daily mein bhi arena aaya;
+  - lagatar wahi arena nahi aaya.
+  - E (school hall) is video mein nahi aaya.
+- ✅ Pens aur parchhai har arena mein dikhe; knockout, double fall aur victory sab theek.
+- ✅ Daily ka card: sirf RETRY + HOME, aur streak 2.
+- ✅ Pause, Restart aur Quit theek.
+- Arena banne ka samay: FIGHT dabane ke ~2 s baad match dikha (stage 4). 3 s se kam hai, lekin us beech screen ruki rehti hai.
+- FPS video se naapa nahi ja sakta (video 24 fps), lekin chaal smooth dikhi.
+- 0:54 par desk par dhaariyan dikhi thi: wo pause menu ke khulne ka fade tha, game ki galti nahi.

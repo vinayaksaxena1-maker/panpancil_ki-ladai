@@ -40,7 +40,9 @@ export const DEFAULT_SAVE_STATE = {
     difficulty: 'normal',
     soundEnabled: true,
     sfxVolume: 100,
-    ambianceVolume: 45
+    ambianceVolume: 45,
+    cameraView: 'classic',   // match camera: 'classic' | 'real' | 'top' (js/arena/arena_game.js)
+    introEnabled: true       // short fly-around of the arena at match start
   },
   lastSavedAt: null
 };
@@ -193,6 +195,8 @@ export class StorageManager {
       state.settings.soundEnabled = parsed.settings.soundEnabled !== false;
       state.settings.sfxVolume = typeof parsed.settings.sfxVolume === 'number' ? Math.max(0, Math.min(100, parsed.settings.sfxVolume)) : 100;
       state.settings.ambianceVolume = typeof parsed.settings.ambianceVolume === 'number' ? Math.max(0, Math.min(100, parsed.settings.ambianceVolume)) : 45;
+      state.settings.cameraView = ['classic', 'real', 'top'].includes(parsed.settings.cameraView) ? parsed.settings.cameraView : 'classic';
+      state.settings.introEnabled = typeof parsed.settings.introEnabled === 'boolean' ? parsed.settings.introEnabled : true;
       state.settings = Object.assign({}, parsed.settings, state.settings);
     }
 

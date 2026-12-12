@@ -7,8 +7,9 @@
 //                                environment / tone mapping in (HIGH also gets the photo pass)
 //   switchArenaForMode(ge, m) -> at every match start: Story stage 1-3 A, 4-6 B, 7-9 C, 10 D, 11 E;
 //                                Arcade, Daily and Pass & Play rotate A-E, never the same one twice in a row
-//   updateArena(ge, dt)       -> every frame, after the pens moved: arena animation + LOW pen blob shadows
-// The camera is untouched here (Classic). Camera views and the intro come in part 2.
+//   updateArena(ge, dt)       -> every frame, after the pens moved: intro camera, arena animation, LOW blob shadows
+//   applyCameraView(camera)   -> main.js updateCameraView(): the chosen view (Classic = the old camera, exactly)
+// Part 2: camera views (Classic / Real / Top, HUD button + Settings) and the match intro fly-around.
 // Logic ported from sandbox/desk_adapter.js, which stays for sandbox/arena.html tests.
 import * as THREE from 'three';
 import * as realDesk from '../desk.js?v=c2';
@@ -63,6 +64,9 @@ export function attachArena(ge) {
   applySceneLook(scene);
   renderer.toneMapping = THREE.AgXToneMapping;
   renderer.toneMappingExposure = EXPOSURE;
+  installCameraButton();
+  installIntroControls(ge);
+  syncSettingsUI();
   if (QUALITY === 'high') {
     const post = createPhotoPass(renderer);
     const rawRender = renderer.render.bind(renderer);
@@ -104,6 +108,11 @@ export function switchArenaForMode(ge, mode) {
   return currentArenaId;
 }
 
+// After setGameMode() has set up the match: fly around the arena first (if the intro is on)
+export function startMatchIntro(ge) {
+  startIntro(ge);
+}
+
 function switchArena(ge, id) {
   if (!ge || !ge.scene) return;
   if (id === currentArenaId && arena && ge.deskMesh === arena.root) return;
@@ -122,6 +131,7 @@ function switchArena(ge, id) {
 // Every frame, after main.js has interpolated the pens and before it renders.
 export function updateArena(ge, dt) {
   if (!arena) return;
+  stepIntroFrame(ge);
   if (arena.update) arena.update(dt);
   if (!arena.blobs) return;
   const s = (ge && ge.deskScale) || 1;
@@ -163,4 +173,294 @@ export function updateBlackboardDisplay(announcement = null) {
     ctx.restore();
   }
   tex.needsUpdate = true;
+}
+
+// ======================================================================= camera views (part 2)
+const CAM_VIEWS = ['classic', 'real', 'top'];
+const tr = (key, fallback) => {
+  const t = window.t;
+  if (typeof t !== 'function') return fallback;
+  const v = t(key);
+  return v && v !== key ? v : fallback;
+};
+const camLabel = (v) => tr('hb.cam_' + v, v.toUpperCase());
+
+function savedSettings() {
+  try {
+    const ge = window.gameEngine;
+    const st = ge && ge.storage && ge.storage.load();
+    return (st && st.settings) || {};
+  } catch (e) { return {}; }
+}
+function saveSettings(partial) {
+  const ge = window.gameEngine;
+  if (ge && ge.storage) ge.storage.save({ settings: partial });
+}
+
+export function getCameraView() {
+  const q = new URLSearchParams(location.search).get('cam');   // ?cam=real|top (tests)
+  if (CAM_VIEWS.includes(q)) return q;
+  const v = savedSettings().cameraView;
+  return CAM_VIEWS.includes(v) ? v : 'classic';
+}
+function introEnabled() {
+  const q = new URLSearchParams(location.search).get('intro');
+  if (q === '0' || q === 'false') return false;
+  return savedSettings().introEnabled !== false;
+}
+
+// Classic = main.js's old updateCameraView() numbers, unchanged. Real and Top from the sandbox (approved).
+export function getCameraPose(view = getCameraView()) {
+  const aspect = window.innerWidth / window.innerHeight;
+  const P = (fov, px, py, pz, lx, ly, lz) => ({ fov, pos: new THREE.Vector3(px, py, pz), lookAt: new THREE.Vector3(lx, ly, lz) });
+  if (view === 'real') {
+    if (aspect <= 0.75) return P(60, 0, 0.74, 1.22, 0, 0.0, -0.62);
+    return P(54, 0, 0.68, 1.18, 0, 0.02, -0.42);
+  }
+  if (view === 'top') {
+    if (aspect <= 0.75) return P(58, 0, 1.62, 0.24, 0, 0.0, -0.06);
+    if (aspect >= 1.2) return P(58, 0, 1.66, 0.06, 0, 0.0, -0.22);
+    return P(56, 0, 1.60, 0.16, 0, 0.0, -0.14);
+  }
+  if (aspect >= 1.2) return P(55, 0, 0.90, 1.05, 0, 0.08, -0.16);   // landscape (PC)
+  if (aspect <= 0.75) return P(66, 0, 1.05, 0.94, 0, 0.10, -0.18);  // portrait (phone)
+  return P(60, 0, 0.95, 1.02, 0, 0.08, -0.18);                      // tablet
+}
+
+export function applyCameraView(camera, view = getCameraView()) {
+  if (!camera) return;
+  camera.aspect = window.innerWidth / window.innerHeight;
+  if (introState.active) { camera.updateProjectionMatrix(); return; }   // the intro owns the camera
+  const pose = getCameraPose(view);
+  camera.fov = pose.fov;
+  camera.position.copy(pose.pos);
+  camera.lookAt(pose.lookAt);
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+}
+
+export function setCameraView(view) {
+  if (!CAM_VIEWS.includes(view)) return;
+  saveSettings({ cameraView: view });
+  const ge = window.gameEngine;
+  if (ge && ge.camera) applyCameraView(ge.camera, view);
+  syncSettingsUI();
+}
+
+// HUD button, bottom right (power meter is on the left, pause at the top right): one tap = next view
+function installCameraButton() {
+  const wrap = document.querySelector('#game-hud-overlay .bh-wrap');
+  if (!wrap || document.getElementById('hud-cam-btn')) return;
+  const btn = document.createElement('button');
+  btn.id = 'hud-cam-btn';
+  btn.type = 'button';
+  btn.className = 'hud-cam-btn';
+  btn.setAttribute('aria-label', 'Switch camera view');
+  btn.innerHTML = '<span class="pf-icon" aria-hidden="true">videocam</span><span id="hud-cam-label"></span>';
+  btn.addEventListener('pointerdown', (e) => e.stopPropagation());   // never starts a flick
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const cur = getCameraView();
+    setCameraView(CAM_VIEWS[(CAM_VIEWS.indexOf(cur) + 1) % CAM_VIEWS.length]);
+  });
+  wrap.appendChild(btn);
+}
+
+function syncSettingsUI() {
+  const view = getCameraView();
+  const lbl = document.getElementById('hud-cam-label');
+  if (lbl) lbl.textContent = camLabel(view);
+  for (const v of CAM_VIEWS) {
+    const b = document.getElementById('setting-cam-' + v);
+    if (b) { b.classList.toggle('is-on', v === view); b.setAttribute('aria-pressed', String(v === view)); }
+  }
+  const it = document.getElementById('setting-intro-toggle');
+  if (it) it.setAttribute('aria-pressed', String(introEnabled()));
+}
+
+// Settings screen (index.html, Honors -> Settings -> CAMERA)
+window.pfSetCameraView = (v) => setCameraView(v);
+window.pfToggleIntro = () => {
+  const on = !introEnabled();
+  saveSettings({ introEnabled: on });
+  if (!on && introState.active) finishIntro(window.gameEngine, { canceled: false });
+  syncSettingsUI();
+};
+window.pfSyncCameraSettings = syncSettingsUI;
+
+// ======================================================================= match intro (part 2)
+// 3.5 s fly-around at match start only (not each round, not on Restart). Tap anywhere skips it.
+// While it runs: no flick, the turn timer waits and the bot's opening shot waits. rules.js / bot.js are
+// untouched: the game engine's own methods are wrapped once (same logic as sandbox/desk_adapter.js).
+const INTRO_DURATION = 3.5;
+const ARENA_NAMES = { A: 'CLASS 7', B: 'LUNCH BREAK', C: 'CLASS 8', D: 'STAFF ROOM CORRIDOR', E: 'SCHOOL HALL FINAL' };
+const introState = {
+  active: false, elapsed: 0, lastTick: 0, deferredTimerSec: null, deferredBot: false, botTimerId: null,
+  posCurve: null, lookCurve: null, endFov: 60, origStartTimer: null, hooked: false,
+};
+
+function getIntroCurves(arenaId, endPose) {
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  let posPts, lookPts;
+  if (arenaId === 'D') {
+    posPts = [V3(1.10, 1.55, -4.5), V3(-1.05, 1.28, -2.2), V3(-0.35, 0.98, 0.22), endPose.pos.clone()];
+    lookPts = [V3(0.0, 0.55, -5.5), V3(-0.1, 0.12, -1.6), endPose.lookAt.clone(), endPose.lookAt.clone()];
+  } else if (arenaId === 'E') {
+    posPts = [V3(1.75, 2.15, -4.8), V3(-1.15, 1.45, -2.0), V3(-0.42, 1.05, 0.18), endPose.pos.clone()];
+    lookPts = [V3(0.0, 0.95, -5.8), V3(0.0, 0.25, -1.8), endPose.lookAt.clone(), endPose.lookAt.clone()];
+  } else {
+    posPts = [V3(1.85, 1.45, -3.7), V3(-0.85, 1.25, -1.7), V3(-0.35, 0.96, 0.24), endPose.pos.clone()];
+    lookPts = [V3(-0.35, 0.72, -4.8), V3(0.0, 0.15, -1.2), endPose.lookAt.clone(), endPose.lookAt.clone()];
+  }
+  return { posCurve: new THREE.CatmullRomCurve3(posPts), lookCurve: new THREE.CatmullRomCurve3(lookPts) };
+}
+
+function ensureIntroBanner() {
+  const wrap = document.querySelector('#game-hud-overlay .bh-wrap');
+  if (!wrap) return null;
+  let el = document.getElementById('hud-intro-banner');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'hud-intro-banner';
+    el.className = 'hud-intro-banner';
+    el.innerHTML = '<img id="hud-intro-avatar" src="" alt="">' +
+      '<div class="hud-intro-banner__txt"><span id="hud-intro-stage"></span><span id="hud-intro-rival"></span>' +
+      '<span id="hud-intro-skip"></span></div>';
+    wrap.appendChild(el);
+  }
+  return el;
+}
+
+function showIntroBanner(visible) {
+  const el = ensureIntroBanner();
+  if (!el) return;
+  if (!visible) { el.classList.remove('is-on'); return; }
+  const stageText = document.getElementById('hud-recess-pill')?.textContent || 'MATCH';
+  const arenaLabel = tr('hb.arena_' + currentArenaId, ARENA_NAMES[currentArenaId] || 'CLASS 7');
+  const rivalName = document.getElementById('hud-p2-name')?.textContent || 'RIVAL';
+  const rivalAvatar = document.getElementById('hud-p2-avatar')?.getAttribute('src') || '';
+  const img = document.getElementById('hud-intro-avatar');
+  if (img) {
+    const ok = rivalAvatar && !rivalAvatar.startsWith('data:image/gif');
+    if (ok) img.src = rivalAvatar;
+    img.hidden = !ok;
+  }
+  document.getElementById('hud-intro-stage').textContent = `${stageText} • ${arenaLabel}`;
+  document.getElementById('hud-intro-rival').textContent = `VS ${rivalName}`;
+  document.getElementById('hud-intro-skip').textContent = tr('hb.intro_skip', 'TAP ANYWHERE TO SKIP');
+  el.classList.add('is-on');
+}
+
+function isHudBlockedForIntro() {
+  const vis = (id) => { const e = document.getElementById(id); return !!e && getComputedStyle(e).display !== 'none'; };
+  if (window.hudController && typeof window.hudController.isPaused === 'function' && window.hudController.isPaused()) return true;
+  return vis('howto-modal') || vis('pause-menu-modal') || vis('home-overlay');
+}
+
+function startIntro(ge) {
+  if (!introEnabled() || !ge || !ge.camera) return;
+  if (introState.botTimerId) { clearTimeout(introState.botTimerId); introState.botTimerId = null; }
+  const pose = getCameraPose(getCameraView());
+  const { posCurve, lookCurve } = getIntroCurves(currentArenaId, pose);
+  Object.assign(introState, {
+    posCurve, lookCurve, endFov: pose.fov, active: true, elapsed: 0, lastTick: performance.now(),
+    deferredBot: false, deferredTimerSec: ge.turnTimeSec || 165,
+  });
+  if (window.hudController && typeof window.hudController.stopTimer === 'function') window.hudController.stopTimer();
+  showTimerText(introState.deferredTimerSec);
+  // a microtask later: launch*Match() has then set the HUD stage / player names
+  queueMicrotask(() => { if (introState.active) showIntroBanner(true); });
+}
+
+function showTimerText(sec) {
+  const timerEl = document.getElementById('hud-match-timer');
+  if (!timerEl) return;
+  const s = Math.max(0, Math.round(sec));
+  timerEl.textContent = `${Math.floor(s / 60).toString().padStart(2, '0')}:${(s % 60).toString().padStart(2, '0')}`;
+}
+
+function finishIntro(ge, { canceled = false } = {}) {
+  if (!introState.active) return;
+  introState.active = false;
+  introState.posCurve = null;
+  introState.lookCurve = null;
+  showIntroBanner(false);
+  if (ge && ge.camera) applyCameraView(ge.camera);
+  if (canceled) return;
+  const hud = window.hudController;
+  if (hud && typeof hud.isVisible === 'function' && hud.isVisible() && typeof introState.origStartTimer === 'function') {
+    introState.origStartTimer.call(hud, introState.deferredTimerSec || (ge && ge.turnTimeSec) || 165);
+  }
+  if (ge && ge.rules && ge.rules.mode === 'bot' && ge.rules.activeTurn === 'opponent' && !ge.rules.matchOver && !ge.isSimulating && introState.deferredBot) {
+    introState.deferredBot = false;
+    introState.botTimerId = setTimeout(() => {
+      introState.botTimerId = null;
+      if (!introState.active && !ge.rules.matchOver && ge.rules.activeTurn === 'opponent' && !ge.isSimulating) ge.executeBotFlick();
+    }, 450);
+  }
+}
+
+function stepIntroFrame(ge) {
+  if (!introState.active || !introState.posCurve || !ge || !ge.camera) return;
+  const now = performance.now();
+  const dt = Math.min(1.0, Math.max(0, (now - introState.lastTick) / 1000));   // slow phones: still ~3.5 s
+  introState.lastTick = now;
+  if (!isHudBlockedForIntro() && !document.hidden) introState.elapsed += dt;
+  const t = Math.min(1, introState.elapsed / INTRO_DURATION);
+  const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const cam = ge.camera;
+  cam.fov = THREE.MathUtils.lerp(56, introState.endFov, ease);
+  cam.position.copy(introState.posCurve.getPoint(ease));
+  cam.lookAt(introState.lookCurve.getPoint(ease));
+  cam.updateProjectionMatrix();
+  cam.updateMatrixWorld();
+  if (t >= 1) finishIntro(ge, { canceled: false });
+}
+
+function installIntroControls(ge) {
+  const hud = window.hudController;
+  if (introState.hooked || !ge || !hud) return;
+  introState.hooked = true;
+
+  // 1. no flick / aim during the intro
+  if (ge.rules && typeof ge.rules.isInteractionAllowed === 'function') {
+    const origAllowed = ge.rules.isInteractionAllowed.bind(ge.rules);
+    ge.rules.isInteractionAllowed = (side) => (introState.active ? false : origAllowed(side));
+  }
+  // 2. the bot's opening shot waits for the end of the intro
+  if (typeof ge.executeBotFlick === 'function') {
+    const origBot = ge.executeBotFlick.bind(ge);
+    ge.executeBotFlick = () => {
+      if (introState.active) { introState.deferredBot = true; return; }
+      return origBot();
+    };
+  }
+  // 3. the turn timer waits too
+  if (typeof hud.startTimer === 'function') {
+    introState.origStartTimer = hud.startTimer;
+    hud.startTimer = (sec = 165) => {
+      introState.deferredTimerSec = sec;
+      if (introState.active) { showTimerText(sec); return; }
+      return introState.origStartTimer.call(hud, sec);
+    };
+  }
+  // 4. tap anywhere skips (the tap never becomes a flick); the pause button still works
+  window.addEventListener('pointerdown', (e) => {
+    if (!introState.active || isHudBlockedForIntro()) return;
+    if (e.target && e.target.closest && e.target.closest('#hud-pause-btn, #pause-menu-modal, #howto-modal')) return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    finishIntro(ge, { canceled: false });
+  }, true);
+  // 5. quit / restart / pause / background
+  hud.on('quit', () => finishIntro(ge, { canceled: true }));
+  // restart: main.js resetSandbox() already schedules the bot's opening shot, so drop the deferred one
+  hud.on('restart', () => { introState.deferredBot = false; finishIntro(ge, { canceled: false }); });
+  hud.on('pause', () => { introState.lastTick = performance.now(); });
+  document.addEventListener('visibilitychange', () => { introState.lastTick = performance.now(); });
+
+  window.__arenaIntro = {
+    state: () => ({ active: introState.active, enabled: introEnabled(), elapsed: +introState.elapsed.toFixed(2), deferredBot: introState.deferredBot }),
+    skip: () => finishIntro(ge, { canceled: false }),
+  };
 }
