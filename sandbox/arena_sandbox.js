@@ -12,13 +12,24 @@ import { createPhotoPass } from './arena_post.js';
 const stage = document.getElementById('stage');
 const info = document.getElementById('sb-info');
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+// Phone speed tests from the URL (sandbox only), e.g. arena.html?pr=1&aa=0&sh=0
+//   pr = pixel ratio cap for PURANA and NAYA (default: 2 on HIGH, 1.25 on LOW)
+//   aa = 0 turns antialias off, sh = 0 turns shadows off
+const qs = new URLSearchParams(location.search);
+const PR_CAP = qs.has('pr') ? Math.max(0.5, Math.min(2, parseFloat(qs.get('pr')) || 1)) : null;
+const AA = qs.get('aa') !== '0';
+const SHADOWS = qs.get('sh') !== '0';
+const pixelRatioFor = (q) => Math.min(window.devicePixelRatio, PR_CAP ?? (q === 'high' ? 2 : 1.25));
+
+const renderer = new THREE.WebGLRenderer({ antialias: AA, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
+renderer.setPixelRatio(pixelRatioFor('high'));
+renderer.shadowMap.enabled = SHADOWS;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+// count every render of a frame (HIGH draws the scene, then post passes; auto-reset showed only the last pass)
+renderer.info.autoReset = false;
 stage.appendChild(renderer.domElement);
 
 const camera = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.05, 30);
@@ -163,7 +174,7 @@ btn('sb-cam').addEventListener('click', () => { state.cam = { pro: 'game', game:
 btn('sb-q').addEventListener('click', () => {
   state.quality = state.quality === 'high' ? 'low' : 'high';
   rebuildNewArena();
-  renderer.setPixelRatio(state.quality === 'high' ? Math.min(window.devicePixelRatio, 2) : Math.min(window.devicePixelRatio, 1.25));
+  renderer.setPixelRatio(pixelRatioFor(state.quality));
   renderer.setSize(window.innerWidth, window.innerHeight);
   refreshButtons();
 });
@@ -193,8 +204,10 @@ const post = createPhotoPass(renderer);
 // ---- loop + FPS meter
 let last = performance.now(), frames = 0, fpsT = 0, fps = 0;
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const realDt = (now - last) / 1000; last = now;
+  const dt = Math.min(0.05, realDt);
   const a = arenas[state.which];
+  renderer.info.reset();
   a.update(dt);
   placeCamera(dt);
   renderer.toneMappingExposure = a.exposure;
@@ -205,10 +218,12 @@ function frame(now) {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.render(a.scene, camera);
   }
-  frames++; fpsT += dt;
+  // real time, not the 50 ms-capped dt: with the capped dt the meter could never show less than 20 fps
+  frames++; fpsT += realDt;
   if (fpsT >= 0.5) { fps = Math.round(frames / fpsT); frames = 0; fpsT = 0;
     const r = renderer.info.render, mem = renderer.info.memory;
-    info.textContent = `${state.which === 'new' ? 'NAYA ' + state.arenaId + ' (' + state.quality + ')' : 'PURANA'}  ${fps} fps\ndraw calls ${r.calls}  tris ${(r.triangles / 1000).toFixed(0)}k\ngeo ${mem.geometries}  tex ${mem.textures}` + (state.which === 'new' ? `  build ${arenas.new.buildMs} ms` : '');
+    info.textContent = `${state.which === 'new' ? 'NAYA ' + state.arenaId + ' (' + state.quality + ')' : 'PURANA'}  ${fps} fps\ndraw calls ${r.calls}  tris ${(r.triangles / 1000).toFixed(0)}k\ngeo ${mem.geometries}  tex ${mem.textures}` + (state.which === 'new' ? `  build ${arenas.new.buildMs} ms` : '') +
+      `\npr ${renderer.getPixelRatio().toFixed(2)}  aa ${AA ? 'on' : 'off'}  shadow ${SHADOWS ? 'on' : 'off'}  ${renderer.domElement.width}x${renderer.domElement.height}`;
   }
   requestAnimationFrame(frame);
 }

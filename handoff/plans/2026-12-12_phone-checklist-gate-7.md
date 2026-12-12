@@ -1,0 +1,83 @@
+# 📱 Phone checklist: Gate 7A / 7B (Step 8 से पहले)
+
+**लिखा:** Claude Code, 2026-12-12
+**कहाँ:** Android phone, Chrome (phone model और Android version ज़रूर लिखें)
+- Viewer: https://penfight-desk-wars.vercel.app/sandbox/arena.html
+- Game sandbox (LOW): https://penfight-desk-wars.vercel.app/sandbox/game.html?q=low
+- Game sandbox (HIGH): https://penfight-desk-wars.vercel.app/sandbox/game.html
+
+हर page खोलने के बाद एक बार refresh करें, ताकि पुरानी files cache से न आएँ।
+Claude का code audit (Gate 7A का code वाला हिस्सा) हो चुका है। जो bug मिला था (intro के दौरान Restart करने पर timer रुक जाता था), वह ठीक हो गया है। अब बस phone वाले नाप बाकी हैं।
+
+## 1. FPS और arena बनने का समय (Gate 7A, ज़रूरी)
+`arena.html` पर ऊपर बाईं ओर fps और `build … ms` दिखते हैं। हर arena (A–E) के लिए:
+1. Arena का बटन दबाएँ और 10 सेकंड रुकें, फिर fps लिखें।
+2. `QUALITY` बटन से LOW करें, 10 सेकंड रुकें, फिर fps और build ms लिखें।
+3. फिर HIGH पर fps और build ms लिखें।
+
+### नतीजे: 2026-12-12 (user के screenshots से, Claude ने भरे)
+**ध्यान दें:** उस समय meter 20 fps से नीचे नहीं जा सकता था, क्योंकि वह 50 ms पर cap किया गया dt जोड़ता था। इसलिए जहाँ "≤20" लिखा है, वहाँ असली fps 20 या उससे कम है। HIGH पर "draw calls 1" भी गलत गिनती थी। दोनों बातें `arena_sandbox.js?v=f1` में ठीक कर दी गई हैं।
+
+**Redmi Note 6 Pro** (Android 9, MIUI 12.0.1; storage 62.7/64 GB भरा)
+
+| Arena | LOW, धूप ON | LOW, धूप OFF | HIGH, धूप ON | HIGH, धूप OFF | build ms (LOW / HIGH) |
+|---|---|---|---|---|---|
+| A | 24 | 32 | ≤20 | ≤20 | 5519 / 6082 |
+| B | 23 | 26 | ≤20 | ≤20 | 5646 / 6058 |
+| C | 24 | 28 | ≤20 | ≤20 | 5670 / 5679 |
+| D | 24 | 34 | ≤20 | ≤20 | 5670 / 5428 |
+| E | 23 | 31 | ≤20 | ≤20 | 4111 / 4220 |
+
+**Samsung Galaxy A30**
+
+| Arena | LOW, धूप ON | LOW, धूप OFF | HIGH, धूप ON | build ms (LOW / HIGH) |
+|---|---|---|---|---|
+| A | 21 | 23 | ≤20 | 4140 / 7214 |
+| B | ≤20 | 23 | ≤20 | 5086 / 4838 |
+| C | ≤20 | 21 | ≤20 | 4900 / 5054 |
+| D | — | ≤20 | ≤20 | 5215 / 5091 |
+| E | — | — | 21 | — / 3542 |
+
+"—": screenshot में arena का बटन बदल गया था, पर ऊपर का text पिछले arena का ही था। Arena अभी बन ही रहा था, इसलिए ये नाप नहीं गिने गए।
+
+**PURANA (आज का game arena), तुलना के लिए:** Redmi पर 23 fps, draw calls 69, tris 3k। यूज़र के मुताबिक़ A30 पर भी लगभग इतना ही। PURANA में Quality/धूप/A–E बटन जान-बूझकर बंद रहते हैं। यानी पुराना arena भी इन phones पर 50 fps नहीं देता, और नया LOW (23–34) लगभग उसी के बराबर है। धीमेपन की जड़ arena नहीं, renderer की settings हैं: `main.js` में pixel ratio 2 तक, antialias, PCFSoft shadows और 2048 shadow map। इसका मतलब phone की 1080p screen पर लगभग 4 गुना pixels बनते हैं।
+
+**अगला phone test (deploy के बाद):** हर link खोलें, PURANA, A LOW और A HIGH चुनें, हर एक पर 10 सेकंड रुकें और screenshot लें:
+1. `arena.html?pr=1`: सिर्फ़ pixel ratio 1
+2. `arena.html?pr=1&aa=0`: साथ में antialias भी बंद
+3. `arena.html?pr=1&aa=0&sh=0`: साथ में shadows भी बंद
+
+**फ़ैसला: Gate 7A FAIL.** दोनों phones पर LOW में भी 20–34 fps आया, जबकि शर्त ≥ 50 है। हर arena का build 3.5–7 s लेता है, यानी सब 3000 ms से ऊपर हैं। धूप OFF करने पर fps 15–40% बढ़ा, यानी shadows/धूप भारी हैं।
+
+**पास होने की शर्त:**
+- **LOW पर हर arena ≥ 50 fps** (लक्ष्य 60)।
+- Build समय 3000 ms से ज़्यादा हो, तो वह arena लिखें (Step 8 में loading screen लगेगी)।
+- HIGH के fps सिर्फ़ जानकारी के लिए हैं; LOW ही default रहेगा।
+
+## 2. Game sandbox (`game.html?q=low`) में खेलकर देखें
+- [ ] **Story stage → arena:** stage 1 = A, 4 = B, 7 = C, 10 = D, 11 = E। हर एक में सही कमरा दिखे, 3 rounds पूरे हों और result screen आए।
+- [ ] **Stage 3 / 11:** desk छोटा दिखे और pens सही जगह गिरें।
+- [ ] **Arcade, Daily, Pass & Play:** 3–4 match खेलें; arena बदले और एक ही arena लगातार दो बार न आए।
+- [ ] **Camera बटन (3 views):** हर view में flick सही दिशा में जाए और पूरा desk दिखे। Phone घुमाकर landscape में भी देखें।
+- [ ] **Intro:**
+  - [ ] Match शुरू होने पर intro चले और skip काम करे।
+  - [ ] Intro के दौरान timer न चले, bot shot न मारे और आप flick न कर सकें।
+  - [ ] Intro के बीच Pause → Restart दबाने पर timer चलने लगे (यही bug ठीक हुआ था)।
+  - [ ] Intro के बीच Quit करें, phone का Back दबाएँ, और app को background में भेजकर वापस आएँ: game अटके नहीं।
+- [ ] **Tables:** हर arena में लाल, नीले और काले pens साफ़ दिखें।
+- [ ] **गर्मी / battery:** 10 मिनट खेलने के बाद fps गिरा या phone बहुत गरम हुआ, तो लिखें।
+
+## 3. आज के fixes (main game या sandbox, कहीं भी)
+- [ ] **तालियाँ / boo:** round ख़त्म होने पर ~3 सेकंड बजें और फिर बंद हों। अगला round, Pause, Quit या Home पर तुरंत चुप हों।
+- [ ] **Bot spin:** Easy, Normal और Hard तीनों में bot का pen हर shot पर घूमे।
+- [ ] **Hard bot:** पास में पड़े pens पर full power मारकर ख़ुद बार-बार न गिरे। Rounds अटकें नहीं; timer ख़त्म होने पर क्या हुआ, लिखें।
+- [ ] **Vibration:** Settings → VIBRATION को OFF फिर ON करें। ON करते ही फ़ोन vibrate हुआ या नहीं, लिखें।
+- [ ] कोई और आवाज़ ग़लत लगे तो उसका नाम और कब बजी, लिखें।
+
+## 4. Gate 7B: यूज़र की मंज़ूरी
+ऊपर की table और checkboxes भरकर `handoff/bug_reports/` या chat में भेजें। फिर इन तीनों पर फ़ैसला करें:
+1. पाँचों arena का look ठीक है? (हाँ / किस arena में क्या बदलना है)
+2. LOW पर fps ठीक है? (किसी arena में 50 से कम हो तो Step 8 से पहले उसे हल्का करेंगे)
+3. Camera views और intro game में चाहिए? (default: Classic camera, intro ON)
+
+तीनों पर "हाँ" मिलने के बाद ही Step 8 (game में लगाना) शुरू होगा।

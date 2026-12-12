@@ -1326,6 +1326,11 @@ class GameEngine {
     const pP = this.playerPen.body.translation();
     const oP = this.opponentPen.body.translation();
     const penDist = Math.hypot(pP.x - oP.x, pP.z - oP.z);
+    // One clack per hit: after a clack the pens are still close and still moving apart for a moment, which
+    // used to play a second clack once a 75 ms timer ran out (heard as a double hit, worst on slow phones).
+    // Now the clack re-arms only when the pens have moved apart again, or after 400 ms.
+    const now = performance.now();
+    if (penDist > 0.10 || now - (this._lastClackAt || 0) > 400) this.collisionSoundCooldown = false;
     if (penDist < 0.09) {
       const pLin = this.playerPen.body.linvel();
       const oLin = this.opponentPen.body.linvel();
@@ -1334,7 +1339,7 @@ class GameEngine {
         synth.playClack(Math.min(relSpeed / 1.2, 1.5));
         if (window.pfHaptic) window.pfHaptic('clack', Math.min(relSpeed / 1.2, 1.5));
         this.collisionSoundCooldown = true;
-        setTimeout(() => { this.collisionSoundCooldown = false; }, 75);
+        this._lastClackAt = now;
       }
     }
   }
