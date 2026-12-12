@@ -133,9 +133,13 @@
 4. **✅ [DONE] Camera views:** 3 views (`classic` / `real` / `top`) + HUD बटन (`112×48 px`) `sandbox/game.html` में (`desk_adapter.js` से)। main.js अभी नहीं छुआ।
 5. **✅ [DONE] Intro:** sandbox में बनाया (3.5s `CatmullRomCurve3`, skip, timer/bot/flick freeze, pause/quit safe, main.js changes documented)।
 6. **✅ [DONE] Stage के हिसाब से arena:** `sandbox/game.html` में stage के हिसाब से arena (A–E), Arcade/Daily/Pass & Play में rotation, और stage बदलने पर dispose (`68/36 -> 66/35`, 0 leak)।
-7. **✅ [DONE (Sandbox)] पूरा sandbox test (section 8)**, और change note (`handoff/change_notes/2026-12-12_arenas-camera-intro-sandbox.md`)। **⏳ [PENDING] Claude Code Bug Testing/Audit + फ़ोन FPS + यूज़र की मंज़ूरी (Step 8 से पहले)।**
-8. **⏳ [PENDING] Game में लगाना (सिर्फ़ Claude Bug Test + यूज़र मंज़ूरी के बाद):**
-   - **2026-12-13: यूज़र ने मंज़ूरी दी; Claude कर रहा है, 3 हिस्सों में।** ✅ हिस्सा 1 (arenas + LOW + blob shadow, Classic camera; `desk.js` नहीं छुई) → `handoff/change_notes/2026-12-13_step8-part1-arenas-in-game.md`। ⏳ हिस्सा 2: camera views + intro + `storage.js`। ⏳ हिस्सा 3: HIGH option।
+7. **✅ [DONE (Sandbox)] पूरा sandbox test (section 8)**, और change note (`handoff/change_notes/2026-12-12_arenas-camera-intro-sandbox.md`)। **✅ [DONE] यूज़र मंज़ूरी (2026-12-13) + Test 6 फ़ोन वीडियो/BENCH जाँच के बाद Step 8 चलाया गया।**
+8. **✅ [DONE] Game में लगाना (3 हिस्सों में पूरा + `main` पर live):**
+   - **✅ हिस्सा 1 (`f43186f`):** 5 arenas + LOW default (`54–60 fps`) + blob shadows + `js/arena/` (`desk.js` बिना बदले `arena_game.js` adapter से) → `handoff/change_notes/2026-12-13_step8-part1-arenas-in-game.md`।
+   - **✅ हिस्सा 2 (`5d75993`):** 3 camera views (`classic`/`real`/`top`) + HUD बटन + 3.5s match intro + `js/storage.js` + `js/i18n.js` + `index.html` → `handoff/change_notes/2026-12-13_step8-part2-camera-intro.md`।
+   - **✅ हिस्सा 3 (`9df4c25`):** Settings `GRAPHICS` (`LOW / HIGH`) toggle + `storage.js` migration + `i18n.js` → `handoff/change_notes/2026-12-13_step8-part3-graphics-quality.md`।
+   - **✅ Bonus (`a04d6f4`):** Arena loading label (`ARENA TAIYAAR HO RAHA HAI...`) + input/timer/bot hold → `handoff/change_notes/2026-12-13_arena-loading-label.md`।
+   - **⏳ बाकी (Verification):** Post-integration `arena_physics_ab.js` re-run, असली फ़ोन पर Part 2/3 की final checklist, और Claude का आख़िरी line-by-line audit।
    - Arena का code `sandbox/` से `js/arena/` में ले जाएँ (sandbox test के लिए बना रहे)।
    - `js/desk.js`: `createDeskMesh()` नया arena बनाए (arena id का parameter), और `updateBlackboardDisplay()` नए board पर लिखे।
    - `js/main.js`:
@@ -159,10 +163,10 @@
 | Arcade, Daily, Pass & Play, 3-3 match | arena बदले, लगातार दो बार एक ही न आए | ✅ Sandbox Done (`repeats: 0`) |
 | 3 camera views × portrait/landscape | flick सही, पूरा desk दिखे, HUD किसी pen को न छिपाए | ✅ Sandbox Done (430×860 & 860×430, ray err ≤ 0.00033 m) |
 | Intro | skip काम करे; intro के दौरान timer और bot शुरू न हों; pause/back/background सही; Restart पर intro न आए | ✅ Sandbox Done |
-| Settings | camera और intro की setting reload के बाद भी रहे; पुरानी save न मिटे | ⏳ Sandbox `localStorage` verified; `js/storage.js` Step 8 Pending |
-| Memory | लगातार 11 बार stage बदलने पर memory बढ़ती न रहे (Chrome devtools Memory / `renderer.info.memory`) | ✅ Sandbox Done (`68/36 -> 66/35`, 0 leak) |
-| फ़ोन का fps (Android WebView) | हर arena LOW पर ≥ 50 fps (लक्ष्य 60); HIGH अलग से लिखें | ⏳ Pending (Real Android device test) |
-| फ़ोन पर arena बनने का समय | हर arena का लिखें; 3 s से ज़्यादा हो तो loading दिखाएँ | ⏳ Pending (Real Android device test) |
+| Settings | camera, intro और graphics की setting reload के बाद भी रहे; पुरानी save न मिटे | ✅ Step 8 (`js/storage.js`) Done & Browser Verified |
+| Memory | लगातार 11 बार stage बदलने पर memory बढ़ती न रहे (Chrome devtools Memory / `renderer.info.memory`) | ✅ Sandbox (`68/36 -> 66/35`) & Step 8 (`98/34 -> 54/20`, 0 leak) Done |
+| फ़ोन का fps (Android WebView) | हर arena LOW पर ≥ 50 fps (लक्ष्य 60); HIGH अलग से लिखें | ✅ Test 4/5: LOW `54–60 fps`, HIGH `15–21 fps` (Redmi Note 6 Pro); ⏳ Part 2/3 Phone Re-verify Pending |
+| फ़ोन पर arena बनने का समय | हर arena का लिखें; 3 s से ज़्यादा हो तो loading दिखाएँ | ✅ Loading label (`ARENA TAIYAAR HO RAHA HAI...`) `a04d6f4` में लगा दिया; ⏳ Phone timing Pending |
 | Console | कोई error या warning नहीं | ✅ Sandbox Done (`0` errors) |
 | Offline | बिना internet (airplane mode) game चले | ✅ Sandbox Done (0 external URLs/CDNs) |
 
