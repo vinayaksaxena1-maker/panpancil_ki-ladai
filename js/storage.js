@@ -42,7 +42,8 @@ export const DEFAULT_SAVE_STATE = {
     sfxVolume: 100,
     ambianceVolume: 45,
     cameraView: 'classic',   // match camera: 'classic' | 'real' | 'top' (js/arena/arena_game.js)
-    introEnabled: true       // short fly-around of the arena at match start
+    introEnabled: true,      // short fly-around of the arena at match start
+    graphicsQuality: 'low'   // 'low' (phones, 60 fps) | 'high' (sun shadows + env map + photo pass)
   },
   lastSavedAt: null
 };
@@ -197,6 +198,7 @@ export class StorageManager {
       state.settings.ambianceVolume = typeof parsed.settings.ambianceVolume === 'number' ? Math.max(0, Math.min(100, parsed.settings.ambianceVolume)) : 45;
       state.settings.cameraView = ['classic', 'real', 'top'].includes(parsed.settings.cameraView) ? parsed.settings.cameraView : 'classic';
       state.settings.introEnabled = typeof parsed.settings.introEnabled === 'boolean' ? parsed.settings.introEnabled : true;
+      state.settings.graphicsQuality = parsed.settings.graphicsQuality === 'high' ? 'high' : 'low';
       state.settings = Object.assign({}, parsed.settings, state.settings);
     }
 
