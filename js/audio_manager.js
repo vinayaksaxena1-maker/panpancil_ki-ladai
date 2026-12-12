@@ -3,6 +3,68 @@
 
 import { audioSynth } from './audio_synth.js?v=e5';
 
+// Gapless looping on WebAudio, with the few <audio> members the manager and hud.js use
+// (volume, paused, play(), pause(), currentTime). An <audio loop> element leaves a gap at every loop
+// on Android Chrome: on the Redmi Note 6 Pro video the hum cut out for 0.15-0.5 s every 8.2 s.
+class WebAudioLoop {
+  constructor(getSamples) {
+    this._getSamples = getSamples;
+    this._buffer = null;
+    this._source = null;
+    this._gain = null;
+    this._volume = 1;
+    this.paused = true;
+    this.src = 'generated:arena-hum';
+  }
+
+  get volume() { return this._volume; }
+  set volume(v) {
+    this._volume = v;
+    const ctx = audioSynth.ctx;
+    // short glide, so ducking does not click
+    if (this._gain && ctx) this._gain.gain.setTargetAtTime(v, ctx.currentTime, 0.04);
+  }
+
+  get currentTime() { return 0; }
+  set currentTime(_) {}
+
+  play() {
+    const ctx = audioSynth.init();
+    if (!ctx) return Promise.reject(new Error('WebAudio unavailable'));
+    if (!this.paused) return Promise.resolve();
+    if (!this._buffer) {
+      const { rate, data } = this._getSamples();
+      this._buffer = ctx.createBuffer(1, data.length, rate);
+      this._buffer.copyToChannel(data, 0);
+    }
+    if (!this._gain) {
+      this._gain = ctx.createGain();
+      this._gain.connect(ctx.destination);   // not through the SFX master: it has its own volume
+    }
+    const g = this._gain.gain;
+    g.cancelScheduledValues(ctx.currentTime);
+    g.setValueAtTime(0, ctx.currentTime);
+    g.linearRampToValueAtTime(this._volume, ctx.currentTime + 0.3);
+    const s = ctx.createBufferSource();
+    s.buffer = this._buffer;
+    s.loop = true;
+    s.connect(this._gain);
+    s.start();
+    this._source = s;
+    this.paused = false;
+    return Promise.resolve();
+  }
+
+  pause() {
+    if (this._source) {
+      try { this._source.stop(); } catch (e) {}
+      this._source.disconnect();
+      this._source = null;
+    }
+    this.paused = true;
+  }
+}
+
 class AudioManager {
   constructor() {
     this.soundEnabled = true;
@@ -337,27 +399,37 @@ class AudioManager {
     this.play('match_bell');
   }
 
-  // Builds a soft, seamless 8-second "arena hum" loop (filtered brown noise with a slow swell) as a WAV blob URL.
+  // A soft, seamless 8-second "arena hum" loop (filtered brown noise with a slow swell), peak 0.35.
+  getAmbienceSamples() {
+    if (this._ambienceSamples) return this._ambienceSamples;
+    const rate = 22050, secs = 8, n = rate * secs, fade = rate; // 1 s crossfade for a seamless loop
+    const raw = new Float32Array(n + fade);
+    let brown = 0, lp = 0;
+    for (let i = 0; i < raw.length; i++) {
+      brown = (brown + (Math.random() * 2 - 1) * 0.02) * 0.998;
+      lp += (brown - lp) * 0.08;
+      const swell = 0.75 + 0.25 * Math.sin((i / rate) * Math.PI * 2 / secs * 2);
+      raw[i] = lp * swell;
+    }
+    const out = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      if (i < fade) { const k = i / fade; out[i] = raw[i] * k + raw[n + i] * (1 - k); }
+      else out[i] = raw[i];
+    }
+    let peak = 0;
+    for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(out[i]));
+    const gain = peak > 0 ? 0.35 / peak : 0;
+    for (let i = 0; i < n; i++) out[i] *= gain;
+    this._ambienceSamples = { rate, data: out };
+    return this._ambienceSamples;
+  }
+
+  // The same loop as a WAV blob URL, for an <audio> element (only used when WebAudio is unavailable).
   getGeneratedAmbienceUrl() {
     if (this._ambienceUrl) return this._ambienceUrl;
     try {
-      const rate = 22050, secs = 8, n = rate * secs, fade = rate; // 1 s crossfade for a seamless loop
-      const raw = new Float32Array(n + fade);
-      let brown = 0, lp = 0;
-      for (let i = 0; i < raw.length; i++) {
-        brown = (brown + (Math.random() * 2 - 1) * 0.02) * 0.998;
-        lp += (brown - lp) * 0.08;
-        const swell = 0.75 + 0.25 * Math.sin((i / rate) * Math.PI * 2 / secs * 2);
-        raw[i] = lp * swell;
-      }
-      const out = new Float32Array(n);
-      for (let i = 0; i < n; i++) {
-        if (i < fade) { const k = i / fade; out[i] = raw[i] * k + raw[n + i] * (1 - k); }
-        else out[i] = raw[i];
-      }
-      let peak = 0;
-      for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(out[i]));
-      const gain = peak > 0 ? 0.35 / peak : 0;
+      const { rate, data: out } = this.getAmbienceSamples();
+      const n = out.length, gain = 1;
       const buf = new ArrayBuffer(44 + n * 2);
       const v = new DataView(buf);
       const str = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
@@ -380,16 +452,24 @@ class AudioManager {
     if (!this.soundEnabled || this.ambianceVolume <= 0) return;
     this.unlockAudio();
 
-    const src = customSrc || this.soundRegistry.arena_ambience.src || this.getGeneratedAmbienceUrl();
-    if (!src) return;
-
-    if (!this.arenaAmbienceAudio) {
-      this.arenaAmbienceAudio = new Audio();
-      this.arenaAmbienceAudio.loop = true;
-    }
-
-    if (this.arenaAmbienceAudio.src !== src && !this.arenaAmbienceAudio.src.endsWith(src)) {
-      this.arenaAmbienceAudio.src = src;
+    const fileSrc = customSrc || this.soundRegistry.arena_ambience.src;
+    if (!fileSrc && audioSynth.init()) {
+      // generated hum: gapless WebAudio loop
+      if (!(this.arenaAmbienceAudio instanceof WebAudioLoop)) {
+        if (this.arenaAmbienceAudio) this.arenaAmbienceAudio.pause();
+        this.arenaAmbienceAudio = new WebAudioLoop(() => this.getAmbienceSamples());
+      }
+    } else {
+      const src = fileSrc || this.getGeneratedAmbienceUrl();
+      if (!src) return;
+      if (!this.arenaAmbienceAudio || this.arenaAmbienceAudio instanceof WebAudioLoop) {
+        if (this.arenaAmbienceAudio) this.arenaAmbienceAudio.pause();
+        this.arenaAmbienceAudio = new Audio();
+        this.arenaAmbienceAudio.loop = true;
+      }
+      if (this.arenaAmbienceAudio.src !== src && !this.arenaAmbienceAudio.src.endsWith(src)) {
+        this.arenaAmbienceAudio.src = src;
+      }
     }
 
     this.arenaAmbienceAudio.volume = this.effectiveAmbianceVolume();

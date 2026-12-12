@@ -30,6 +30,11 @@
       padding: 6px 9px; border-radius: 4px; background: rgba(0,0,0,.6); color: #fff;
       font: 600 12px/1.35 ui-monospace, monospace; pointer-events: none; white-space: pre;
     }
+    .sb-bench-out {
+      display: none; position: fixed; left: 8px; right: 8px; top: calc(96px + env(safe-area-inset-top)); z-index: 6;
+      padding: 10px 12px; border: 2px solid #ffc107; border-radius: 6px; background: rgba(0,0,0,.85); color: #fff;
+      font: 600 13px/1.45 ui-monospace, monospace; white-space: pre-wrap;
+    }
   </style>
   <script type="importmap">
     { "imports": { "three": "../js/three.module.js" } }
@@ -50,7 +55,9 @@
     <button type="button" class="sb-btn" id="sb-q" aria-pressed="true">QUALITY: HIGH</button>
     <button type="button" class="sb-btn" id="sb-sun" aria-pressed="true">DHOOP: ON</button>
     <button type="button" class="sb-btn" id="sb-pens" aria-pressed="false">PENS: 2</button>
+    <button type="button" class="sb-btn" id="sb-bench" aria-pressed="false">BENCH</button>
   </div>
-  <script type="module" src="./arena_sandbox.js?v=f3"></script>
+  <div class="sb-bench-out" id="sb-bench-out" role="status"></div>
+  <script type="module" src="./arena_sandbox.js?v=f4"></script>
 </body>
 </html>

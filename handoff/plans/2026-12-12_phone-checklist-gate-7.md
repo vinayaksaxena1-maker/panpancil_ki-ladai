@@ -64,7 +64,8 @@ Claude का code audit (Gate 7A का code वाला हिस्सा) �
 
 **"Game tez karo" fix के बाद दोबारा नापें** (change note: `2026-12-12_speed-phone-pixel-ratio-and-low-shadows.md`):
 - असली game अब phone पर pixel ratio 1 पर चलता है, और NAYA LOW में अब सिर्फ़ pens की shadow पड़ती है (कमरे की नहीं)।
-- [ ] `arena.html?pr=1` → QUALITY: LOW, हर arena A–E का fps लिखें: A ___ B ___ C ___ D ___ E ___
+- [x] `arena.html?pr=1` → QUALITY: LOW, हर arena A–E का fps (Redmi, test 2): A 16, B 13, C 15, D 19, E 16 — **कोई सुधार नहीं** (tris 84k → 44k होने पर भी)। अगला कदम: BENCH button (change note `2026-12-12_ambience-gap-fix-and-bench.md`)।
+- [ ] BENCH नतीजे (A, B, D के screenshot): ___
 - [ ] असली game (`/`) में Arcade match कैसा लगा (smooth / अब भी धीमा): ___
 
 **पास होने की शर्त:**

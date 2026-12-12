@@ -201,6 +201,94 @@ window.addEventListener('resize', () => { renderer.setSize(window.innerWidth, wi
 // field (the desk stays sharp), warm S-curve, vignette and fine grain. Pure three.js, no addons.
 const post = createPhotoPass(renderer);
 
+// ---- BENCH: phone speed test. Runs NAYA LOW (current arena) with one change at a time, 4 s each,
+// and lists the fps of every case on screen, so a single screenshot shows what makes the arena slow.
+const bench = { frames: 0, noUpdate: false, running: false };
+const BENCH_CASES = [
+  ['abhi jaisa (LOW)', {}],
+  ['shadow PCF (soft nahi)', { type: THREE.PCFShadowMap }],
+  ['shadow BASIC', { type: THREE.BasicShadowMap }],
+  ['shadow sirf desk par', { deskOnly: true }],
+  ['env map nahi', { env: false }],
+  ['point lights nahi', { points: false }],
+  ['lambert material', { lambert: true }],
+  ['fog nahi', { fog: false }],
+  ['arena update band', { noUpdate: true }],
+  ['shadow bilkul off', { off: true }],
+  ['PCF + desk + no env + no points', { type: THREE.PCFShadowMap, deskOnly: true, env: false, points: false }],
+];
+
+function benchApply(cfg) {
+  const a = arenas.new, root = a.arena.root, desk = a.arena.duelDesk;
+  renderer.shadowMap.enabled = SHADOWS && !cfg.off;
+  renderer.shadowMap.type = cfg.type ?? THREE.PCFSoftShadowMap;
+  if (!('env0' in a)) { a.env0 = a.scene.environment; a.fog0 = a.scene.fog; }
+  a.scene.environment = cfg.env === false ? null : a.env0;
+  a.scene.fog = cfg.fog === false ? null : a.fog0;
+  bench.noUpdate = !!cfg.noUpdate;
+  const deskParts = new Set();
+  if (desk) desk.traverse((o) => deskParts.add(o));
+  root.traverse((o) => {
+    if (o.isPointLight) o.visible = cfg.points !== false;
+    if (!o.isMesh) return;
+    if (o.userData.rs0 === undefined) o.userData.rs0 = o.receiveShadow;
+    o.receiveShadow = cfg.deskOnly ? deskParts.has(o) : o.userData.rs0;
+    if (o.userData.mat0 === undefined) o.userData.mat0 = o.material;
+    const m0 = o.userData.mat0;
+    if (cfg.lambert && m0 && m0.isMeshStandardMaterial) {
+      o.userData.lam ??= new THREE.MeshLambertMaterial({
+        map: m0.map, color: m0.color, transparent: m0.transparent, opacity: m0.opacity,
+        alphaTest: m0.alphaTest, side: m0.side, vertexColors: m0.vertexColors,
+      });
+      o.material = o.userData.lam;
+    } else {
+      o.material = m0;
+    }
+  });
+  a.scene.traverse((o) => {
+    const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+    for (const m of ms) m.needsUpdate = true;
+  });
+}
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function runBench() {
+  if (bench.running) return;
+  bench.running = true;
+  const out = btn('sb-bench-out');
+  const bar = document.querySelector('.sb-bar');
+  bar.style.pointerEvents = 'none'; bar.style.opacity = '0.5';
+  state.which = 'new';
+  if (state.quality !== 'low') {
+    state.quality = 'low';
+    rebuildNewArena();
+    renderer.setPixelRatio(pixelRatioFor('low'));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  }
+  refreshButtons();
+  const rows = [];
+  const head = `BENCH  NAYA ${state.arenaId} LOW  pr ${renderer.getPixelRatio().toFixed(2)}  ${renderer.domElement.width}x${renderer.domElement.height}`;
+  out.style.display = 'block';
+  for (let i = 0; i < BENCH_CASES.length; i++) {
+    const [name, cfg] = BENCH_CASES[i];
+    out.textContent = `${head}\n${rows.join('\n')}\n(${i + 1}/${BENCH_CASES.length}) ${name} ...`;
+    benchApply(cfg);
+    await wait(1200);                       // shader compile + warm-up
+    bench.frames = 0;
+    const t0 = performance.now();
+    await wait(3000);
+    const fpsCase = Math.round(bench.frames / ((performance.now() - t0) / 1000));
+    rows.push(`${String(fpsCase).padStart(3)} fps  ${name}`);
+  }
+  benchApply({});
+  out.textContent = `${head}\n${rows.join('\n')}\n(poora hua: screenshot lo, phir yahan tap karo)`;
+  window.__arenaSandbox.benchResult = rows.slice();
+  bar.style.pointerEvents = ''; bar.style.opacity = '';
+  bench.running = false;
+}
+btn('sb-bench').addEventListener('click', () => { runBench(); });
+btn('sb-bench-out').addEventListener('click', () => { if (!bench.running) btn('sb-bench-out').style.display = 'none'; });
+
 // ---- loop + FPS meter
 let last = performance.now(), frames = 0, fpsT = 0, fps = 0;
 function frame(now) {
@@ -208,7 +296,8 @@ function frame(now) {
   const dt = Math.min(0.05, realDt);
   const a = arenas[state.which];
   renderer.info.reset();
-  a.update(dt);
+  if (!bench.noUpdate) a.update(dt);
+  bench.frames++;
   placeCamera(dt);
   renderer.toneMappingExposure = a.exposure;
   if (state.which === 'new') {

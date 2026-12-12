@@ -1,5 +1,5 @@
 // js/sound.js - Unified Audio Bridge (routes to AudioManager & AudioSynth)
-import { audioManager } from './audio_manager.js?v=s1';
+import { audioManager } from './audio_manager.js?v=s2';
 import { audioSynth } from './audio_synth.js?v=e5';
 
 class SoundBridge {
