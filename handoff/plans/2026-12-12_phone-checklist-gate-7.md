@@ -65,13 +65,36 @@ Claude का code audit (Gate 7A का code वाला हिस्सा) �
 **"Game tez karo" fix के बाद दोबारा नापें** (change note: `2026-12-12_speed-phone-pixel-ratio-and-low-shadows.md`):
 - असली game अब phone पर pixel ratio 1 पर चलता है, और NAYA LOW में अब सिर्फ़ pens की shadow पड़ती है (कमरे की नहीं)।
 - [x] `arena.html?pr=1` → QUALITY: LOW, हर arena A–E का fps (Redmi, test 2): A 16, B 13, C 15, D 19, E 16 — **कोई सुधार नहीं** (tris 84k → 44k होने पर भी)। अगला कदम: BENCH button (change note `2026-12-12_ambience-gap-fix-and-bench.md`)।
-- [ ] BENCH नतीजे (A, B, D के screenshot): ___
+- [x] BENCH नतीजे (Redmi, test 3, pr 1, 375x658, LOW), fps:
+
+| case | A dhoop ON | B dhoop ON | D dhoop ON | A dhoop OFF | B dhoop OFF | D dhoop OFF |
+|---|---|---|---|---|---|---|
+| abhi jaisa | 17 | 15 | 21 | 44 | 39 | 52 |
+| shadow PCF | 17 | 15 | 21 | 44 | 39 | 52 |
+| shadow BASIC | 34 | 31 | 44 | 44 | 39 | 52 |
+| shadow sirf desk | 18 | 16 | 22 | 44 | 39 | 52 |
+| env map nahi | 29 | 27 | 37 | **60** | **60** | **60** |
+| point lights nahi | 20 | 19 | 24 | 56 | 50 | 60 |
+| lambert | 34 | 33 | 36 | 60 | 60 | 60 |
+| fog nahi | 17 | 15 | 21 | 46 | 41 | 53 |
+| update band | 16 | 15 | 20 | 44 | 39 | 52 |
+| shadow off | 37 | 33 | 49 | 44 | 39 | 52 |
+| PCF+desk+no env+no points | 39 | 37 | 48 | 60 | 60 | 60 |
+
+  **Nateeja:** sabse bhaari = dhoop ki soft shadow (PCFSoft), uske baad env map (IBL chamak). **Dhoop OFF + env map nahi = har arena 60 fps.** Triangles, fog, arena update ka koi asar nahi.
+- [x] Ambience gap (test 3 video, 146 s): 8 s wale gap **khatam**. Sirf 2 chup: 31.9–35.5 s aur 68.1–70.4 s, dono match PAUSE ke samay (sahi)।
 - [ ] असली game (`/`) में Arcade match कैसा लगा (smooth / अब भी धीमा): ___
 
 **पास होने की शर्त:**
 - **LOW पर हर arena ≥ 50 fps** (लक्ष्य 60)।
 - Build समय 3000 ms से ज़्यादा हो, तो वह arena लिखें (Step 8 में loading screen लगेगी)।
 - HIGH के fps सिर्फ़ जानकारी के लिए हैं; LOW ही default रहेगा।
+
+
+### Test 4 (agla): LOW = dhoop off + env off + nakli parchhai (2026-12-12)
+- Change note: `handoff/change_notes/2026-12-12_low-no-sun-no-env-blob-shadow.md`
+- Redmi: `arena.html?pr=1`, LOW, A–E fps: A __ B __ C __ D __ E __ (ummeed ~60)
+- `game.html?q=low` match: parchhai theek? ___
 
 ## 2. Game sandbox (`game.html?q=low`) में खेलकर देखें
 - [ ] **Story stage → arena:** stage 1 = A, 4 = B, 7 = C, 10 = D, 11 = E। हर एक में सही कमरा दिखे, 3 rounds पूरे हों और result screen आए।

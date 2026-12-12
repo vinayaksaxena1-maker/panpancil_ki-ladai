@@ -6,8 +6,9 @@
 import * as THREE from 'three';
 import { createDeskMesh } from '../js/desk.js';
 import { PEN_CONFIGS, createPenMesh } from '../js/pens.js';
-import { buildRealisticClassroom, ARENA_IDS, ARENA_PRESETS, disposeArena, DESK_W, DESK_L } from './arena_classroom.js?v=lo1';
+import { buildRealisticClassroom, ARENA_IDS, ARENA_PRESETS, disposeArena, DESK_W, DESK_L } from './arena_classroom.js?v=lo2';
 import { createPhotoPass } from './arena_post.js';
+import { createBlobShadow, updateBlobShadow } from './pen_blob_shadow.js';
 
 const stage = document.getElementById('stage');
 const info = document.getElementById('sb-info');
@@ -57,6 +58,8 @@ function makePens(all = false) {
     });
   }
   g.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+  const cfgs = all ? list : [PEN_CONFIGS.reynolds045 || list[0], PEN_CONFIGS.trimax || list[1]];
+  g.children.forEach((pen, i) => { pen.userData.penCfg = cfgs[i]; });
   return g;
 }
 
@@ -88,6 +91,15 @@ function buildNew(quality, arenaId = state.arenaId) {
   const pens = makePens(state.allPens);
   pens.name = 'sandboxPens';
   scene.add(pens);
+  if (c.lowPhone) {
+    // LOW has no sun shadow: fake blob shadows under the (still) pens
+    pens.updateMatrixWorld(true);
+    for (const p of pens.children) {
+      const b = createBlobShadow();
+      updateBlobShadow(b, p, p.userData.penCfg);
+      scene.add(b);
+    }
+  }
   scene.environment = c.environment;
   scene.background = c.background;
   scene.fog = c.fog;
@@ -151,12 +163,14 @@ function refreshButtons() {
   }
   btn('sb-cam').textContent = 'CAMERA: ' + ({ pro: 'NAYA GAME', game: 'GAME', photo: 'PHOTO', orbit: 'GHOOMO' }[state.cam] || 'FREE');
   btn('sb-q').textContent = 'QUALITY: ' + (state.quality === 'high' ? 'HIGH' : 'LOW');
-  btn('sb-sun').textContent = 'DHOOP: ' + (state.sun ? 'ON' : 'OFF');
+  const lowNoSun = state.quality === 'low';
+  btn('sb-sun').textContent = lowNoSun ? 'DHOOP: OFF (LOW)' : 'DHOOP: ' + (state.sun ? 'ON' : 'OFF');
   btn('sb-pens').textContent = 'PENS: ' + (state.allPens ? 'ALL' : '2');
   btn('sb-pens').setAttribute('aria-pressed', String(state.allPens));
   const off = state.which === 'old';
-  btn('sb-q').disabled = off; btn('sb-sun').disabled = off;
-  btn('sb-q').style.opacity = btn('sb-sun').style.opacity = off ? 0.4 : 1;
+  btn('sb-q').disabled = off; btn('sb-sun').disabled = off || lowNoSun;
+  btn('sb-q').style.opacity = off ? 0.4 : 1;
+  btn('sb-sun').style.opacity = off || lowNoSun ? 0.4 : 1;
 }
 btn('sb-new').addEventListener('click', () => { state.which = 'new'; refreshButtons(); });
 btn('sb-old').addEventListener('click', () => { state.which = 'old'; refreshButtons(); });

@@ -7,8 +7,9 @@
 // photo pass) is exactly what js/main.js will have to do when the arena moves into the game.
 import * as THREE from 'three';
 import * as realDesk from '../js/desk.js?v=real';
-import { buildRealisticClassroom, ARENA_IDS, disposeArena } from './arena_classroom.js?v=lo1';
+import { buildRealisticClassroom, ARENA_IDS, disposeArena } from './arena_classroom.js?v=lo2';
 import { createPhotoPass } from './arena_post.js';
+import { createBlobShadow, updateBlobShadow } from './pen_blob_shadow.js';
 
 export * from '../js/desk.js?v=real';   // the local exports below take precedence
 
@@ -125,6 +126,7 @@ export function switchArena(nextId) {
     arena.duelDesk.scale.set(ge.deskScale, 1, ge.deskScale);
   }
   setupBoard();
+  addBlobShadows();
   group.add(makeFrameHook());
   ge.deskMesh = group;
   ge.scene.add(group);
@@ -162,6 +164,7 @@ export function createDeskMesh(width, depth, thickness) {
   group.userData.duelDesk = arena.duelDesk;       // main.js setDeskScale (small-desk twist)
   group.userData.ceilingFan = arena.fanBlades;    // main.js animate loop spins it
   setupBoard();
+  addBlobShadows();
   group.add(makeFrameHook());
   window.__sandboxArena = {
     arenaId: currentArenaId,
@@ -232,8 +235,31 @@ function makeFrameHook() {
     const now = performance.now();
     arena.update(Math.min(0.1, (now - last) / 1000));
     last = now;
+    updateBlobShadows();
   };
   return hook;
+}
+
+// ---- LOW: fake blob shadows under the two pens (LOW has no sun, so no real shadow).
+// Updated from the frame hook, which renders first (renderOrder -1000): the pens are already at this
+// frame's position, and the blobs (transparent, drawn later) get their matrices before they are drawn.
+function addBlobShadows() {
+  if (!arena || !arena.lowPhone) return;
+  arena.blobs = [createBlobShadow(), createBlobShadow()];
+  for (const b of arena.blobs) arena.root.add(b);
+}
+
+function updateBlobShadows() {
+  if (!arena || !arena.blobs) return;
+  const ge = window.gameEngine;
+  const s = (ge && ge.deskScale) || 1;
+  const pens = ge ? [ge.playerPen, ge.opponentPen] : [];
+  arena.blobs.forEach((b, i) => {
+    const pen = pens[i];
+    if (!pen || pen.isFallen || !pen.mesh) { b.visible = false; return; }
+    updateBlobShadow(b, pen.mesh, pen.config, 0.35 * s, 0.5 * s);
+    if (b.visible) b.updateMatrixWorld(true);
+  });
 }
 
 function installCameraControls() {
