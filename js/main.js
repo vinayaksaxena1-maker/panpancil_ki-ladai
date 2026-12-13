@@ -1481,8 +1481,42 @@ class GameEngine {
   }
 
   // Principle 5: Fixed Timestep + Substepping & State Interpolation (Zero Stuttering)
+  // Full-screen menus that hide the 3D desk completely (opaque, whole screen). The result card,
+  // HUD, pause menu and Arcade result are left out: the desk shows behind them.
+  static get COVERING_SCREENS() {
+    return ['splash-screen-overlay', 'home-overlay', 'main-menu-overlay', 'campaign-map-overlay',
+      'compass-box-overlay', 'trophy-cabinet-overlay', 'match-setup-overlay', 'arcade-overlay'];
+  }
+
+  // True while a full-screen menu covers the desk. Checked at most every 250 ms (reading styles
+  // every frame costs time on slow phones). A screen fading in (opacity < 1) or fading out
+  // (class "...-dismissed") does not count, so the desk is drawn during those fades.
+  isSceneHidden(now) {
+    if (now - (this._hiddenCheckAt || 0) < 250) return this._sceneHidden;
+    this._hiddenCheckAt = now;
+    let hidden = false;
+    for (const id of GameEngine.COVERING_SCREENS) {
+      const el = document.getElementById(id);
+      if (!el || el.style.display === 'none' || /dismissed/.test(el.className)) continue;
+      const cs = getComputedStyle(el);
+      if (cs.display !== 'none' && cs.visibility !== 'hidden' && cs.opacity === '1') { hidden = true; break; }
+    }
+    this._sceneHidden = hidden;
+    window.__sceneHidden = hidden; // test hook
+    return hidden;
+  }
+
   animate(timestamp = 0) {
     requestAnimationFrame((t) => this.animate(t));
+
+    // Menu over the desk: skip physics and 3D drawing (saves battery and heat on phones).
+    // lastTime is kept current so the first frame back does not jump.
+    if (this.isSceneHidden(timestamp)) {
+      this.lastTime = timestamp;
+      this.accumulator = 0;
+      if (this.slowMoUntil) this.slowMoUntil = 0;
+      return;
+    }
 
     if (!this.lastTime) this.lastTime = timestamp;
     let dt = (timestamp - this.lastTime) / 1000;
