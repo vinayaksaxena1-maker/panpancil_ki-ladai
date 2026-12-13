@@ -88,8 +88,10 @@
           return;
         }
       }
-      // Reward plan feature 8: every 4th Story win a surprise gift (a skin or frame), after any pen reveal
-      if (!matchData._giftDone && matchData.isWin && matchData.mode === 'bot' && typeof window.pfRollSurprise === 'function') {
+      // Reward plan feature 8: every 4th Story win a surprise gift (a skin or frame).
+      // Not on a win that already showed a New Pen screen: two full-screen reveals in a row was too much.
+      // The roll is skipped (the win is not counted), so the gift comes on a later win.
+      if (!matchData._giftDone && !matchData._newPen && matchData.isWin && matchData.mode === 'bot' && typeof window.pfRollSurprise === 'function') {
         matchData._giftDone = true;
         const gift = window.pfRollSurprise();
         if (gift && window.pfGiftReveal) {

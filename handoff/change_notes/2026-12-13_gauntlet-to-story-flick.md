@@ -115,3 +115,38 @@
 **नहीं जाँचा:**
 - Match जीतने के बाद result screen पर celebrations की लाइन (KO, stars, नई table, level up, gift वगैरह) एक के बाद एक ज़्यादा तो नहीं।
 - Match के अंदर के effects।
+
+## 5. जीत के बाद के celebrations की जाँच (user: "Haan, check karo")
+**Claude ने browser में जीत करवाकर नापा (375×812, 3-0 जीत):**
+
+**A. नया player, stage 1 की पहली जीत:**
+- Result card 2.2 सेकंड बाद आता है।
+- Card पर 7 हिस्से हैं, लंबाई लगभग 2 screen (1542px)।
+- Level-up की आवाज़ 1 बार।
+- 3 medals एक-एक करके, 0.6 सेकंड के फ़ासले पर (हर एक पर आवाज़ + vibration + chalk)।
+- **ठीक है।**
+
+**B. सबसे भारी हालत, stage 9 जीत:** नया pen (Apsara) + 4th जीत का gift + नई table + level-up + 10 stars milestone + 3 medals।
+- **पहले:** 3 पूरी screens लगातार: नया pen → surprise gift → result card।
+  - बीच में 2 tap।
+  - "level_up" आवाज़ 16 सेकंड में 3 बार।
+  - win vibration 3 बार।
+  - **यह overdose था।**
+- **Fix (`js/match_result.js` fl2):** जिस जीत में New Pen screen आई, उस पर gift नहीं।
+  - `pfRollSurprise` उस बार चलता ही नहीं, यानी गिनती नहीं बढ़ती, तो gift अगली जीत पर आता है।
+- **अब:** नया pen → result card, 1 tap। Level-up आवाज़ 2 बार (pen screen + असली level-up)। `surpriseWins` 3 पर रुका रहा।
+
+**नहीं बदला, ठीक लगा:**
+- Pen screen के बाद result card पर paper confetti नहीं आता (पहले से यही नियम था)।
+- Medals 0.6 सेकंड के फ़ासले पर एक-एक करके आते हैं।
+- Result card पर हमेशा चलने वाली कोई animation नहीं।
+
+**ध्यान देने लायक, नहीं बदला:**
+- सबसे भारी जीत पर result card में 8 हिस्से हैं, लगभग 2 screen लंबा।
+- Pen screen और gift screen भी "level_up" वाली आवाज़ बजाते हैं।
+
+Browser का save `__bk_all2` से वापस रखा गया। Android copy, `cmp` से मिलाया।
+
+## Antigravity क्या टेस्ट करे
+- [ ] Phone पर: stage 2, 4, 7 या 9 जीतो (नया pen मिलता है)। Pen screen के बाद सीधे result card आए, gift नहीं।
+- [ ] अगली Story जीत पर gift आए, अगर 4th जीत की गिनती पूरी हो।
