@@ -54,6 +54,8 @@
     const hud = window.hudController;
 
     // 1. Popups / modals (top-most first)
+    if (window.penReveal && window.penReveal.isOpen()) { window.penReveal.later(); return 'handled'; }
+    if (window.pfGiftRevealOpen && window.pfGiftRevealOpen()) { window.pfGiftRevealLater(); return 'handled'; }
     if (window.pfRewardsOpen && window.pfRewardsOpen()) { window.pfHideRewards(); return 'handled'; }
     const av = $('avatar-picker-modal');
     if (av && av.classList.contains('modal-open')) { window.closeAvatarPicker(); return 'handled'; }

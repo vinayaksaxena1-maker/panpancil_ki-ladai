@@ -167,3 +167,79 @@
 @media (prefers-reduced-motion: reduce) {
   .rs-title-wrap, .rs-levelup { animation: none; }
 }
+
+/* Reward plan feature 3: player's team tag (colour from --team, set by window.pfApplyTeam) */
+.rs-team { display: inline-block; max-width: 100%; margin-top: 2px; padding: 2px 6px; border-radius: 3px; background: var(--team, #ef4444); color: #fff; font-size: 9px; font-weight: 900; letter-spacing: 0.08em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 2px 2px 0 var(--rs-ink); text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45); }
+.rs-team[hidden] { display: none; }
+
+/* ---- Reward plan feature 4: PROMOTED! written in chalk on a board strip ---- */
+.rs-levelup {
+  background: radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.05), transparent 40%),
+              radial-gradient(circle at 80% 70%, rgba(255, 255, 255, 0.04), transparent 45%), #1d2620;
+  border: 3px solid #6b4a2b;
+}
+.rs-promo {
+  display: inline-block; font-family: var(--rs-display); font-weight: 900; font-style: italic; font-size: 22px; line-height: 24px;
+  letter-spacing: 0.04em; color: #f3efe2; text-shadow: 0 0 1px #fff, 0 0 6px rgba(255, 255, 255, 0.35);
+  clip-path: inset(0 100% 0 0);
+}
+.rs-levelup.is-written .rs-promo { animation: rs-chalk-write 0.7s steps(12, end) forwards; }
+.rs-levelup__txt { flex: 1 1 auto; }
+.rs-levelup__txt strong { display: flex; flex-direction: column; white-space: normal; }
+.rs-levelup__old { position: relative; align-self: flex-start; max-width: 100%; font-size: 12px; line-height: 15px; color: rgba(243, 239, 226, 0.55); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rs-levelup__old::after { content: ''; position: absolute; left: 0; top: 52%; height: 2px; width: 0; background: #ff5d5d; }
+.rs-levelup.is-written .rs-levelup__old::after { animation: rs-strike 0.35s 0.7s ease-out forwards; }
+.rs-levelup__new { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transform: translateY(4px); }
+.rs-levelup.is-written .rs-levelup__new { animation: rs-new-rank 0.35s 1s ease-out forwards; }
+@keyframes rs-chalk-write { to { clip-path: inset(0 0 0 0); } }
+@keyframes rs-strike { to { width: 100%; } }
+@keyframes rs-new-rank { to { opacity: 1; transform: none; } }
+
+/* ---- Reward plan feature 3: medals land like a rubber stamp, one by one ---- */
+.rs-badge.is-waiting { opacity: 0; transform: scale(2.2) rotate(-6deg); }
+.rs-badge.is-stamped { animation: rs-stamp 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+@keyframes rs-stamp {
+  0% { opacity: 0; transform: scale(2.2) rotate(-6deg); }
+  60% { opacity: 1; transform: scale(0.95) rotate(-2deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+.rs-loot.is-thud { animation: rs-thud 0.12s ease-out; }
+@keyframes rs-thud { 0%, 100% { transform: rotate(0.5deg); } 40% { transform: rotate(0.5deg) translate(1px, 2px); } 70% { transform: rotate(0.5deg) translate(-1px, -1px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rs-promo { clip-path: none; }
+  .rs-levelup__new { opacity: 1; transform: none; }
+  .rs-badge.is-waiting { opacity: 1; transform: none; }
+}
+
+/* Reward plan feature 5: next goal under the XP bar */
+.rs-next { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 8px; background: var(--rs-ink); color: var(--rs-on); box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.3); }
+.rs-next[hidden] { display: none; }
+.rs-next__img { flex: none; width: 36px; height: 36px; overflow: hidden; border: 2px solid #000; background: #111; }
+.rs-next__img img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) brightness(0.45) blur(1px); }
+.rs-next__icon { display: none; flex: none; font-size: 26px; color: var(--rs-teal); }
+.rs-next.is-xp .rs-next__img { display: none; }
+.rs-next.is-xp .rs-next__icon { display: block; }
+.rs-next__txt { min-width: 0; font-family: var(--rs-display); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: 13px; line-height: 16px; color: var(--rs-mustard); }
+
+/* Reward plan feature 6: revenge win */
+.is-revenge .rs-title { background: #ff5a1f; color: #fff; }
+
+/* Reward plan feature 7: win streak / "so close" line under the sub sticker */
+.rs-cheer { display: inline-flex; align-self: flex-start; margin-top: 6px; padding: 5px 10px; max-width: 100%; font-family: var(--rs-display); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: 13px; line-height: 16px; box-shadow: 3px 3px 0 var(--rs-ink); transform: rotate(-1deg); }
+.rs-cheer[hidden] { display: none; }
+.rs-cheer.is-streak { background: #ff5a1f; color: #fff; }
+.rs-cheer.is-cheer { background: var(--rs-teal); color: var(--rs-ink); }
+
+/* Reward plan feature 9: share the win (new pen / promotion / medal) */
+.rs-btn--share { background: #25d366 !important; color: #06210f !important; }
+.rs-btn--share[hidden] { display: none; }
+
+/* A table opened by a Story win (js/tables.js) */
+.rs-newtable { display: flex; align-items: center; gap: 12px; padding: 10px; background: linear-gradient(135deg, rgba(0, 191, 165, 0.20), rgba(255, 193, 7, 0.12)); border: 2px solid var(--rs-teal, #00bfa5); box-shadow: 4px 4px 0 var(--rs-ink); transform: rotate(-0.6deg); }
+.rs-newtable[hidden] { display: none; }
+.rs-newtable__img { flex: none; width: 64px; height: 80px; object-fit: cover; border-radius: 4px; box-shadow: 2px 2px 0 var(--rs-ink); }
+.rs-newtable__txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rs-newtable__txt .rs-label { color: var(--rs-teal, #00bfa5); font-size: 11px; }
+.rs-newtable__txt strong { font-family: var(--rs-display, inherit); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: 18px; line-height: 21px; color: var(--rs-mustard); }
+.rs-newtable__txt p { font-size: 12px; line-height: 16px; opacity: 0.85; }

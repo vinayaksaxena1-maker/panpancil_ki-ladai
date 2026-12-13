@@ -58,10 +58,45 @@ export const DIFFICULTY_PRESETS = {
   }
 };
 
+const SKILL_NAMES = ['easy', 'normal', 'hard'];
+
+// Mix of two presets for an in-between skill (see setSkill). Numbers are mixed in proportion;
+// on/off style choices (punisher) come from the nearer preset.
+function blendPresets(skill) {
+  const lo = Math.min(1, Math.floor(skill));
+  const t = skill - lo;
+  const a = DIFFICULTY_PRESETS[SKILL_NAMES[lo]];
+  const b = DIFFICULTY_PRESETS[SKILL_NAMES[lo + 1]];
+  if (t <= 0) return a;
+  if (t >= 1) return b;
+  const mix = (x, y) => x + (y - x) * t;
+  const num = v => (v === true ? 1 : (Number(v) || 0));
+  const near = t < 0.5 ? a : b;
+  return {
+    name: near.name,
+    label: near.label,
+    aimSpreadDeg: mix(a.aimSpreadDeg, b.aimSpreadDeg),
+    powerNoise: mix(a.powerNoise, b.powerNoise),
+    overshootM: [mix(a.overshootM[0], b.overshootM[0]), mix(a.overshootM[1], b.overshootM[1])],
+    mistakeChance: mix(a.mistakeChance, b.mistakeChance),
+    spinChance: mix(a.spinChance, b.spinChance),
+    punisher: near.punisher,
+    edgeAim: mix(a.edgeAim, b.edgeAim),
+    selfPreserve: mix(num(a.selfPreserve), num(b.selfPreserve)),
+    koChance: mix(a.koChance, b.koChance),
+    contactKeep: mix(a.contactKeep, b.contactKeep),
+    koMinCross: mix(a.koMinCross ?? 0, b.koMinCross ?? 0),
+    obstacleAware: mix(a.obstacleAware ?? 1, b.obstacleAware ?? 1),
+    thinkMs: Math.round(mix(a.thinkMs, b.thinkMs))
+  };
+}
+
 export class PCOpponentController {
   constructor(options = {}) {
     this.difficulty = options.difficulty || 'normal';
     this.stageScale = 1.0;
+    this.skill = null;      // in-between level (setSkill); null = use the named preset
+    this._blend = null;
     this.isThinking = false;
     this._thinkTimer = null;
     this.lastShotData = null;
@@ -79,7 +114,8 @@ export class PCOpponentController {
     if (stageId == null || !Number.isFinite(Number(stageId))) {
       this.stageScale = 1.0;
     } else {
-      const id = Math.max(1, Math.min(11, Number(stageId)));
+      // Story uses 1-11; Arcade PRO DESK (levels 21-40) goes up to 14 for a slightly sharper aim
+      const id = Math.max(1, Math.min(14, Number(stageId)));
       this.stageScale = 1.12 - 0.024 * (id - 1);
     }
     return this.stageScale;
@@ -88,9 +124,29 @@ export class PCOpponentController {
   setDifficulty(mode) {
     if (DIFFICULTY_PRESETS[mode]) {
       this.difficulty = mode;
+      // a named level drops any in-between skill (setSkill) set for the last match
+      this.skill = null;
+      this._blend = null;
       return true;
     }
     return false;
+  }
+
+  // In-between bot level (user-approved change, Step 0-C B): 0 = Easy, 1 = Normal, 2 = Hard, and any
+  // value between them mixes the two neighbouring presets (e.g. 0.5 = halfway from Easy to Normal).
+  // Used by Arcade and Story so the bot gets harder in small steps instead of jumping a whole preset.
+  // this.difficulty follows the nearest named level (spin style, status text).
+  setSkill(value) {
+    const v = Number(value);
+    if (!Number.isFinite(v)) { this.skill = null; this._blend = null; return null; }
+    this.skill = Math.max(0, Math.min(2, v));
+    this.difficulty = SKILL_NAMES[Math.round(this.skill)];
+    this._blend = blendPresets(this.skill);
+    return this.skill;
+  }
+
+  getSkill() {
+    return this.skill == null ? SKILL_NAMES.indexOf(this.difficulty) : this.skill;
   }
 
   getDifficulty() {
@@ -98,6 +154,7 @@ export class PCOpponentController {
   }
 
   getPreset() {
+    if (this.skill != null && this._blend) return this._blend;
     return DIFFICULTY_PRESETS[this.difficulty] || DIFFICULTY_PRESETS.normal;
   }
 

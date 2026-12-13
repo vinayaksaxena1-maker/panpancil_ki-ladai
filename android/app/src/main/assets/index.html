@@ -9,14 +9,16 @@
   <link rel="stylesheet" href="./css/splash.css?v=e4">
   <link rel="stylesheet" href="./css/attendance.css?v=e4">
   <script src="./js/avatars.js?v=gmg_st2"></script>
-  <link rel="stylesheet" href="./css/menu.css?v=pen1">
-  <link rel="stylesheet" href="./css/campaign.css?v=pen1">
-  <link rel="stylesheet" href="./css/compass.css?v=gmg_pp1">
-  <link rel="stylesheet" href="./css/match_setup.css?v=gmg_vs2">
-  <link rel="stylesheet" href="./css/hud.css?v=c6">
-  <link rel="stylesheet" href="./css/match_result.css?v=gmg_rs1">
+  <link rel="stylesheet" href="./css/menu.css?v=fl3">
+  <link rel="stylesheet" href="./css/campaign.css?v=fl1">
+  <link rel="stylesheet" href="./css/compass.css?v=s2a">
+  <link rel="stylesheet" href="./css/match_setup.css?v=tb1">
+  <link rel="stylesheet" href="./css/hud.css?v=rv1">
+  <link rel="stylesheet" href="./css/match_result.css?v=tb1">
   <link rel="stylesheet" href="./css/trophy_cabinet.css?v=cam1">
-  <link rel="stylesheet" href="./css/arcade.css?v=e5">
+  <link rel="stylesheet" href="./css/arcade.css?v=s2c">
+  <link rel="stylesheet" href="./css/pen_reveal.css?v=tm1">
+  <link rel="stylesheet" href="./css/gift_reveal.css?v=gf2">
   <script src="./js/tailwind.cdn.js"></script>
   <script id="tailwind-config">
     tailwind.config = {
@@ -434,7 +436,7 @@
   <div id="home-overlay" class="hq-screen home-screen">
     <div class="home-bg" aria-hidden="true"></div>
     <header class="home-top safe-top">
-      <span class="home-season hq-label">SEASON 01</span>
+      <span class="home-season hq-label">SEASON 01 <span class="home-season__next" data-i18n="gt.s2_chip">• S2 SOON</span></span>
       <button id="home-profile-btn" type="button" class="home-profile hq-press" onclick="window.openSignup('home')" aria-label="Sign up or edit profile">
         <span class="home-profile__av"><img id="home-profile-img" alt="" src="./assets/fighters/blaze.jpg"></span>
         <span class="home-profile__txt">
@@ -464,10 +466,20 @@
           <span class="home-mode__icon pf-icon" aria-hidden="true">joystick</span>
           <span class="home-mode__txt">
             <span class="home-mode__title hq-display" data-i18n="arcade.arcade">ARCADE</span>
-            <span class="home-mode__sub" data-i18n="arcade.home_arcade_sub">20 levels • Easy / Normal / Hard</span>
+            <span class="home-mode__sub" data-i18n="arcade.home_arcade_sub">40 levels • Easy / Normal / Hard</span>
           </span>
           <span class="pf-icon home-mode__go" aria-hidden="true">arrow_forward</span>
         </button>
+      </div>
+      <!-- Season 2 teaser: tells players more updates are on the way (not a button: nothing to open yet) -->
+      <div class="home-soon" role="note">
+        <span class="home-soon__icon pf-icon" aria-hidden="true">rocket_launch</span>
+        <span class="home-soon__txt">
+          <span class="home-soon__k hq-label" data-i18n="gt.season_next">SEASON 02</span>
+          <span class="home-soon__t hq-display" data-i18n="gt.coming_soon">COMING SOON</span>
+          <span class="home-soon__s" data-i18n="gt.home_soon_sub">New rivals • new arenas • new pens</span>
+        </span>
+        <span class="home-soon__tag hq-label" data-i18n="gt.soon_tag">UPDATE</span>
       </div>
       <div class="home-foot hq-label"><span class="home-foot__dot" aria-hidden="true"></span><span data-i18n="attendance.offline_ready">OFFLINE READY</span></div>
     </main>
@@ -505,7 +517,7 @@
 
           <div>
             <div class="att-school-line">
-              <span id="pass-school-name">★ GULLY CREW ★</span>
+              <span id="pass-school-name">★ TEAM BLAZE ★</span>
               <span aria-hidden="true">•</span>
               <span class="att-school-line__roll" data-i18n="attendance.muster_roll">FIGHTER REGISTRY</span>
             </div>
@@ -533,14 +545,6 @@
                 <div class="att-input-wrap">
                   <input id="student-name-input" class="pf-input" type="text" maxlength="16" placeholder="Enter Name" value="" aria-label="Fighter name" data-i18n-placeholder="admission.name_placeholder">
                   <span class="att-ready" data-i18n="attendance.ready">READY</span>
-                </div>
-              </div>
-              <div>
-                <label class="att-label" for="student-school-input">
-                  <span class="att-label__main"><span class="pf-icon" aria-hidden="true">groups</span><span data-i18n="attendance.school_label">SCHOOL (OPTIONAL):</span></span>
-                </label>
-                <div class="att-input-wrap">
-                  <input id="student-school-input" class="pf-input pf-input--school" type="text" maxlength="28" placeholder="GULLY CREW (Default)" aria-label="Crew name" data-i18n-placeholder="admission.school_placeholder">
                 </div>
               </div>
             </div>
@@ -611,7 +615,7 @@
           </div>
 
           <div class="att-foot">
-            <span><span id="pass-school-footer">GULLY CREW</span></span>
+            <span><span id="pass-school-footer">TEAM BLAZE</span></span>
             <span class="att-foot__rule" data-i18n="attendance.rule">NO FLICKING IN ANTHEM!</span>
           </div>
         </form>
@@ -765,10 +769,17 @@
             </div>
             <span class="hq-ribbon__chip hq-label"><span class="pf-icon" aria-hidden="true">touch_app</span><span data-i18n="hq.one_flick">1-FINGER FLICK</span></span>
           </div>
+          <!-- Reward plan feature 5: the next pen to win (filled by window.pfSyncNextReward) -->
+          <button type="button" id="hq-next-reward" class="hq-next hq-press" hidden onclick="window.showCompassBox && window.showCompassBox(this.dataset.pen)">
+            <span class="hq-next__img"><img id="hq-next-img" alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"><span class="pf-icon" aria-hidden="true">lock</span></span>
+            <span class="hq-next__txt"><span class="hq-label hq-next__k" data-i18n="hq.next_reward">NEXT REWARD</span><span class="hq-next__v" id="hq-next-text"></span></span>
+            <span class="pf-icon hq-next__go" aria-hidden="true">chevron_right</span>
+          </button>
           <button id="btn-fight-now" type="button" class="hq-cta hq-display hq-press" onclick="window.startQuickDuel()">
             <span class="hq-cta__stripes" aria-hidden="true"></span>
             <span class="pf-icon" aria-hidden="true">sports_kabaddi</span>
-            <span class="hq-cta__txt" data-i18n="hq.fight_now">FIGHT NOW! (FATAAK!)</span>
+            <span class="hq-cta__txt hq-cta__txt--fight" data-i18n="hq.fight_now">FIGHT NOW! (FATAAK!)</span>
+            <span class="hq-cta__txt hq-cta__txt--revenge" data-i18n="hq.revenge">REVENGE! 🔥</span>
           </button>
         </section>
 
@@ -796,10 +807,10 @@
               <span class="hq-mode__blob" aria-hidden="true"></span>
               <span>
                 <span class="hq-mode__top"><span id="menu-story-stage-badge" class="hq-mode__pill hq-label">STG 01/11</span><span class="pf-icon hq-c" aria-hidden="true">emoji_events</span></span>
-                <span class="hq-mode__title hq-c" data-i18n="hq.tour_title">TOURNAMENT</span>
+                <span class="hq-mode__title hq-c" data-i18n="hq.tour_title">STORY</span>
                 <span class="hq-mode__desc" data-i18n="hq.tour_sub">Beat 11 rivals one by one to become champion.</span>
               </span>
-              <span class="hq-mode__foot hq-c hq-label"><span data-i18n="hq.tour_foot">GAUNTLET</span><span class="pf-icon" aria-hidden="true">arrow_forward</span></span>
+              <span class="hq-mode__foot hq-c hq-label"><span data-i18n="hq.tour_foot">SEE STAGES</span><span class="pf-icon" aria-hidden="true">arrow_forward</span></span>
             </button>
 
             <button type="button" class="hq-mode hq-mode--r hq-mode--teal hq-press" onclick="window.startTrophyCabinet('trophies')">
@@ -885,7 +896,7 @@
           <span class="pf-icon" aria-hidden="true">draw</span><span class="hq-label" data-i18n="hq.nav_pens">PENS</span>
         </button>
         <button type="button" class="hq-tab" onclick="window.startStoryMode()">
-          <span class="pf-icon" aria-hidden="true">calendar_month</span><span class="hq-label" data-i18n="hq.nav_gauntlet">GAUNTLET</span>
+          <span class="pf-icon" aria-hidden="true">calendar_month</span><span class="hq-label" data-i18n="hq.nav_gauntlet">STORY</span>
         </button>
         <button type="button" class="hq-tab" onclick="window.startTrophyCabinet('trophies')">
           <span class="pf-icon" aria-hidden="true">military_tech</span><span class="hq-label" data-i18n="hq.nav_honors">HONORS</span>
@@ -910,7 +921,7 @@
               <span class="hq-brand__name">PEN FIGHT</span>
               <span class="hq-brand__tag hq-label">DESK WARS</span>
             </div>
-            <span class="hq-brand__sub hq-label" data-i18n="gt.header_sub">GAUNTLET</span>
+            <span class="hq-brand__sub hq-label" data-i18n="gt.header_sub">STORY MODE</span>
           </div>
         </div>
         <div class="hq-header__actions">
@@ -928,12 +939,13 @@
         <section class="gt-banner">
           <span class="gt-banner__dots" aria-hidden="true"></span>
           <div class="gt-banner__row">
-            <span class="gt-mode hq-label" data-i18n="gt.mode">SOLO // 11 RIVALS</span>
+            <span class="gt-mode hq-label" data-i18n="gt.mode">11 RIVALS • ONE BY ONE</span>
             <span class="gt-run hq-label"><span class="pf-icon" aria-hidden="true">flag</span><span data-i18n="gt.stage">STAGE</span> <span id="map-stage-now">01/11</span></span>
           </div>
-          <h1 class="hq-display" data-i18n="gt.title">THE GAUNTLET</h1>
+          <h1 class="hq-display" data-i18n="gt.title">STORY</h1>
+          <p class="gt-how" data-i18n="gt.how">Win a stage to unlock the next rival.</p>
           <div class="gt-banner__row">
-            <span class="gt-banner__meta"><span id="map-benches-cleared">0/11</span> <span data-i18n="gt.cleared">CLEARED</span> <small id="map-cleared-summary">(0%)</small></span>
+            <span class="gt-banner__meta"><span id="map-benches-cleared">0/11</span> <span data-i18n="gt.cleared">WON</span> <small id="map-cleared-summary">(0%)</small></span>
             <span class="gt-stars hq-label">★ <span id="map-stars-summary">0/33</span></span>
           </div>
           <div class="gt-meter" id="map-progress-meter" aria-hidden="true"></div>
@@ -961,7 +973,7 @@
       <div class="hq-nav__row">
         <button type="button" class="hq-tab" onclick="window.pfNavigate('hq')"><span class="pf-icon" aria-hidden="true">home</span><span class="hq-label" data-i18n="hq.nav_hq">HQ</span></button>
         <button type="button" class="hq-tab" onclick="window.pfNavigate('pens')"><span class="pf-icon" aria-hidden="true">draw</span><span class="hq-label" data-i18n="hq.nav_pens">PENS</span></button>
-        <button type="button" class="hq-tab is-active" aria-current="page" onclick="var s=document.getElementById('gt-scroll'); if(s) s.scrollTo({top:0, behavior:'smooth'});"><span class="pf-icon" aria-hidden="true">calendar_month</span><span class="hq-label" data-i18n="hq.nav_gauntlet">GAUNTLET</span></button>
+        <button type="button" class="hq-tab is-active" aria-current="page" onclick="var s=document.getElementById('gt-scroll'); if(s) s.scrollTo({top:0, behavior:'smooth'});"><span class="pf-icon" aria-hidden="true">calendar_month</span><span class="hq-label" data-i18n="hq.nav_gauntlet">STORY</span></button>
         <button type="button" class="hq-tab" onclick="window.pfNavigate('honors')"><span class="pf-icon" aria-hidden="true">military_tech</span><span class="hq-label" data-i18n="hq.nav_honors">HONORS</span></button>
         <button type="button" class="hq-tab" onclick="window.pfNavigate('arena')"><span class="pf-icon" aria-hidden="true">sports_kabaddi</span><span class="hq-label" data-i18n="hq.nav_arena">ARENA</span></button>
       </div>
@@ -1081,7 +1093,7 @@
       <div class="hq-nav__row">
         <button type="button" class="hq-tab" onclick="window.pfNavigate('hq')"><span class="pf-icon" aria-hidden="true">home</span><span class="hq-label" data-i18n="hq.nav_hq">HQ</span></button>
         <button type="button" class="hq-tab is-active" aria-current="page" onclick="var s=document.getElementById('pp-scroll'); if(s) s.scrollTo({top:0, behavior:'smooth'});"><span class="pf-icon" aria-hidden="true">draw</span><span class="hq-label" data-i18n="hq.nav_pens">PENS</span></button>
-        <button type="button" class="hq-tab" onclick="window.pfNavigate('gauntlet')"><span class="pf-icon" aria-hidden="true">calendar_month</span><span class="hq-label" data-i18n="hq.nav_gauntlet">GAUNTLET</span></button>
+        <button type="button" class="hq-tab" onclick="window.pfNavigate('gauntlet')"><span class="pf-icon" aria-hidden="true">calendar_month</span><span class="hq-label" data-i18n="hq.nav_gauntlet">STORY</span></button>
         <button type="button" class="hq-tab" onclick="window.pfNavigate('honors')"><span class="pf-icon" aria-hidden="true">military_tech</span><span class="hq-label" data-i18n="hq.nav_honors">HONORS</span></button>
         <button type="button" class="hq-tab" onclick="window.pfNavigate('arena')"><span class="pf-icon" aria-hidden="true">sports_kabaddi</span><span class="hq-label" data-i18n="hq.nav_arena">ARENA</span></button>
       </div>
@@ -1193,6 +1205,13 @@
           <p class="vs-panel__text" data-i18n="vs.pp_text">Pass the phone after every flick. Player 1 flicks first; the first flick swaps every round.</p>
         </section>
 
+        <!-- 4c. Table picker (Free Duel + Pass & Play): js/tables.js -->
+        <section class="vs-panel" id="section-setup-table">
+          <div class="vs-panel__head hq-label"><span><span class="pf-icon" aria-hidden="true">table_restaurant</span><span data-i18n="tables.title">PICK YOUR TABLE</span></span><span class="vs-panel__note" id="setup-table-note">RANDOM</span></div>
+          <div class="vs-tables" id="setup-tables" role="radiogroup" aria-label="Table"></div>
+          <p class="vs-tables__hint" id="setup-table-hint" role="status" hidden></p>
+        </section>
+
         <!-- 5. Rules strip -->
         <section class="vs-panel">
           <div class="vs-panel__head hq-label"><span><span class="pf-icon" aria-hidden="true">gavel</span><span data-i18n="vs.rules">DESK RULES</span></span></div>
@@ -1215,7 +1234,7 @@
       <div class="hq-nav__row">
         <button type="button" class="hq-tab" onclick="window.pfNavigate('hq')"><span class="pf-icon" aria-hidden="true">home</span><span class="hq-label" data-i18n="hq.nav_hq">HQ</span></button>
         <button type="button" class="hq-tab" onclick="window.pfNavigate('pens')"><span class="pf-icon" aria-hidden="true">draw</span><span class="hq-label" data-i18n="hq.nav_pens">PENS</span></button>
-        <button type="button" class="hq-tab" onclick="window.pfNavigate('gauntlet')"><span class="pf-icon" aria-hidden="true">calendar_month</span><span class="hq-label" data-i18n="hq.nav_gauntlet">GAUNTLET</span></button>
+        <button type="button" class="hq-tab" onclick="window.pfNavigate('gauntlet')"><span class="pf-icon" aria-hidden="true">calendar_month</span><span class="hq-label" data-i18n="hq.nav_gauntlet">STORY</span></button>
         <button type="button" class="hq-tab" onclick="window.pfNavigate('honors')"><span class="pf-icon" aria-hidden="true">military_tech</span><span class="hq-label" data-i18n="hq.nav_honors">HONORS</span></button>
         <button type="button" class="hq-tab is-active" aria-current="page" onclick="var s=document.getElementById('vs-scroll'); if(s) s.scrollTo({top:0, behavior:'smooth'});"><span class="pf-icon" aria-hidden="true">sports_kabaddi</span><span class="hq-label" data-i18n="hq.nav_arena">ARENA</span></button>
       </div>
@@ -1234,6 +1253,7 @@
         <span class="rs-chip rs-label" id="rs-context"><span class="pf-icon" aria-hidden="true">sports_kabaddi</span><span id="rs-context-text">STAGE 01 • VS BOT</span></span>
         <div class="rs-title-wrap"><h1 class="rs-title" id="rs-title">FATAAK! YOU WIN!</h1></div>
         <div class="rs-sub rs-label" id="rs-sub"><span class="pf-icon" aria-hidden="true" id="rs-sub-icon">near_me_disabled</span><span id="rs-sub-text">BUNTY FLICKED OFF THE DESK!</span></div>
+        <div class="rs-cheer" id="rs-cheer" hidden></div>
       </div>
 
       <!-- Scoreboard -->
@@ -1242,6 +1262,7 @@
           <div class="rs-fighter__ava"><img id="rs-p1-avatar" data-pf-ph="player" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" onerror="this.style.visibility='hidden'"><span class="rs-crown pf-icon" aria-hidden="true">emoji_events</span></div>
           <span class="rs-fighter__name" id="rs-p1-name">PLAYER</span>
           <span class="rs-fighter__pen rs-label" id="rs-p1-pen">REYNOLDS 045</span>
+          <span class="rs-team rs-label" id="rs-p1-team" hidden>TEAM BLAZE</span>
         </div>
         <div class="rs-score">
           <span class="rs-score__num" id="rs-score">3 - 1</span>
@@ -1273,11 +1294,21 @@
         </div>
       </section>
 
+      <!-- A table (arena) opened by this Story win: js/tables.js claimNew() -->
+      <section class="rs-newtable" id="rs-newtable" hidden>
+        <img class="rs-newtable__img" id="rs-newtable-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="">
+        <div class="rs-newtable__txt">
+          <span class="rs-label" data-i18n="tables.new_tag">NEW TABLE UNLOCKED!</span>
+          <strong id="rs-newtable-name">LUNCH BREAK</strong>
+          <p data-i18n="tables.new_sub">Pick it in Free Duel and Pass &amp; Play.</p>
+        </div>
+      </section>
+
       <!-- Phase B: Stage 11 Champion Ending Card -->
       <section class="rs-champion" id="rs-champion-card" hidden>
         <span class="pf-icon" aria-hidden="true">emoji_events</span>
         <div>
-          <span class="rs-label" id="rs-champion-tag">GAUNTLET CONQUERED</span>
+          <span class="rs-label" id="rs-champion-tag">STORY CHAMPION</span>
           <strong id="rs-champion-title">DESK WARS CHAMPION!</strong>
           <p id="rs-champion-desc">All 11 gully rivals defeated. The desk belongs to you.</p>
         </div>
@@ -1296,12 +1327,17 @@
 
         <div class="rs-levelup" id="rs-levelup" hidden>
           <span class="pf-icon" aria-hidden="true">keyboard_double_arrow_up</span>
-          <div class="rs-levelup__txt"><span class="rs-label" data-i18n="rs.level_up">LEVEL UP!</span><strong id="rs-levelup-name">LVL 2 • CORNER FLICKER</strong></div>
+          <div class="rs-levelup__txt"><span class="rs-promo" data-i18n="rs.promoted">PROMOTED!</span><strong id="rs-levelup-name">LVL 2 • CORNER FLICKER</strong></div>
         </div>
 
         <div class="rs-progress">
           <div class="rs-progress__row rs-label"><span id="rs-rank">LVL 1 • ROOKIE</span><span id="rs-xp-text">65 / 100 XP</span></div>
           <div class="rs-progress__bar"><div class="rs-progress__fill" id="rs-xp-fill" style="width: 0%"></div></div>
+        </div>
+        <div class="rs-next" id="rs-next" hidden>
+          <span class="rs-next__img" id="rs-next-imgbox"><img id="rs-next-img" alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></span>
+          <span class="pf-icon rs-next__icon" id="rs-next-icon" aria-hidden="true">trending_up</span>
+          <span class="rs-next__txt" id="rs-next-text"></span>
         </div>
 
         <div class="rs-stats">
@@ -1319,6 +1355,7 @@
       <div class="rs-actions">
         <button id="result-btn-next" type="button" class="rs-btn rs-btn--go" onclick="window.matchResultController.nextOpponent()"><span id="result-btn-next-text">NEXT RIVAL</span><span class="pf-icon" aria-hidden="true">arrow_forward</span></button>
         <button id="result-btn-rematch" type="button" class="rs-btn" onclick="window.matchResultController.rematch()"><span class="pf-icon" aria-hidden="true">replay</span><span id="result-btn-rematch-text">REMATCH</span></button>
+        <button id="result-btn-share" type="button" class="rs-btn rs-btn--share" hidden onclick="window.matchResultController.share()"><span class="pf-icon" aria-hidden="true">share</span><span data-i18n="share.btn">SHARE</span></button>
         <div class="rs-actions__row">
           <button id="result-btn-honors" type="button" class="rs-btn rs-btn--ghost" onclick="window.matchResultController.openHonors()"><span class="pf-icon" aria-hidden="true">workspace_premium</span><span data-i18n="rs.honors">HONORS</span></button>
           <button id="result-btn-hub" type="button" class="rs-btn rs-btn--ghost" onclick="window.matchResultController.returnToHub()"><span class="pf-icon" aria-hidden="true">home</span><span data-i18n="rs.hub">BACK TO HQ</span></button>
@@ -1499,7 +1536,7 @@
 
           <section class="hb-set hb-danger">
             <div class="hb-set__head"><span class="pf-icon" aria-hidden="true">warning</span><span class="hq-display" data-i18n="hb.s_danger">DANGER ZONE</span></div>
-            <p data-i18n="hb.s_danger_d">Deletes your XP, badges, unlocked pens and Gauntlet progress. This cannot be undone.</p>
+            <p data-i18n="hb.s_danger_d">Deletes your XP, badges, unlocked pens and Story progress. This cannot be undone.</p>
             <button type="button" class="hb-danger__btn hq-label hq-press" onclick="window.confirmResetProgress()"><span class="pf-icon" aria-hidden="true">delete_forever</span><span data-i18n="hb.s_reset">RESET ALL PROGRESS</span></button>
           </section>
         </div>
@@ -1513,7 +1550,7 @@
       <div class="hq-nav__row">
         <button type="button" class="hq-tab" onclick="window.pfNavigate('hq')"><span class="pf-icon" aria-hidden="true">home</span><span class="hq-label" data-i18n="hq.nav_hq">HQ</span></button>
         <button type="button" class="hq-tab" onclick="window.pfNavigate('pens')"><span class="pf-icon" aria-hidden="true">draw</span><span class="hq-label" data-i18n="hq.nav_pens">PENS</span></button>
-        <button type="button" class="hq-tab" onclick="window.pfNavigate('gauntlet')"><span class="pf-icon" aria-hidden="true">calendar_month</span><span class="hq-label" data-i18n="hq.nav_gauntlet">GAUNTLET</span></button>
+        <button type="button" class="hq-tab" onclick="window.pfNavigate('gauntlet')"><span class="pf-icon" aria-hidden="true">calendar_month</span><span class="hq-label" data-i18n="hq.nav_gauntlet">STORY</span></button>
         <button type="button" class="hq-tab is-active" aria-current="page" onclick="window.switchDeskTab('trophies'); var s=document.getElementById('hb-scroll'); if(s) s.scrollTo({top:0, behavior:'smooth'});"><span class="pf-icon" aria-hidden="true">military_tech</span><span class="hq-label" data-i18n="hq.nav_honors">HONORS</span></button>
         <button type="button" class="hq-tab" onclick="window.pfNavigate('arena')"><span class="pf-icon" aria-hidden="true">sports_kabaddi</span><span class="hq-label" data-i18n="hq.nav_arena">ARENA</span></button>
       </div>
@@ -1560,7 +1597,7 @@
         <div class="ds-hero__info">
           <div class="ds-chips"><span id="dossier-house-tag" class="ds-chip ds-chip--team">TEAM BLAZE</span><span id="dossier-medium-tag" class="ds-chip">ENGLISH</span></div>
           <h4 id="dossier-name-label" class="ds-name">PLAYER</h4>
-          <span id="dossier-school-name" class="ds-crew">★ GULLY CREW</span>
+          <span id="dossier-school-name" class="ds-crew">★ TEAM BLAZE</span>
           <span id="dossier-rank-title" class="ds-rank">LVL 1: ROOKIE</span>
           <div class="ds-bar"><div id="dossier-xp-fill" class="ds-bar__fill" style="width: 0%"></div></div>
           <span id="dossier-xp-text" class="ds-label ds-muted">0 / 100 XP</span>
@@ -1571,7 +1608,7 @@
         <div class="ds-stat"><span class="pf-icon" aria-hidden="true">sports_kabaddi</span><div><strong id="dossier-duels-record">0 / 0</strong><span class="ds-label" data-i18n="ds.duels">WINS / DUELS</span></div></div>
         <div class="ds-stat"><span class="pf-icon" aria-hidden="true">percent</span><div><strong id="dossier-win-rate">0%</strong><span class="ds-label" data-i18n="ds.win_rate">WIN RATE</span></div></div>
         <div class="ds-stat"><span class="pf-icon" aria-hidden="true">local_fire_department</span><div><strong id="dossier-streak-val">0</strong><span class="ds-label" data-i18n="ds.best_streak">BEST STREAK</span></div></div>
-        <div class="ds-stat"><span class="pf-icon" aria-hidden="true">flag</span><div><strong id="dossier-desks-cleared">0/11</strong><span class="ds-label" data-i18n="ds.gauntlet">GAUNTLET CLEARED</span></div></div>
+        <div class="ds-stat"><span class="pf-icon" aria-hidden="true">flag</span><div><strong id="dossier-desks-cleared">0/11</strong><span class="ds-label" data-i18n="ds.gauntlet">STORY STAGES WON</span></div></div>
         <div class="ds-stat"><span class="pf-icon" aria-hidden="true">workspace_premium</span><div><strong id="dossier-badges-val">0/16</strong><span class="ds-label" data-i18n="ds.badges">BADGES</span></div></div>
         <div class="ds-stat"><span class="pf-icon" aria-hidden="true">swords</span><div><strong id="dossier-played-pp">0</strong><span class="ds-label" data-i18n="ds.pp_duels">PASS &amp; PLAY</span></div></div>
       </div>
@@ -1684,21 +1721,40 @@
         return `${(team && team !== 'attendance.team_word') ? team : 'TEAM'} ${(tr && tr !== 'attendance.team_' + m[0]) ? tr : m[1]}`;
       };
 
-      window.applySchoolName = function(customName) {
-        let name = (customName !== undefined && customName !== null) ? String(customName).trim() : null;
-        if (!name) {
-          try {
-            const raw = localStorage.getItem('penfight_save_v2');
-            if (raw) {
-              const p = JSON.parse(raw);
-              if (p && p.profile && p.profile.schoolName && p.profile.schoolName.trim().length > 0) {
-                name = p.profile.schoolName.trim();
-              }
-            }
-          } catch(e) {}
+      // Reward plan feature 3 (plan 15): the crew name is gone. Every old "crew" label now shows the player's team
+      // (from profile.house). The argument is ignored; an old saved profile.schoolName is kept in the save, unused.
+      // Reward plan feature 3 (plan 16): the team as data + its colour as the CSS variable --team.
+      // Looks only: the team changes nothing in physics, bot or XP.
+      const PF_TEAMS = {
+        'nehru red': { id: 'blaze', name: 'BLAZE', color: '#ef4444' },
+        'gandhi green': { id: 'venom', name: 'VENOM', color: '#22c55e' },
+        'tagore blue': { id: 'storm', name: 'STORM', color: '#3b82f6' },
+        'shastri yellow': { id: 'thunder', name: 'THUNDER', color: '#eab308' }
+      };
+      window.pfTeam = function(houseName) {
+        let house = houseName;
+        if (!house) {
+          try { house = ((JSON.parse(localStorage.getItem('penfight_save_v2') || '{}') || {}).profile || {}).house; } catch(e) {}
         }
-        const crewDefault = (typeof window.t === 'function' && window.t('attendance.crew_default') !== 'attendance.crew_default') ? window.t('attendance.crew_default') : 'GULLY CREW';
-        const displaySchool = (name && name.length > 0) ? name.toUpperCase() : crewDefault;
+        const t = PF_TEAMS[String(house || 'Nehru Red').toLowerCase()] || PF_TEAMS['nehru red'];
+        const tr = (typeof window.t === 'function') ? window.t('attendance.team_' + t.id) : null;
+        return { id: t.id, name: (tr && tr !== 'attendance.team_' + t.id) ? tr : t.name, color: t.color, label: window.pfTeamLabel(house) };
+      };
+      window.pfApplyTeam = function() {
+        const team = window.pfTeam();
+        document.documentElement.style.setProperty('--team', team.color);
+        document.documentElement.setAttribute('data-team', team.id);
+        return team;
+      };
+      window.pfApplyTeam();
+
+      window.applySchoolName = function() {
+        let house = 'Nehru Red';
+        try {
+          const p = JSON.parse(localStorage.getItem('penfight_save_v2') || '{}');
+          if (p && p.profile && p.profile.house) house = p.profile.house;
+        } catch(e) {}
+        const displaySchool = window.pfTeamLabel(house);
 
         // 1. Battle Pass Top Header
         const passHeader = document.getElementById('pass-school-name');
@@ -1811,6 +1867,10 @@
         if (window.hudController) window.hudController.hide();
         if (window.matchResultController) window.matchResultController.hide();
         if (!setupOverlay) return;
+        // Reopened before the 350 ms hide finished: display never went to none, so replay the flick-in (css/menu.css)
+        if (setupOverlay.style.display === 'flex') {
+          setupOverlay.querySelectorAll('.hq-stack > *, .vs-arena > *').forEach(el => { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; });
+        }
         setupOverlay.style.display = 'flex';
         requestAnimationFrame(() => {
           setupOverlay.classList.remove('setup-dismissed');
@@ -2263,7 +2323,11 @@
         const opp = (typeof window.pfCampaignOpponent === 'function' && window.pfCampaignOpponent(stageId)) || { name: 'RIVAL', pen: 'NATARAJ 621' };
         const penKey = (inMatch && ge && ge.opponentPenConfigKey) || SETUP_PEN_KEY_MAP[opp.pen] || 'nataraj621';
         const pen = (typeof window.pfPenData === 'function') ? window.pfPenData(penKey) : { name: opp.pen, mass: 50, agility: 50, grip: 50, weight: '', img: '' };
-        const diff = (ge && ge.difficulty) || 'normal';
+        // in a match: the bot's real level; from HQ: what that Story stage will play at (Step 0-B)
+        let diff = (ge && ge.difficulty) || 'normal';
+        if (!inMatch && window.pfStoryBotLevel) {
+          try { const sv = JSON.parse(localStorage.getItem('penfight_save_v2') || '{}'); diff = window.pfStoryBotLevel(stageId, (sv.settings && sv.settings.difficulty) || 'normal'); } catch (e) {}
+        }
         const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
 
         const ava = document.getElementById('rival-dossier-ava');
@@ -2278,7 +2342,7 @@
           diffEl.setAttribute('data-diff', diff);
         }
         set('rival-dossier-name-label', isPP ? dsT('vs.p2', 'PLAYER 2') : opp.name);
-        set('rival-dossier-role-badge', isPP ? dsT('ds.role_p2', 'YOUR FRIEND • SAME PHONE') : (stageId >= 11 ? dsT('ds.role_boss', 'FINAL BOSS') : dsT('ds.role_bot', 'GAUNTLET RIVAL')));
+        set('rival-dossier-role-badge', isPP ? dsT('ds.role_p2', 'YOUR FRIEND • SAME PHONE') : (stageId >= 11 ? dsT('ds.role_boss', 'FINAL BOSS') : dsT('ds.role_bot', 'STORY RIVAL')));
         set('rival-dossier-pen-badge', pen.name);
         set('rival-dossier-mass-val', pen.weight || '');
         const penImg = document.getElementById('rival-dossier-pen-img');
@@ -2374,6 +2438,36 @@
         window.showCampaignMap();
       };
 
+      // Step 0-B (+ 0-C B): the Story bot climbs in small steps so a new player can win and learn.
+      // Bot skill: 0 = Easy, 1 = Normal, 2 = Hard; values between mix two presets (js/bot.js setSkill).
+      // Stage limit = (stage - 1) x 0.25: stage 1 = 0 (Easy), stage 3 = 0.5, stage 5 = 1 (Normal),
+      // stage 9+ = 2 (Hard). The bot plays at the lower of that limit and the player's chosen
+      // difficulty. The final boss (stage twist forceHard) is always Hard. The saved setting never changes.
+      window.pfStoryBotSkill = function(stageId, chosen) {
+        const order = ['easy', 'normal', 'hard'];
+        const id = Number(stageId) || 1;
+        const ge = window.gameEngine;
+        const twist = ge && typeof ge.stageTwistFor === 'function' ? ge.stageTwistFor(id) : null;
+        if (twist && twist.forceHard) return 2;
+        const pick = order.indexOf(order.includes(chosen) ? chosen : 'normal');
+        return Math.min(pick, Math.max(0, (id - 1) * 0.25));
+      };
+      // The named level for labels, XP and stars: the nearest preset to that skill
+      window.pfStoryBotLevel = function(stageId, chosen) {
+        return ['easy', 'normal', 'hard'][Math.round(window.pfStoryBotSkill(stageId, chosen))];
+      };
+      // Puts the Story bot level on the engine for this match only (bot skill + ge.difficulty, which
+      // the XP/stars and the pause menu read), without saving it over the player's chosen difficulty.
+      window.pfApplyStoryBotLevel = function(stageId, chosen) {
+        const ge = window.gameEngine;
+        if (!ge) return null;
+        const lvl = window.pfStoryBotLevel(stageId, chosen);
+        ge.difficulty = lvl;
+        if (ge.botAI && typeof ge.botAI.setDifficulty === 'function') ge.botAI.setDifficulty(lvl);
+        if (ge.botAI && typeof ge.botAI.setSkill === 'function') ge.botAI.setSkill(window.pfStoryBotSkill(stageId, chosen));
+        return lvl;
+      };
+
       window.launchStageMatch = function(stageId, isWarmup = false) {
         const stage = CAMPAIGN_OPPONENTS.find(s => s.stage === stageId) || CAMPAIGN_OPPONENTS[0];
         let saved = {};
@@ -2395,9 +2489,9 @@
         const penNameMap = {
           "nataraj621": "NATARAJ 621",
           "reynolds045": "REYNOLDS 045",
-          "butterflow": "CELLO BUTTERFLOW",
+          "butterflow": "BUTTERFLOW",
           "pilotV5": "PILOT V5",
-          "trimax": "REYNOLDS TRIMAX",
+          "trimax": "TRIMAX GOLD",
           "apsaraPlatinum": "APSARA PLATINUM"
         };
         const mappedPen = penKeyMap[stage.pen] || 'trimax';
@@ -2419,6 +2513,9 @@
           if (typeof window.gameEngine.setStageTwist === 'function') {
             window.gameEngine.setStageTwist(window.gameEngine.stageTwistFor(stageId));
           }
+          // Step 0-B: Story bot level (after the twist, which restores the old difficulty when it ends)
+          window.gameEngine.storyMatch = true;
+          window.pfApplyStoryBotLevel(stageId, (saved.settings && saved.settings.difficulty) || 'normal');
           window.gameEngine.resetSandbox();
         }
         window.hideCampaignMap();
@@ -2669,6 +2766,8 @@
       window.selectHouse = function(houseName) {
         applyHouse(houseName);
         saveProfilePartial({ house: houseName });
+        if (typeof window.applySchoolName === 'function') window.applySchoolName();
+        if (typeof window.pfApplyTeam === 'function') window.pfApplyTeam();
         setTimeout(window.closeHousePicker, 180);
       };
 
@@ -2866,6 +2965,10 @@
               } catch (e) {}
             }
             if (oppSubEl && opp) oppSubEl.textContent = opp.name;
+            // Reward plan feature 6: lost to this rival last time -> the big button asks for revenge
+            const fightBtn = document.getElementById('btn-fight-now');
+            if (fightBtn) fightBtn.classList.toggle('is-revenge', typeof window.pfRevengeStage === 'function' && window.pfRevengeStage() === Math.min(11, stage));
+            if (typeof window.pfSyncNextReward === 'function') window.pfSyncNextReward();
             const missionStageEl = document.getElementById('menu-mission-stage');
             if (missionStageEl) missionStageEl.textContent = `STAGE ${String(Math.min(11, stage)).padStart(2, '0')}`;
 
@@ -2968,13 +3071,20 @@
               : '<span class="pf-icon" aria-hidden="true">edit</span>';
           };
           const botDiff = (parsed && parsed.settings && parsed.settings.difficulty) || 'normal';
-          const diffLabel = T('vs.' + botDiff, botDiff.toUpperCase());
+          // the level the bot really plays at on that stage (Step 0-B limit)
+          const diffLabel = id => { const d = window.pfStoryBotLevel ? window.pfStoryBotLevel(id, botDiff) : botDiff; return T('vs.' + d, d.toUpperCase()); };
           const linkSvg = (dir, cls) => `<div class="gt-link ${cls || ''}" aria-hidden="true"><svg viewBox="0 0 100 40" fill="none"><path d="${dir ? 'M 25 0 Q 30 40 70 40' : 'M 75 0 Q 60 40 25 40'}" stroke="currentColor" stroke-dasharray="4 4" stroke-width="3"></path></svg></div>`;
           const starRow = n => {
             let s = '';
             for (let k = 1; k <= 3; k++) s += `<span class="pf-icon ${k <= n ? '' : 'is-off'}" aria-hidden="true">star</span>`;
             return `<span class="gt-starrow" aria-label="${n} of 3 stars">${s}</span>`;
           };
+
+          // Reward plan feature 7: the 3 star goals (same rules as js/progression.js: win / 3-0 / 3-0 on HARD)
+          const STAR_GOALS = [['gt.star1', 'WIN'], ['gt.star2', 'WIN 3-0'], ['gt.star3', 'WIN 3-0 ON HARD']];
+          const starGoals = n => `<ul class="gt-goals">${STAR_GOALS.map(([k, fb], i) =>
+            `<li class="${i < n ? 'is-done' : ''}"><span class="gt-goals__stars" aria-hidden="true">${'★'.repeat(i + 1)}</span><span class="gt-goals__txt hq-label">${T(k, fb)}</span><span class="pf-icon" aria-hidden="true">${i < n ? 'check_circle' : 'radio_button_unchecked'}</span></li>`).join('')}</ul>`;
+          const nextGoal = n => n >= 3 ? '' : `<div class="gt-nextgoal hq-label"><span aria-hidden="true">${'★'.repeat(n + 1)}</span> ${T(STAR_GOALS[n][0], STAR_GOALS[n][1])}</div>`;
 
           let html = '';
           let side = 0;
@@ -2991,7 +3101,7 @@
             if (isFinal && strip.length) {
               html += linkSvg(side % 2 === 0, 'is-dim');
               html += `<div class="gt-strip">
-                  <div class="gt-strip__head hq-label"><span>${T('gt.stage', 'STAGE')} ${pad(strip[0].id)} — ${pad(strip[strip.length - 1].id)} // ${T('gt.uncharted', 'UNCHARTED')}</span><span class="pf-icon" aria-hidden="true">visibility_off</span></div>
+                  <div class="gt-strip__head hq-label"><span>${T('gt.stage', 'STAGE')} ${pad(strip[0].id)} — ${pad(strip[strip.length - 1].id)} // ${T('gt.uncharted', 'LOCKED')}</span><span class="pf-icon" aria-hidden="true">visibility_off</span></div>
                   <div class="gt-strip__grid hq-label">${strip.map(s => `<span>${pad(s.id)} ${rivalName(s)}</span>`).join('')}</div>
                 </div>`;
             }
@@ -3005,7 +3115,8 @@
                   <div class="gt-node"><span class="pf-icon" aria-hidden="true">check_circle</span></div>
                   <div class="gt-card">
                     <div class="gt-card__row"><span class="gt-tag hq-label">${T('gt.stage', 'STAGE')} ${pad(id)}</span>${starRow(starsOf(id))}</div>
-                    <div class="gt-card__row"><span class="gt-name">${rivalName(stg)}</span><span class="gt-ok hq-label">${T('gt.cleared', 'CLEARED')}</span></div>
+                    <div class="gt-card__row"><span class="gt-name">${rivalName(stg)}</span><span class="gt-ok hq-label">${T('gt.cleared', 'WON')}</span></div>
+                    ${nextGoal(starsOf(id))}
                     <div class="gt-card__row"><span class="gt-pen hq-label">${realPen(id).name}</span>
                       <button type="button" class="gt-replay hq-label hq-press" onclick="window.launchStageMatch(${id})"><span class="pf-icon" aria-hidden="true">replay</span>${T('gt.replay', 'REPLAY')}</button></div>
                   </div>
@@ -3016,7 +3127,7 @@
                   <div class="gt-active__box">
                     <span class="gt-active__dots" aria-hidden="true"></span>
                     <div class="gt-card__row">
-                      <span class="gt-live hq-label"><i aria-hidden="true"></i><span>${T('gt.active', 'ACTIVE STAGE // FIGHT NOW')}</span></span>
+                      <span class="gt-live hq-label"><i aria-hidden="true"></i><span>${T('gt.active', 'YOUR NEXT FIGHT')}</span></span>
                       <span class="gt-stageno hq-label">${T('gt.stage', 'STAGE')} ${pad(id)}</span>
                     </div>
                     <div class="gt-boss">
@@ -3027,7 +3138,8 @@
                         <span class="gt-boss__name hq-display">${rivalName(stg)}</span>
                       </span>
                     </div>
-                    <div class="gt-haz-head hq-label"><span>${T('gt.rival_stats', 'RIVAL STATS')}</span><span class="gt-risk">${T('gt.diff', 'DIFFICULTY')}: ${diffLabel}</span></div>
+                    ${starGoals(Number(stageStarsMap[id]) || 0)}
+                    <div class="gt-haz-head hq-label"><span>${T('gt.rival_stats', 'RIVAL STATS')}</span><span class="gt-risk">${T('gt.diff', 'DIFFICULTY')}: ${diffLabel(id)}</span></div>
                     <div class="gt-haz">
                       <div class="gt-haz__tile gt-haz__tile--force">
                         <span class="gt-haz__k hq-label"><span class="pf-icon" aria-hidden="true">bolt</span>${T('vs.m_agility', 'FLICK SPEED')}</span>
@@ -3047,7 +3159,9 @@
                       <span class="gt-diff hq-label">${T('vs.m_mass', 'MASS')} ${realPen(id).mass}</span>
                     </div>
                     <div class="gt-actions">
-                      <button type="button" class="gt-fight hq-display hq-press" onclick="window.launchStageMatch(${id})"><span class="pf-icon" aria-hidden="true">sports_martial_arts</span>${T('gt.fight', 'FIGHT!')}</button>
+                      ${(typeof window.pfRevengeStage === 'function' && window.pfRevengeStage() === id)
+                        ? `<button type="button" class="gt-fight is-revenge hq-display hq-press" onclick="window.launchStageMatch(${id})"><span class="pf-icon" aria-hidden="true">local_fire_department</span>${T('hq.revenge', 'REVENGE! 🔥')}</button>`
+                        : `<button type="button" class="gt-fight hq-display hq-press" onclick="window.launchStageMatch(${id})"><span class="pf-icon" aria-hidden="true">sports_martial_arts</span>${T('gt.fight', 'FIGHT!')}</button>`}
                       <button type="button" class="gt-warm hq-label hq-press" onclick="window.launchStageMatch(${id}, true)"><span class="pf-icon" aria-hidden="true">replay</span>${T('gt.warmup', 'WARMUP')}</button>
                     </div>
                   </div>
@@ -3056,7 +3170,7 @@
               html += `<div class="gt-step ${lr}">
                   <div class="gt-node gt-node--next"><span class="pf-icon" aria-hidden="true">lock_open</span></div>
                   <div class="gt-card">
-                    <div class="gt-card__row"><span class="gt-tag hq-label">${T('gt.stage', 'STAGE')} ${pad(id)} // ${T('gt.up_next', 'UP NEXT')}</span><span class="gt-next hq-label">${diffLabel}</span></div>
+                    <div class="gt-card__row"><span class="gt-tag hq-label">${T('gt.stage', 'STAGE')} ${pad(id)} // ${T('gt.up_next', 'UP NEXT')}</span><span class="gt-next hq-label">${diffLabel(id)}</span></div>
                     <span class="gt-name">${rivalName(stg)}</span>
                     <span class="gt-muted gt-muted--pen">${penThumb(id, 'gt-pen-thumb')}<span>${T('gt.rival_pen', 'RIVAL PEN')}: <b>${realPen(id).name}</b> • ${T('gt.beat_to_unlock', 'Beat the active stage to unlock')}</span></span>
                   </div>
@@ -3075,6 +3189,14 @@
                 </div>`;
             }
           }
+          // Season 2 teaser at the end of the tournament path
+          html += linkSvg(side % 2 === 0, 'is-dim');
+          html += `<div class="gt-soon" role="note">
+              <span class="pf-icon gt-soon__icon" aria-hidden="true">rocket_launch</span>
+              <span class="gt-soon__txt"><span class="gt-soon__k hq-label">${T('gt.season_next', 'SEASON 02')}</span>
+              <span class="gt-soon__t hq-display">${T('gt.coming_soon', 'COMING SOON')}</span>
+              <span class="gt-soon__s hq-label">${T('gt.soon_sub', 'New rivals, new desks, new pens')}</span></span>
+            </div>`;
           container.innerHTML = html;
         } catch(err) {
           console.error("Error in syncCampaignMap:", err);
@@ -3212,6 +3334,43 @@
           lore: '"Top-tier stealth weapon. Dark silver and metallic black hexagon body with razor-tight center of gravity for championship finals."'
         }
       ];
+      // Reward plan feature 2: js/pen_reveal.js reads the pen list to find newly unlocked pens
+      window.pfCompassPens = COMPASS_PENS;
+
+      // Reward plan feature 5: the next pen the player can win.
+      // Same unlock rule as the Pen Pouch: highestStageUnlocked >= reqStage, i.e. clear stage (reqStage - 1).
+      // Returns { key, name, img, reqStage, winStage, stagesLeft } or null when every pen is open.
+      window.pfNextReward = function(save) {
+        let s = save;
+        if (!s) { try { s = JSON.parse(localStorage.getItem('penfight_save_v2') || '{}') || {}; } catch(e) { s = {}; } }
+        const highest = (s.progression && s.progression.highestStageUnlocked) || 1;
+        const owned = Array.isArray(s.unlockedPens) ? s.unlockedPens : [];
+        const next = COMPASS_PENS.slice().sort((a, b) => a.reqStage - b.reqStage)
+          .find(p => !(p.unlockedDefault || owned.includes(p.key) || highest >= p.reqStage));
+        if (!next) return null;
+        const pd = (typeof window.pfPenData === 'function' && window.pfPenData(next.key)) || {};
+        return { key: next.key, name: pd.name || next.name.toUpperCase(), img: pd.img || next.slotThumb,
+                 reqStage: next.reqStage, winStage: next.reqStage - 1, stagesLeft: Math.max(1, next.reqStage - highest) };
+      };
+      window.pfNextRewardText = function(nr) {
+        if (!nr) return '';
+        const key = nr.stagesLeft === 1 ? 'hq.next_pen_1' : 'hq.next_pen';
+        const fb = nr.stagesLeft === 1 ? '{pen}: 1 STAGE TO GO!' : '{pen}: {n} STAGES TO GO!';
+        const raw = (typeof window.t === 'function' && window.t(key) !== key) ? window.t(key) : fb;
+        return String(raw).replace('{pen}', nr.name).replace('{n}', nr.stagesLeft);
+      };
+      window.pfSyncNextReward = function() {
+        const box = document.getElementById('hq-next-reward');
+        if (!box) return;
+        const nr = window.pfNextReward();
+        box.hidden = !nr;
+        if (!nr) return;
+        box.dataset.pen = nr.key;
+        const img = document.getElementById('hq-next-img');
+        if (img) img.src = nr.img;
+        const txt = document.getElementById('hq-next-text');
+        if (txt) txt.textContent = window.pfNextRewardText(nr);
+      };
 
       let currentInspectedPenKey = 'reynolds045';
 
@@ -3268,14 +3427,14 @@
               const footLeft = isEquipped
                 ? `<span class="pp-pill pp-pill--equipped hq-label">${T('pp.equipped', 'EQUIPPED')}</span>`
                 : (isUnlocked ? `<span class="pp-pill hq-label">${T('pp.equip', 'EQUIP')}</span>`
-                              : `<span class="pp-pill pp-pill--locked hq-label">${T('pp.stage', 'STAGE')} ${pen.reqStage}</span>`);
+                              : `<span class="pp-pill pp-pill--locked hq-label">${T('pp.win_stage', 'WIN STAGE {n}').replace('{n}', pen.reqStage - 1)}</span>`);
               cardsHtml += `
                 <button type="button" class="pp-card hq-press ${isInspected ? 'is-inspected' : ''} ${isUnlocked ? '' : 'is-locked'}" ${hide ? 'hidden' : ''}
                         onclick="window.selectCompassPen('${pen.key}')" aria-label="${pen.fullName}">
                   <span class="pp-card__top"><span class="pp-tier hq-label">#${pen.idNum}</span><span class="pp-card__dot" aria-hidden="true"></span></span>
                   <span class="pp-card__img">
-                    <img src="${pen.slotThumb}" alt="" onerror="this.src='./assets/pens/reynolds_macro.jpg';">
-                    ${isUnlocked ? '' : '<span class="pp-card__lock"><span class="pf-icon" aria-hidden="true">lock</span></span>'}
+                    <img src="${pen.slotThumb}" alt="" class="${isUnlocked ? '' : 'pp-silhouette'}" onerror="this.src='./assets/pens/reynolds_macro.jpg';">
+                    ${isUnlocked ? '' : '<span class="pp-card__lock"><span class="pp-card__q" aria-hidden="true">?</span><span class="pf-icon" aria-hidden="true">lock</span></span>'}
                   </span>
                   <span>
                     <span class="pp-card__name">${pen.name}</span>
@@ -3284,7 +3443,16 @@
                   <span class="pp-card__foot">${footLeft}<span class="pp-card__stat hq-label">${pen.weight.split(' ')[0]}g</span></span>
                 </button>`;
             });
-            if (shown === 0) cardsHtml += `<div class="pp-empty hq-label">${T('pp.empty', 'NOTHING HERE YET')}</div>`;
+            if (shown === 0 && compassFilter !== 'locked') cardsHtml += `<div class="pp-empty hq-label">${T('pp.empty', 'NOTHING HERE YET')}</div>`;
+            // More pens are on the way (shown in ALL and LOCKED)
+            if (compassFilter !== 'unlocked') {
+              cardsHtml += `<div class="pp-card pp-card--soon" role="note">
+                  <span class="pp-card__top"><span class="pp-tier hq-label">#???</span></span>
+                  <span class="pp-card__img"><span class="pf-icon" aria-hidden="true">inventory_2</span></span>
+                  <span><span class="pp-card__name">${T('pp.more_soon', 'MORE PENS')}</span>
+                  <span class="pp-card__sub hq-label">${T('pp.coming_soon', 'COMING SOON')}</span></span>
+                </div>`;
+            }
             grid.innerHTML = cardsHtml;
             setTxt('compass-showing', `${shown}/${COMPASS_PENS.length}`);
           }
@@ -3337,7 +3505,7 @@
         }
         setTxt('compass-action-label', state === 'equipped' ? T('pp.a_equipped', 'EQUIPPED • BACK TO HQ')
           : state === 'ready' ? `${T('pp.a_equip', 'EQUIP')} ${pen.name.toUpperCase()}`
-          : `${T('pp.a_locked', 'LOCKED • CLEAR STAGE')} ${pen.reqStage}`);
+          : `${T('pp.a_locked', 'LOCKED • CLEAR STAGE')} ${pen.reqStage - 1}`);
       }
 
       var compassFilter = 'all';
@@ -3373,7 +3541,7 @@
           const isUnlocked = pen.unlockedDefault || unlockedPens.includes(pen.key) || highestStage >= pen.reqStage;
 
           if (!isUnlocked) {
-            alert(`🔒 ${pen.fullName} is locked. Clear Stage ${pen.reqStage} in the Gauntlet to unlock it.`);
+            alert(`🔒 ${pen.fullName} is locked. Clear Stage ${pen.reqStage - 1} in Story to unlock it.`);
             return;
           }
 
@@ -3411,17 +3579,43 @@
         }
       };
 
+      // Reward plan feature 2 ("USE NOW" on the Pen Reveal): save the pen as the player's pen.
+      // The 3D pen is not swapped here (the match is over); launchStageMatch / setup read the save,
+      // and REMATCH syncs it (js/match_result.js).
+      window.pfEquipPen = function(key) {
+        try {
+          if (!COMPASS_PENS.some(p => p.key === key)) return false;
+          let savedState = {};
+          try { savedState = JSON.parse(localStorage.getItem('penfight_save_v2') || '{}') || {}; } catch(e) {}
+          const profile = savedState.profile || {};
+          const unlockedPens = Array.isArray(savedState.unlockedPens) ? savedState.unlockedPens : ['reynolds045', 'nataraj621'];
+          profile.selectedPlayerPen = key;
+          if (!unlockedPens.includes(key)) unlockedPens.push(key);
+          savedState.profile = profile;
+          savedState.unlockedPens = unlockedPens;
+          localStorage.setItem('penfight_save_v2', JSON.stringify(savedState));
+          const menuPenLabel = document.getElementById('menu-player-pen-label');
+          if (menuPenLabel) menuPenLabel.textContent = PEN_DISPLAY_NAMES[key] || key.toUpperCase();
+          try { syncCompassBox(key); } catch(e) {}
+          return true;
+        } catch(err) {
+          console.error('pfEquipPen failed:', err);
+          return false;
+        }
+      };
+
       // Step 3.6: Match Setup Screen Controller (Single Player vs Pass & Play)
       const PASSPLAY_PENS = [
         { key: 'reynolds045', name: 'Reynolds 045', stat: 'Agility: 92', thumb: './assets/pens/reynolds_macro.jpg' },
-        { key: 'trimax', name: 'Reynolds Trimax', stat: 'Mass: 98', thumb: './assets/pens/trimax_slot.jpg' },
-        { key: 'butterflow', name: 'Cello Butterflow', stat: 'Grip: 85', thumb: './assets/pens/gripper_slot.jpg' },
+        { key: 'trimax', name: 'Trimax Gold', stat: 'Mass: 98', thumb: './assets/pens/trimax_slot.jpg' },
+        { key: 'butterflow', name: 'Butterflow', stat: 'Grip: 85', thumb: './assets/pens/gripper_slot.jpg' },
         { key: 'nataraj621', name: 'Nataraj 621', stat: 'Agility: 96', thumb: './assets/pens/nataraj_slot.jpg' },
         { key: 'pilotV5', name: 'Pilot V5', stat: 'Precision: 95', thumb: './assets/pens/pen_extra.jpg' },
         { key: 'apsaraPlatinum', name: 'Apsara Platinum', stat: 'Stealth: 98', thumb: './assets/pens/apsara_slot.jpg' }
       ];
 
-      let selectedSetupDifficulty = 'normal';
+      // Free Duel keeps its own difficulty (pfFreeDuelDiff), so it never changes the Story setting
+      let selectedSetupDifficulty = (function () { try { const d = localStorage.getItem('pfFreeDuelDiff'); return ['easy', 'normal', 'hard'].includes(d) ? d : 'normal'; } catch (e) { return 'normal'; } })();
       let setupP1Index = 0;
       let setupP2Index = 1;
 
@@ -3444,10 +3638,62 @@
         if (secSingle) secSingle.style.display = isPP ? 'none' : '';
         if (secPassplay) secPassplay.style.display = isPP ? '' : 'none';
         renderSetupCards();
+        renderSetupTables();
+      };
+
+      // Table picker: RANDOM + the 5 arenas (locked ones show the Story stage that opens them) + coming soon
+      function renderSetupTables() {
+        const box = document.getElementById('setup-tables');
+        const T = window.pfTables;
+        if (!box || !T) return;
+        const choice = T.getChoice();
+        const shown = (choice !== 'random' && T.isUnlocked(choice)) ? choice : 'random';
+        const card = (id, img, label, sub, locked) =>
+          `<button type="button" class="vs-table hq-press${shown === id ? ' is-on' : ''}${locked ? ' is-locked' : ''}" role="radio" aria-checked="${shown === id}" ` +
+          `onclick="window.selectSetupTable('${id}')">` +
+          (img ? `<img class="vs-table__img" src="${img}" alt="" loading="lazy">` : `<span class="vs-table__dice pf-icon" aria-hidden="true">casino</span>`) +
+          (locked ? `<span class="vs-table__lock pf-icon" aria-hidden="true">lock</span>` : '') +
+          `<span class="vs-table__name">${setupEsc(label)}</span>` +
+          (sub ? `<span class="vs-table__sub">${setupEsc(sub)}</span>` : '') + `</button>`;
+        let html = card('random', '', setupT('tables.random', 'RANDOM'), setupT('tables.random_sub', 'Any open table'), false);
+        T.list.forEach(tb => {
+          const locked = !T.isUnlocked(tb.id);
+          html += card(tb.id, tb.img, T.name(tb), locked ? T.lockText(tb) : '', locked);
+        });
+        html += `<div class="vs-table vs-table--soon" aria-hidden="true"><span class="vs-table__dice pf-icon">hourglass_top</span>` +
+          `<span class="vs-table__name">${setupEsc(setupT('tables.more', 'MORE TABLES'))}</span><span class="vs-table__sub">${setupEsc(setupT('gt.coming_soon', 'COMING SOON'))}</span></div>`;
+        box.innerHTML = html;
+        const note = document.getElementById('setup-table-note');
+        const tb = T.list.find(x => x.id === shown);
+        if (note) note.textContent = tb ? T.name(tb) : setupT('tables.random', 'RANDOM');
+        const on = box.querySelector('.is-on');
+        if (on && on.scrollIntoView && box.scrollWidth > box.clientWidth) box.scrollLeft = Math.max(0, on.offsetLeft - 12);
+      }
+
+      window.selectSetupTable = function(id) {
+        const T = window.pfTables;
+        if (!T) return;
+        if (id !== 'random' && !T.isUnlocked(id)) {
+          const tb = T.list.find(x => x.id === id);
+          const msg = setupT('tables.locked_toast', 'Win Story stage {n} to open this table!').replace('{n}', tb ? tb.winStage : '');
+          const hint = document.getElementById('setup-table-hint');
+          if (hint) {
+            hint.textContent = msg;
+            hint.hidden = false;
+            clearTimeout(window.__pfTableHintT);
+            window.__pfTableHintT = setTimeout(() => { hint.hidden = true; }, 2200);
+          }
+          if (window.pfHaptic) window.pfHaptic('tap');
+          return;
+        }
+        T.setChoice(id);
+        if (window.AudioManager && typeof window.AudioManager.playClick === 'function') window.AudioManager.playClick();
+        renderSetupTables();
       };
 
       window.selectSetupDifficulty = function(diff) {
         selectedSetupDifficulty = ['easy', 'normal', 'hard'].includes(diff) ? diff : 'normal';
+        try { localStorage.setItem('pfFreeDuelDiff', selectedSetupDifficulty); } catch (e) {}
         ['easy', 'normal', 'hard'].forEach(d => {
           const btn = document.getElementById(`diff-btn-${d}`);
           if (btn) { btn.classList.toggle('is-on', d === selectedSetupDifficulty); btn.setAttribute('aria-pressed', String(d === selectedSetupDifficulty)); }
@@ -3459,6 +3705,9 @@
       window.setPauseDifficulty = function(diff) {
         if (window.gameEngine && typeof window.gameEngine.setDifficulty === 'function') {
           window.gameEngine.setDifficulty(diff);
+          // Story: the new choice is saved, but the stage's limit still holds (Step 0-B)
+          const ge = window.gameEngine;
+          if (ge.storyMatch && !ge.arcadeLevel && window.pfApplyStoryBotLevel) diff = window.pfApplyStoryBotLevel(ge.currentStageId || 1, diff);
         }
         const statusEl = document.getElementById('pause-diff-status');
         if (statusEl) statusEl.textContent = (typeof window.t === 'function' && window.t('vs.' + diff) !== 'vs.' + diff) ? window.t('vs.' + diff) : diff.toUpperCase();
@@ -3570,7 +3819,7 @@
           const photo = window.pfRivalAvatar(stageId);
           set('setup-p2-name', opp.name);
           set('setup-p2-lvl', `${setupT('gt.stage', 'STAGE')} ${String(stageId).padStart(2, '0')}`);
-          set('setup-p2-side', setupT('vs.p2_side', 'BOT • GAUNTLET RIVAL'));
+          set('setup-p2-side', setupT('vs.p2_side', 'BOT • STORY RIVAL'));
           if (p2Avatar) p2Avatar.innerHTML = `<img src="${photo}" alt="" onerror="this.parentNode.innerHTML='<span class=&quot;pf-icon&quot;>smart_toy</span>'">`;
           const img = $('setup-p2-pen-img'); if (img) { img.src = rivalPen.img; img.alt = rivalPen.name; }
           set('setup-p2-pen-name', rivalPen.name);
@@ -3600,7 +3849,7 @@
 
       // Re-render the cards when the language changes while the screen is open
       window.refreshMatchSetup = function() {
-        if (setupOverlay && setupOverlay.style.display !== 'none') { renderSetupCards(); window.selectSetupDifficulty(selectedSetupDifficulty); }
+        if (setupOverlay && setupOverlay.style.display !== 'none') { renderSetupCards(); renderSetupTables(); window.selectSetupDifficulty(selectedSetupDifficulty); }
       };
 
       window.launchSingleDuelMatch = function() {
@@ -3624,12 +3873,13 @@
           if (window.gameEngine.progression) {
             window.gameEngine.progression.currentStageId = currentStageId;
           }
-          if (window.gameEngine.storage) {
-            window.gameEngine.storage.save({ settings: { difficulty: selectedSetupDifficulty, mode: 'bot' } });
-          }
-          if (typeof window.gameEngine.setDifficulty === 'function') {
-            window.gameEngine.setDifficulty(selectedSetupDifficulty);
-          } else if (window.gameEngine.botAI && typeof window.gameEngine.botAI.setDifficulty === 'function') {
+          // Free Duel = practice match: XP + medals only, no Story stage/stars/pens/gift/revenge
+          // (js/main.js passes mode 'free_duel' to progression and the result card).
+          // The bot level is set for this match only; the Story difficulty setting is left alone.
+          window.gameEngine.freeDuel = true;
+          window.gameEngine.tableChoice = window.pfTables ? window.pfTables.resolve() : null;
+          window.gameEngine.difficulty = selectedSetupDifficulty;
+          if (window.gameEngine.botAI && typeof window.gameEngine.botAI.setDifficulty === 'function') {
             window.gameEngine.botAI.setDifficulty(selectedSetupDifficulty);
           }
           window.gameEngine.changePen('player', equippedPenKey);
@@ -3653,11 +3903,12 @@
           window.hudController.show();
           window.hudController.setStage(currentStageId);
           window.hudController.setPlayers(
-            { name: profile.name || 'GULLY FIGHTER', pen: p1PenObj.name.toUpperCase(), roll: profile.rollNo || '14', avatar: p1Avatar },
+            { name: profile.name || 'GULLY FIGHTER', pen: setupPenData(p1PenObj.key).name, roll: profile.rollNo || '14', avatar: p1Avatar },
             { name: stage.name, pen: stage.pen, roll: `Stage 0${currentStageId}`, avatar: stagePhoto }
           );
           window.hudController.updateScore(0, 0, 3);
           window.hudController.setTurn('P1');
+          if (window.hudController.setStageLabel) window.hudController.setStageLabel(() => setupT('setup.free_label', 'FREE DUEL • PRACTICE'));
           if (window.hudController.showRivalTaunt) window.hudController.showRivalTaunt(currentStageId);
           if (window.hudController.showStageTwist && window.gameEngine) window.hudController.showStageTwist(window.gameEngine.stageTwist);
         }
@@ -3675,6 +3926,7 @@
           if (typeof window.gameEngine.setStageTwist === 'function') window.gameEngine.setStageTwist(null);
           window.gameEngine.changePen('player', p1.key);
           window.gameEngine.changePen('opponent', p2.key);
+          window.gameEngine.tableChoice = window.pfTables ? window.pfTables.resolve() : null;
           window.gameEngine.setGameMode('pass_and_play');
           window.gameEngine.resetSandbox();
         }
@@ -3687,8 +3939,8 @@
         if (window.hudController) {
           window.hudController.show();
           window.hudController.setPlayers(
-            { name: profile.name || 'Player 1', pen: p1.name, roll: 'P1', avatar: p1Avatar },
-            { name: setupT('vs.p2', 'PLAYER 2'), pen: p2.name, roll: 'P2', avatar: false }
+            { name: profile.name || 'Player 1', pen: setupPenData(p1.key).name, roll: 'P1', avatar: p1Avatar },
+            { name: setupT('vs.p2', 'PLAYER 2'), pen: setupPenData(p2.key).name, roll: 'P2', avatar: false }
           );
           window.hudController.updateScore(0, 0, 3);
           window.hudController.setTurn('P1');
@@ -3751,18 +4003,12 @@
             }
             return;
           }
-          const chosenSchool = (schoolInput && schoolInput.value.trim()) || "";
-          
-          // Persist to game storage
+          // Persist to game storage (no crew name any more; an old saved schoolName is left as it is)
           const profileData = { 
             name: chosenName,
-            schoolName: chosenSchool,
             house: HOUSES[currentHouseIndex].name,
             schoolMedium: (typeof window.getSchoolMedium === 'function') ? window.getSchoolMedium() : 'english_school'
           };
-          if (typeof window.applySchoolName === 'function') {
-            window.applySchoolName(chosenSchool);
-          }
           if (typeof window.pfEnsureFighterAvatar === 'function') setTimeout(() => window.pfEnsureFighterAvatar(), 300);
           if (window.gameEngine && window.gameEngine.storage) {
             window.gameEngine.storage.save({ profile: profileData });
@@ -3774,6 +4020,8 @@
             } catch(e) {}
           }
 
+          if (typeof window.applySchoolName === 'function') window.applySchoolName();
+          if (typeof window.pfApplyTeam === 'function') window.pfApplyTeam();
           const hudName = document.getElementById('hud-p1-name');
           if (hudName) hudName.textContent = chosenName;
           const hudAvatar = document.getElementById('hud-p1-avatar');
@@ -3926,16 +4174,21 @@
     })();
   </script>
 
-  <script src="./js/i18n.js?v=r5"></script>
-  <script src="./js/hud.js?v=c5"></script>
-  <script src="./js/match_result.js?v=gmg_p3"></script>
-  <script src="./js/trophy_cabinet.js?v=r1"></script>
+  <script src="./js/i18n.js?v=r19"></script>
+  <script src="./js/hud.js?v=c7"></script>
+  <script src="./js/celebrate.js?v=tm1"></script>
+  <script src="./js/pen_reveal.js?v=tm1"></script>
+  <script src="./js/gift_reveal.js?v=gf1"></script>
+  <script src="./js/share_card.js?v=sh1"></script>
+  <script src="./js/tables.js?v=tb1"></script>
+  <script src="./js/match_result.js?v=fl1"></script>
+  <script src="./js/trophy_cabinet.js?v=fl1"></script>
   <script src="./js/attendance_ui.js?v=arc4"></script>
-  <script src="./js/arcade.js?v=c4"></script>
-  <script src="./js/extras.js?v=ex2"></script>
-  <script src="./js/daily.js?v=ex1"></script>
-  <script src="./js/back_nav.js?v=ex1"></script>
-  <script type="module" src="./js/main.js?v=c21"></script>
+  <script src="./js/arcade.js?v=pn1"></script>
+  <script src="./js/extras.js?v=s2a"></script>
+  <script src="./js/daily.js?v=pn1"></script>
+  <script src="./js/back_nav.js?v=gf1"></script>
+  <script type="module" src="./js/main.js?v=st3"></script>
 </body>
 </html>
 

@@ -6,6 +6,7 @@
 //   attachArena(ge)           -> once, after the renderer exists: old lights out, arena background / fog /
 //                                environment / tone mapping in (HIGH also gets the photo pass)
 //   switchArenaForMode(ge, m) -> at every match start: Story stage 1-3 A, 4-6 B, 7-9 C, 10 D, 11 E;
+//                                Free Duel and Pass & Play use the picked table (ge.tableChoice);
 //                                Arcade, Daily and Pass & Play rotate A-E, never the same one twice in a row
 //   updateArena(ge, dt)       -> every frame, after the pens moved: intro camera, arena animation, LOW blob shadows
 //   applyCameraView(camera)   -> main.js updateCameraView(): the chosen view (Classic = the old camera, exactly)
@@ -129,6 +130,8 @@ function pickRotationArena() {
 export function switchArenaForMode(ge, mode) {
   let id;
   if (ARENA_IDS.includes(ARENA_PARAM)) id = ARENA_PARAM;
+  // Free Duel + Pass & Play: the table picked on the Match Setup screen (js/tables.js resolves RANDOM)
+  else if (ge && (ge.freeDuel || mode === 'pass_and_play') && ARENA_IDS.includes(ge.tableChoice)) id = ge.tableChoice;
   else if (mode === 'pass_and_play' || (ge && ge.arcadeLevel)) id = pickRotationArena();   // Arcade + Daily set arcadeLevel
   else id = arenaForStage((ge && ge.currentStageId) || 1);
   if (!ge || !ge.scene || (id === currentArenaId && arena && ge.deskMesh === arena.root)) return currentArenaId;
@@ -202,10 +205,95 @@ function switchArena(ge, id, { force = false } = {}) {
   applySceneLook(ge.scene);
 }
 
+// ---- Feature 1 (KO moment): camera shake + hit sparks ------------------------------------------
+// "Less effects" (Settings, extras.js pref lowfx): no shake, half the sparks.
+function lowFx() { return !!(window.pfPref && window.pfPref('lowfx') === true); }
+
+let shake = null;   // { amount, ms, start, base: Vector3 } while the camera is shaking
+// Shake the camera by up to `amount` metres, fading to nothing over `ms`. The camera goes back to the
+// exact place it started from. Skipped during the match intro (it owns the camera) and with lowfx.
+export function shakeCamera(amount = 0.012, ms = 300) {
+  const ge = window.gameEngine;
+  if (!ge || !ge.camera || introState.active || lowFx()) return;
+  const base = shake ? shake.base : ge.camera.position.clone();
+  shake = { amount, ms, start: performance.now(), base };
+}
+function stepShake(ge) {
+  if (!shake || !ge || !ge.camera) return;
+  const cam = ge.camera;
+  const t = (performance.now() - shake.start) / shake.ms;
+  if (t >= 1 || introState.active) {
+    cam.position.copy(shake.base);
+    shake = null;
+    return;
+  }
+  const a = shake.amount * (1 - t);
+  cam.position.set(
+    shake.base.x + (Math.random() * 2 - 1) * a,
+    shake.base.y + (Math.random() * 2 - 1) * a * 0.6,
+    shake.base.z + (Math.random() * 2 - 1) * a * 0.4
+  );
+  cam.updateMatrixWorld();
+}
+
+// 8 small sparks, made once and reused (no new meshes per hit, so memory does not grow).
+const SPARK_COUNT = 8;
+const SPARK_LIFE = 0.4;   // seconds
+let sparks = null;
+function ensureSparks(scene) {
+  if (sparks && sparks.scene === scene) return sparks;
+  if (sparks) sparks.items.forEach(it => { if (it.mesh.parent) it.mesh.parent.remove(it.mesh); });
+  const geo = new THREE.BoxGeometry(0.007, 0.007, 0.007);
+  const items = [];
+  for (let i = 0; i < SPARK_COUNT; i++) {
+    const mat = new THREE.MeshBasicMaterial({ color: i % 2 ? 0xfff3b0 : 0xffffff, transparent: true, opacity: 1, depthWrite: false });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.visible = false;
+    mesh.renderOrder = 10;
+    scene.add(mesh);
+    items.push({ mesh, vel: new THREE.Vector3(), age: SPARK_LIFE });
+  }
+  sparks = { scene, items };
+  return sparks;
+}
+// Sparks fly out from `pos` ({x, y, z}) and fade in 0.4 s.
+export function spawnSparks(pos) {
+  const ge = window.gameEngine;
+  if (!ge || !ge.scene || !pos) return;
+  const pool = ensureSparks(ge.scene);
+  const n = lowFx() ? SPARK_COUNT / 2 : SPARK_COUNT;
+  for (let i = 0; i < n; i++) {
+    const it = pool.items[i];
+    const ang = (i / n) * Math.PI * 2 + Math.random() * 0.6;
+    const sp = 0.45 + Math.random() * 0.45;
+    if (it.mesh.parent !== ge.scene) ge.scene.add(it.mesh);   // an arena switch may have cleared the scene
+    it.mesh.position.set(pos.x, pos.y + 0.01, pos.z);
+    it.vel.set(Math.cos(ang) * sp, 0.35 + Math.random() * 0.5, Math.sin(ang) * sp);
+    it.age = 0;
+    it.mesh.visible = true;
+    it.mesh.material.opacity = 1;
+  }
+}
+function stepSparks(dt) {
+  if (!sparks) return;
+  for (const it of sparks.items) {
+    if (it.age >= SPARK_LIFE) continue;
+    it.age += dt;
+    if (it.age >= SPARK_LIFE) { it.mesh.visible = false; continue; }
+    it.vel.y -= 2.5 * dt;
+    it.mesh.position.addScaledVector(it.vel, dt);
+    it.mesh.rotation.x += dt * 12;
+    it.mesh.rotation.y += dt * 9;
+    it.mesh.material.opacity = 1 - it.age / SPARK_LIFE;
+  }
+}
+
 // Every frame, after main.js has interpolated the pens and before it renders.
 export function updateArena(ge, dt) {
   if (!arena) return;
   stepIntroFrame(ge);
+  stepShake(ge);
+  stepSparks(dt);
   if (arena.update) arena.update(dt);
   if (!arena.blobs) return;
   const s = (ge && ge.deskScale) || 1;
@@ -404,7 +492,7 @@ function ensureIntroBanner() {
     el.className = 'hud-intro-banner';
     el.innerHTML = '<img id="hud-intro-avatar" src="" alt="">' +
       '<div class="hud-intro-banner__txt"><span id="hud-intro-stage"></span><span id="hud-intro-rival"></span>' +
-      '<span id="hud-intro-skip"></span></div>';
+      '<span id="hud-intro-line" hidden></span><span id="hud-intro-skip"></span></div>';
     wrap.appendChild(el);
   }
   return el;
@@ -426,6 +514,15 @@ function showIntroBanner(visible) {
   }
   document.getElementById('hud-intro-stage').textContent = `${stageText} • ${arenaLabel}`;
   document.getElementById('hud-intro-rival').textContent = `VS ${rivalName}`;
+  // Reward plan feature 6: the rival's opening line (Story only: not Pass & Play, Arcade or Daily)
+  const lineEl = document.getElementById('hud-intro-line');
+  if (lineEl) {
+    const ge = window.gameEngine;
+    const story = ge && ge.rules && ge.rules.mode === 'bot' && !ge.arcadeLevel && typeof window.pfRivalDialogue === 'function';
+    const line = story ? window.pfRivalDialogue(ge.currentStageId || 1, 'intro') : '';
+    lineEl.textContent = line ? `"${line}"` : '';
+    lineEl.hidden = !line;
+  }
   document.getElementById('hud-intro-skip').textContent = tr('hb.intro_skip', 'TAP ANYWHERE TO SKIP');
   el.classList.add('is-on');
 }

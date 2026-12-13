@@ -15,8 +15,8 @@
   const KEY = 'penfight_daily_v1';
   const PENS = ['nataraj621', 'reynolds045', 'butterflow', 'pilotV5', 'trimax', 'apsaraPlatinum'];
   const PEN_NAMES = {
-    nataraj621: 'NATARAJ 621', reynolds045: 'REYNOLDS 045', butterflow: 'CELLO BUTTERFLOW',
-    pilotV5: 'PILOT V5', trimax: 'REYNOLDS TRIMAX', apsaraPlatinum: 'APSARA PLATINUM'
+    nataraj621: 'NATARAJ 621', reynolds045: 'REYNOLDS 045', butterflow: 'BUTTERFLOW',
+    pilotV5: 'PILOT V5', trimax: 'TRIMAX GOLD', apsaraPlatinum: 'APSARA PLATINUM'
   };
   const RIVALS = ['DAILY DON', 'MASTERJI', 'PRINCIPAL', 'HEAD BOY', 'MONITOR', 'CANTEEN KING', 'BELL BOY'];
   const T = function (k, fb, vars) {
@@ -142,6 +142,17 @@
     }
     if (window.pfCheckAchievements) window.pfCheckAchievements();
     syncCard();
+    // Reward plan feature 8: the first Daily win of the day opens a tiffin box with a frame or skin
+    const gift = firstWinToday && typeof window.pfDailyTiffin === 'function' ? window.pfDailyTiffin() : null;
+    if (gift && window.pfGiftReveal) {
+      if (window.hudController) window.hudController.hide();
+      window.pfGiftReveal(gift, 'tiffin').then(function () { showDailyResult(data, s, firstWinToday); });
+      return;
+    }
+    showDailyResult(data, s, firstWinToday);
+  }
+
+  function showDailyResult(data, s, firstWinToday) {
     const c = todayChallenge();
     window.arcadeController.showResult({
       isWin: data.isWin,

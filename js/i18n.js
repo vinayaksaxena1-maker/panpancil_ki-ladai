@@ -29,6 +29,11 @@
         upload_sub: "Stays on this phone only"
       },
       arcade: {
+        pro_title: "PRO DESK",
+        pro_sub: "LEVELS 21-40 • OBSTACLES ON EVERY DESK",
+        coming_soon: "COMING SOON",
+        soon_toast: "More levels coming soon!",
+        pro_open: "PRO DESK UNLOCKED!",
         choose_mode: "CHOOSE YOUR MODE",
         story: "STORY",
         story_sub: "Tournament • Pens • Rank",
@@ -58,7 +63,7 @@
         change: "CHANGE",
         sign_up: "SIGN UP",
         home_story_sub: "Tournament • 11 rivals • Pens & rank",
-        home_arcade_sub: "20 levels • Easy / Normal / Hard",
+        home_arcade_sub: "40 levels • Easy / Normal / Hard",
         save_profile: "SAVE PROFILE",
         tagline: "Flick. Smash. Rule the desk!",
         hud_label: "LEVEL {n} • ARCADE",
@@ -75,6 +80,7 @@
         home: "HOME"
       },
       extras: {
+        more_soon: "MORE COMING SOON",
         title: "REWARDS & ACHIEVEMENTS",
         titles: "TITLE",
         frames: "AVATAR FRAME",
@@ -93,6 +99,10 @@
         gameplay: "GAMEPLAY",
         vibe: "VIBRATION",
         slowmo: "KO SLOW-MO",
+        lowfx: "LESS EFFECTS",
+        lowfx_note: "Fewer sparks, no screen shake",
+        team: "YOUR TEAM",
+        team_note: "Only your colour changes. The game stays the same.",
         aim: "AIM GUIDE LINE",
         aim_auto: "AUTO",
         on: "ON",
@@ -111,8 +121,6 @@
         name_label: "FIGHTER NAME:",
         max_chars: "MAX 16",
         ready: "READY",
-        school_label: "CREW NAME (OPTIONAL):",
-        crew_default: "GULLY CREW",
         house_label: "CHOOSE TEAM:",
         team_word: "TEAM",
         team_blaze: "BLAZE",
@@ -148,8 +156,6 @@
         name_label: "✎ KHILADI KA NAAM (ENTER NAME):",
         name_placeholder: "Enter Name",
         name_tap_hint: "Tap to enter your name",
-        school_label: "🏫 SCHOOL KA NAAM (OPTIONAL):",
-        school_placeholder: "GULLY CREW (Default)",
         house_label: "HOUSE:",
         rank_label: "RANK:",
         weapon_label: "PRIMARY WEAPON:",
@@ -162,6 +168,21 @@
         rule_footer: "Rule #1: Desk se neeche gira pen out maana jayega!",
         avatar_khiladi: "FIGHTER",
         avatar_attested: "● ATTESTED"
+      },
+      tables: {
+        title: "PICK YOUR TABLE",
+        random: "RANDOM",
+        random_sub: "Any open table",
+        a: "CLASS 7",
+        b: "LUNCH BREAK",
+        c: "CLASS 8",
+        d: "STAFF ROOM",
+        e: "SCHOOL HALL",
+        lock: "WIN STAGE {n}",
+        locked_toast: "Win Story stage {n} to open this table!",
+        more: "MORE TABLES",
+        new_tag: "NEW TABLE UNLOCKED!",
+        new_sub: "Pick it in Free Duel and Pass & Play.",
       },
       vs: {
         "header_sub": "ARENA",
@@ -178,7 +199,7 @@
         "p2": "PLAYER 2",
         "p1_side": "P1 • YOU",
         "p1_side_pp": "P1 • FLICKS FIRST",
-        "p2_side": "BOT • GAUNTLET RIVAL",
+        "p2_side": "BOT • STORY RIVAL",
         "p2_side_pp": "P2 • SAME PHONE",
         "m_mass": "MASS",
         "m_agility": "FLICK SPEED",
@@ -268,9 +289,9 @@
         "r4_t": "Turns swap each round",
         "r4_d": "The first flick of every round goes to the other player.",
         "s_danger": "DANGER ZONE",
-        "s_danger_d": "Deletes your XP, badges, unlocked pens and Gauntlet progress. This cannot be undone.",
+        "s_danger_d": "Deletes your XP, badges, unlocked pens and Story progress. This cannot be undone.",
         "s_reset": "RESET ALL PROGRESS",
-        "reset_confirm": "⚠️ RESET ALL PROGRESS?\n\nYour XP, badges, unlocked pens, Gauntlet progress, Arcade levels and stars, Daily streak and rewards will be deleted. This cannot be undone.",
+        "reset_confirm": "⚠️ RESET ALL PROGRESS?\n\nYour XP, badges, unlocked pens, Story progress, Arcade levels and stars, Daily streak and rewards will be deleted. This cannot be undone.",
         "reset_done": "✅ Progress reset. The game will restart now.",
         "tiers": {
           "rookie": "ROOKIE",
@@ -310,17 +331,27 @@
         double_banner_you: "You flick again!"
       },
       gt: {
-        header_sub: "GAUNTLET",
-        mode: "SOLO // 11 RIVALS",
+        s2_chip: "• S2 SOON",
+        home_soon_sub: "New rivals • new arenas • new pens",
+        soon_tag: "UPDATE",
+        season_next: "SEASON 02",
+        coming_soon: "COMING SOON",
+        soon_sub: "New rivals, new desks, new pens",
+        star1: "WIN",
+        star2: "WIN 3-0",
+        star3: "WIN 3-0 ON HARD",
+        header_sub: "STORY MODE",
+        mode: "11 RIVALS • ONE BY ONE",
         stage: "STAGE",
-        title: "THE GAUNTLET",
-        cleared: "CLEARED",
+        title: "STORY",
+        how: "Win a stage to unlock the next rival.",
+        cleared: "WON",
         loadout: "LOADOUT:",
         loadout_sub: "Your equipped pen for the next fight",
         swap: "SWAP",
-        uncharted: "UNCHARTED",
+        uncharted: "LOCKED",
         replay: "REPLAY",
-        active: "ACTIVE STAGE // FIGHT NOW",
+        active: "YOUR NEXT FIGHT",
         final_boss: "FINAL BOSS",
         rival: "DESK RIVAL",
         rival_stats: "RIVAL STATS",
@@ -338,6 +369,9 @@
         final_k: "FINAL CONQUEST"
       },
       pp: {
+        more_soon: "MORE PENS",
+        coming_soon: "COMING SOON",
+        win_stage: "WIN STAGE {n}",
         header_sub: "PENS",
         slot: "SLOT",
         armory_ready: "ARMORY READY",
@@ -363,6 +397,10 @@
         empty: "NOTHING HERE YET"
       },
       hq: {
+        revenge: "REVENGE! 🔥",
+        next_reward: "NEXT REWARD",
+        next_pen: "{pen}: {n} STAGES TO GO!",
+        next_pen_1: "{pen}: 1 STAGE TO GO!",
         header_sub: "HQ",
         ready_tag: "READY TO CLASH",
         equipped: "EQUIPPED PEN",
@@ -379,15 +417,15 @@
         friend_title: "FRIEND DUEL",
         friend_sub: "Pass & play on one phone. Take turns to flick.",
         friend_foot: "SAME SCREEN",
-        tour_title: "TOURNAMENT",
+        tour_title: "STORY",
         tour_sub: "Beat 11 rivals one by one to become champion.",
-        tour_foot: "GAUNTLET",
+        tour_foot: "SEE STAGES",
         honors_title: "HONORS",
         honors_sub: "Your badges, trophies and battle records.",
         honors_foot: "VIEW CABINET",
         instant_pill: "VS BOT",
         instant_title: "INSTANT BATTLE",
-        instant_sub: "Quick match against a bot. Pick Easy, Normal or Hard.",
+        instant_sub: "Practice match against a bot. Pick Easy, Normal or Hard. XP & medals only.",
         instant_foot: "FIND RIVAL",
         quests_title: "QUESTS",
         complete: "COMPLETE",
@@ -399,7 +437,7 @@
         in_progress: "IN PROGRESS",
         nav_hq: "HQ",
         nav_pens: "PENS",
-        nav_gauntlet: "GAUNTLET",
+        nav_gauntlet: "STORY",
         nav_honors: "HONORS",
         nav_arena: "ARENA"
       },
@@ -429,6 +467,7 @@
         trophy_btn: "VIEW 🎖️"
       },
       setup: {
+        free_label: "FREE DUEL • PRACTICE",
         hub_btn: "HUB",
         tab_single: "Single Player (VS CPU)",
         tab_pass: "Pass & Play (2-Player)",
@@ -440,7 +479,41 @@
         start_duel_1p: "START DUEL",
         start_duel_2p: "START 2-PLAYER DUEL ▶"
       },
+      share: {
+        btn: "SHARE",
+        k_pen: "NEW PEN UNLOCKED",
+        k_medal: "NEW MEDAL",
+        sub_score: "WON {a}-{b} VS {name}",
+        footer: "Flick. Smash. Rule the desk!",
+        text: "Come play Pen Fight: Desk Wars! Can you beat me?",
+      },
+      gift: {
+        kicker: "EVERY 4TH WIN",
+        title: "SURPRISE! 🎁",
+        tiffin_kicker: "DAILY TIFFIN",
+        tiffin_title: "TIFFIN TIME! 🍱",
+        skin: "PEN SKIN",
+        frame: "AVATAR FRAME",
+        sub: "Yours to keep. Change it any time in Arcade → Rewards.",
+        use_skin: "PUT IT ON!",
+        use_frame: "USE IT!",
+      },
+      reveal: {
+        new_pen: "NEW PEN!",
+        kicker: "STAGE {n} CLEARED",
+        box: "PENCIL BOX",
+        speed: "SPEED",
+        weight: "WEIGHT",
+        grip: "GRIP",
+        use_now: "USE NOW",
+        later: "LATER",
+        tap_skip: "TAP TO SKIP"
+      },
       hud: {
+        impact_ko: "DHADAAM!",
+        impact_oneshot: "ONE SHOT!",
+        impact_fall: "OH NO!",
+        impact_hit: "THAK!",
         ko_you: "You scored a point!",
         ko_rival: "The rival scored a point!",
         ko_p1: "Player 1 scored a point!",
@@ -512,7 +585,7 @@
         duels: "WINS / DUELS",
         win_rate: "WIN RATE",
         best_streak: "BEST STREAK",
-        gauntlet: "GAUNTLET CLEARED",
+        gauntlet: "STORY STAGES WON",
         badges: "BADGES",
         pp_duels: "PASS & PLAY",
         equipped: "EQUIPPED PEN",
@@ -523,7 +596,7 @@
         rival_intel: "RIVAL INTEL",
         rival_pen: "RIVAL PEN",
         scout_tip: "SCOUT TIP",
-        role_bot: "GAUNTLET RIVAL",
+        role_bot: "STORY RIVAL",
         role_boss: "FINAL BOSS",
         role_p2: "YOUR FRIEND • SAME PHONE",
         tip_mass: "Heavy pen. Hard to push straight on: hit it from the side, close to the edge.",
@@ -541,11 +614,18 @@
         tag: { 1: "Fresh on the desk. Learn the flick.", 2: "Owns the corner, aims for the edge.", 3: "Scrappy, fast and hard to push.", 4: "Now the gully knows your name.", 5: "Every desk is a ring.", 6: "Precise shots, clean knockouts.", 7: "Survives on the very last inch.", 8: "Big pens, bigger hits.", 9: "Seen every trick on the desk.", 10: "Rules every arena in town.", 11: "The final boss of desk wars." }
       },
       rs: {
+        streak_line: "{n} WIN STREAK 🔥",
+        so_close: "JUST 1 ROUND SHORT! TRY AGAIN",
+        next_time: "NEXT TIME FOR SURE!",
+        revenge_done: "REVENGE COMPLETE!",
+        revenge_sub: "You beat the rival who beat you!",
+        xp_to_rank: "ONLY {n} XP TO THE NEXT RANK!",
         final: "FINAL",
         rounds: "ROUND BY ROUND",
         loot_stamp: "★ MATCH LOOT ★",
         loot_title: "REWARDS",
         level_up: "LEVEL UP!",
+        promoted: "PROMOTED!",
         streak: "WIN STREAK",
         record: "WINS / DUELS",
         new_badges: "NEW BADGES UNLOCKED",
@@ -569,9 +649,9 @@
         max: "MAX RANK",
         next: "NEXT RIVAL",
         next_named: "NEXT: {name}",
-        to_gauntlet: "GAUNTLET",
+        to_gauntlet: "STORY",
         rematch: "REMATCH",
-        rematch_lost: "RUN IT BACK",
+        rematch_lost: "TRY AGAIN!",
         rank: { 1: "ROOKIE", 2: "CORNER FLICKER", 3: "STREET SCRAPPER", 4: "GULLY CONTENDER", 5: "DESK BRAWLER", 6: "INK SLINGER", 7: "EDGE SPECIALIST", 8: "HEAVY CHALLENGER", 9: "TRIMAX VETERAN", 10: "ARENA MASTER", 11: "DESK WARS LEGEND" }
       },
       result: {
@@ -601,6 +681,11 @@
         upload_sub: "Sirf isi phone mein rahegi"
       },
       arcade: {
+        pro_title: "PRO DESK",
+        pro_sub: "LEVEL 21-40 • HAR DESK PAR RUKAWAT",
+        coming_soon: "JALD AA RAHA",
+        soon_toast: "Aur levels jald aa rahe hain!",
+        pro_open: "PRO DESK KHUL GAYA!",
         choose_mode: "MODE CHUNO",
         story: "STORY",
         story_sub: "Tournament • Pens • Rank",
@@ -630,7 +715,7 @@
         change: "BADLO",
         sign_up: "SIGN UP",
         home_story_sub: "Tournament • 11 rivals • Pens & rank",
-        home_arcade_sub: "20 levels • Easy / Normal / Hard",
+        home_arcade_sub: "40 levels • Easy / Normal / Hard",
         save_profile: "PROFILE SAVE KARO",
         tagline: "Flick maaro. Desk jeeto!",
         hud_label: "LEVEL {n} • ARCADE",
@@ -647,6 +732,7 @@
         home: "HOME"
       },
       extras: {
+        more_soon: "AUR JALD AA RAHE",
         title: "INAAM & ACHIEVEMENTS",
         titles: "TITLE",
         frames: "AVATAR FRAME",
@@ -665,6 +751,10 @@
         gameplay: "GAMEPLAY",
         vibe: "VIBRATION",
         slowmo: "KO SLOW-MO",
+        lowfx: "KAM EFFECTS",
+        lowfx_note: "Kam chingari, screen nahi hilegi",
+        team: "TUMHARI TEAM",
+        team_note: "Sirf rang badlega. Khel waisa hi rahega.",
         aim: "AIM GUIDE LINE",
         aim_auto: "AUTO",
         on: "ON",
@@ -683,8 +773,6 @@
         name_label: "FIGHTER KA NAAM:",
         max_chars: "MAX 16",
         ready: "READY",
-        school_label: "CREW KA NAAM (OPTIONAL):",
-        crew_default: "GULLY CREW",
         house_label: "TEAM CHUNO:",
         team_word: "TEAM",
         team_blaze: "BLAZE",
@@ -720,8 +808,6 @@
         name_label: "✎ APNA NAAM LIKHEIN:",
         name_placeholder: "Apna Naam Likhein",
         name_tap_hint: "Naam badalne ke liye tap karein",
-        school_label: "🏫 SCHOOL KA NAAM (OPTIONAL):",
-        school_placeholder: "GULLY CREW (Default)",
         house_label: "HOUSE / SADAN:",
         rank_label: "RANK:",
         weapon_label: "KHAS WEAPON (MAIN PEN):",
@@ -734,6 +820,21 @@
         rule_footer: "Rule #1: Desk se neeche gira pen out maana jayega!",
         avatar_khiladi: "KHILADI",
         avatar_attested: "● ATTESTED"
+      },
+      tables: {
+        title: "APNI TABLE CHUNO",
+        random: "RANDOM",
+        random_sub: "Koi bhi khuli table",
+        a: "CLASS 7",
+        b: "LUNCH BREAK",
+        c: "CLASS 8",
+        d: "STAFF ROOM",
+        e: "SCHOOL HALL",
+        lock: "STAGE {n} JEETO",
+        locked_toast: "Yeh table kholne ke liye Story ka stage {n} jeeto!",
+        more: "AUR TABLES",
+        new_tag: "NAYI TABLE KHULI!",
+        new_sub: "Free Duel aur Pass & Play mein chuno.",
       },
       vs: {
         "header_sub": "ARENA",
@@ -750,7 +851,7 @@
         "p2": "KHILADI 2",
         "p1_side": "P1 • TUM",
         "p1_side_pp": "P1 • PEHLE FLICK",
-        "p2_side": "BOT • GAUNTLET RIVAL",
+        "p2_side": "BOT • STORY RIVAL",
         "p2_side_pp": "P2 • WAHI PHONE",
         "m_mass": "MASS",
         "m_agility": "FLICK SPEED",
@@ -840,9 +941,9 @@
         "r4_t": "Har round baari badalti hai",
         "r4_d": "Har round ki pehli flick doosre khiladi ki hoti hai.",
         "s_danger": "DANGER ZONE",
-        "s_danger_d": "Tumhara XP, badges, khule pens aur Gauntlet progress sab mit jayega. Wapas nahi aayega.",
+        "s_danger_d": "Tumhara XP, badges, khule pens aur Story progress sab mit jayega. Wapas nahi aayega.",
         "s_reset": "SAARA PROGRESS RESET",
-        "reset_confirm": "⚠️ SAARA PROGRESS RESET KARNA HAI?\n\nXP, badges, khule pens, Gauntlet progress, Arcade levels aur stars, Daily streak aur inaam sab delete ho jayega. Wapas nahi aayega.",
+        "reset_confirm": "⚠️ SAARA PROGRESS RESET KARNA HAI?\n\nXP, badges, khule pens, Story progress, Arcade levels aur stars, Daily streak aur inaam sab delete ho jayega. Wapas nahi aayega.",
         "reset_done": "✅ Progress reset ho gaya. Game ab restart hoga.",
         "tiers": {
           "rookie": "ROOKIE",
@@ -882,17 +983,27 @@
         double_banner_you: "Tum phir se flick karo!"
       },
       gt: {
-        header_sub: "GAUNTLET",
-        mode: "SOLO // 11 RIVALS",
+        s2_chip: "• S2 JALD",
+        home_soon_sub: "Naye rivals • naye arena • naye pen",
+        soon_tag: "UPDATE",
+        season_next: "SEASON 02",
+        coming_soon: "JALD AA RAHA",
+        soon_sub: "Naye rivals, naye desk, naye pen",
+        star1: "JEETO",
+        star2: "3-0 SE JEETO",
+        star3: "HARD PAR 3-0 SE JEETO",
+        header_sub: "STORY MODE",
+        mode: "11 RIVAL • EK-EK KARKE",
         stage: "STAGE",
-        title: "THE GAUNTLET",
+        title: "STORY",
+        how: "Stage jeeto, agla rival khulega.",
         cleared: "JEETE",
         loadout: "LOADOUT:",
         loadout_sub: "Agli fight ke liye tumhara pen",
         swap: "BADLO",
-        uncharted: "ANJAAN",
+        uncharted: "BAND",
         replay: "PHIR SE",
-        active: "ACTIVE STAGE // ABHI LADO",
+        active: "TUMHARI AGLI FIGHT",
         final_boss: "FINAL BOSS",
         rival: "DESK RIVAL",
         rival_stats: "RIVAL KI TAAKAT",
@@ -910,6 +1021,9 @@
         final_k: "AAKHRI JUNG"
       },
       pp: {
+        more_soon: "AUR PEN",
+        coming_soon: "JALD AA RAHE",
+        win_stage: "STAGE {n} JEETO",
         header_sub: "PENS",
         slot: "SLOT",
         armory_ready: "HATHIYAR READY",
@@ -935,6 +1049,10 @@
         empty: "ABHI KUCH NAHI"
       },
       hq: {
+        revenge: "BADLA LO! 🔥",
+        next_reward: "AGLA INAAM",
+        next_pen: "{pen}: {n} STAGE AUR!",
+        next_pen_1: "{pen}: BAS 1 STAGE AUR!",
         header_sub: "HQ",
         ready_tag: "LADNE KO READY",
         equipped: "TUMHARA PEN",
@@ -951,15 +1069,15 @@
         friend_title: "DOST SE DUEL",
         friend_sub: "Ek phone par baari-baari flick karo.",
         friend_foot: "EK HI SCREEN",
-        tour_title: "TOURNAMENT",
+        tour_title: "STORY",
         tour_sub: "11 rivals ko ek-ek karke haraao, champion bano.",
-        tour_foot: "GAUNTLET",
+        tour_foot: "STAGE DEKHO",
         honors_title: "HONORS",
         honors_sub: "Tumhare badges, trophies aur records.",
         honors_foot: "CABINET DEKHO",
         instant_pill: "VS BOT",
         instant_title: "TURANT BATTLE",
-        instant_sub: "Bot se jaldi match. Easy, Normal ya Hard chuno.",
+        instant_sub: "Bot se practice match. Easy, Normal ya Hard chuno. Sirf XP aur medal.",
         instant_foot: "RIVAL DHOONDHO",
         quests_title: "QUESTS",
         complete: "POORE",
@@ -971,7 +1089,7 @@
         in_progress: "CHAL RAHA HAI",
         nav_hq: "HQ",
         nav_pens: "PENS",
-        nav_gauntlet: "GAUNTLET",
+        nav_gauntlet: "STORY",
         nav_honors: "HONORS",
         nav_arena: "ARENA"
       },
@@ -1001,6 +1119,7 @@
         trophy_btn: "DEKHEIN 🎖️"
       },
       setup: {
+        free_label: "FREE DUEL • PRACTICE",
         hub_btn: "HUB",
         tab_single: "CPU se Khelein",
         tab_pass: "2 Khiladi (Dost)",
@@ -1012,7 +1131,41 @@
         start_duel_1p: "MATCH SHURU KAREIN ▶",
         start_duel_2p: "2-PLAYER MATCH SHURU KAREIN ▶"
       },
+      share: {
+        btn: "SHARE KARO",
+        k_pen: "NAYA PEN MILA",
+        k_medal: "NAYA MEDAL",
+        sub_score: "{name} KO {a}-{b} SE HARAYA",
+        footer: "Flick maaro. Desk jeeto!",
+        text: "Pen Fight: Desk Wars mein aao, mujhe hara ke dikhao!",
+      },
+      gift: {
+        kicker: "HAR 4TH JEET",
+        title: "SURPRISE! 🎁",
+        tiffin_kicker: "DAILY TIFFIN",
+        tiffin_title: "TIFFIN KHULA! 🍱",
+        skin: "PEN SKIN",
+        frame: "AVATAR FRAME",
+        sub: "Yeh hamesha tumhara. Arcade → Rewards mein kabhi bhi badlo.",
+        use_skin: "ABHI LAGAO!",
+        use_frame: "ABHI LAGAO!",
+      },
+      reveal: {
+        new_pen: "NAYA PEN!",
+        kicker: "STAGE {n} JEET LIYA",
+        box: "PENCIL BOX",
+        speed: "SPEED",
+        weight: "WAZAN",
+        grip: "GRIP",
+        use_now: "ABHI USE KARO",
+        later: "BAAD MEIN",
+        tap_skip: "SKIP KE LIYE TAP KARO"
+      },
       hud: {
+        impact_ko: "DHADAAM!",
+        impact_oneshot: "EK HI VAAR!",
+        impact_fall: "ARRE NAHI!",
+        impact_hit: "THAK!",
         ko_you: "Tumhe point mila!",
         ko_rival: "Rival ko point mila!",
         ko_p1: "Khiladi 1 ko point mila!",
@@ -1084,7 +1237,7 @@
         duels: "JEET / MUKAABLE",
         win_rate: "JEET %",
         best_streak: "SABSE LAMBI LADI",
-        gauntlet: "GAUNTLET PAAR",
+        gauntlet: "STORY STAGE JEETE",
         badges: "BADGES",
         pp_duels: "PASS & PLAY",
         equipped: "LAGA HUA PEN",
@@ -1095,7 +1248,7 @@
         rival_intel: "RIVAL KI KHABAR",
         rival_pen: "RIVAL KA PEN",
         scout_tip: "SCOUT TIP",
-        role_bot: "GAUNTLET RIVAL",
+        role_bot: "STORY RIVAL",
         role_boss: "FINAL BOSS",
         role_p2: "TUMHARA DOST • SAME PHONE",
         tip_mass: "Bhaari pen. Seedha dhakelna mushkil: side se maaro, edge ke paas.",
@@ -1113,11 +1266,18 @@
         tag: { 1: "Desk par naya. Flick seekho.", 2: "Corner tumhara, nishana edge par.", 3: "Tez, jhagdaalu, hilana mushkil.", 4: "Ab gully tumhara naam jaanti hai.", 5: "Har desk ek akhaada hai.", 6: "Sateek shot, saaf knockout.", 7: "Aakhri inch par bhi tika rehta hai.", 8: "Bade pen, badi takkar.", 9: "Desk ki har chaal dekh chuka.", 10: "Shehar ke har arena ka raja.", 11: "Desk Wars ka aakhri boss." }
       },
       rs: {
+        streak_line: "LAGAATAR {n} JEET 🔥",
+        so_close: "BAS 1 ROUND SE REH GAYE! PHIR TRY KARO",
+        next_time: "AGLI BAAR PAKKA!",
+        revenge_done: "BADLA POORA!",
+        revenge_sub: "Jisne haraya tha, use hara diya!",
+        xp_to_rank: "AGLE RANK TAK SIRF {n} XP!",
         final: "FINAL",
         rounds: "ROUND DAR ROUND",
         loot_stamp: "★ MATCH KA MAAL ★",
         loot_title: "INAAM",
         level_up: "LEVEL UP!",
+        promoted: "PROMOTED!",
         streak: "JEET KI LADI",
         record: "JEET / MUKAABLE",
         new_badges: "NAYE BADGE MILE",
@@ -1141,9 +1301,9 @@
         max: "MAX RANK",
         next: "AGLA RIVAL",
         next_named: "AGLA: {name}",
-        to_gauntlet: "GAUNTLET",
+        to_gauntlet: "STORY",
         rematch: "DOBARA LADO",
-        rematch_lost: "BADLA LO",
+        rematch_lost: "PHIR SE!",
         rank: { 1: "ROOKIE", 2: "CORNER FLICKER", 3: "STREET SCRAPPER", 4: "GULLY CONTENDER", 5: "DESK BRAWLER", 6: "INK SLINGER", 7: "EDGE SPECIALIST", 8: "HEAVY CHALLENGER", 9: "TRIMAX VETERAN", 10: "ARENA MASTER", 11: "DESK WARS LEGEND" }
       },
       result: {
@@ -1173,6 +1333,11 @@
         upload_sub: "सिर्फ़ इसी फ़ोन में रहेगी"
       },
       arcade: {
+        pro_title: "प्रो डेस्क",
+        pro_sub: "लेवल 21-40 • हर डेस्क पर रुकावट",
+        coming_soon: "जल्द आ रहा",
+        soon_toast: "और लेवल जल्द आ रहे हैं!",
+        pro_open: "प्रो डेस्क खुल गया!",
         choose_mode: "मोड चुनें",
         story: "स्टोरी",
         story_sub: "टूर्नामेंट • पेन • रैंक",
@@ -1202,7 +1367,7 @@
         change: "बदलें",
         sign_up: "साइन अप",
         home_story_sub: "टूर्नामेंट • 11 विरोधी • पेन और रैंक",
-        home_arcade_sub: "20 लेवल • आसान / सामान्य / कठिन",
+        home_arcade_sub: "40 लेवल • आसान / सामान्य / कठिन",
         save_profile: "प्रोफ़ाइल सेव करें",
         tagline: "फ़्लिक मारो, डेस्क जीतो!",
         hud_label: "लेवल {n} • आर्केड",
@@ -1219,6 +1384,7 @@
         home: "होम"
       },
       extras: {
+        more_soon: "और जल्द आ रहे",
         title: "इनाम और उपलब्धियाँ",
         titles: "टाइटल",
         frames: "अवतार फ़्रेम",
@@ -1237,6 +1403,10 @@
         gameplay: "गेमप्ले",
         vibe: "वाइब्रेशन",
         slowmo: "KO स्लो-मो",
+        lowfx: "कम इफ़ेक्ट",
+        lowfx_note: "कम चिंगारी, स्क्रीन नहीं हिलेगी",
+        team: "तुम्हारी टीम",
+        team_note: "सिर्फ़ रंग बदलेगा। खेल वैसा ही रहेगा।",
         aim: "निशाना लाइन",
         aim_auto: "ऑटो",
         on: "चालू",
@@ -1255,8 +1425,6 @@
         name_label: "फ़ाइटर का नाम:",
         max_chars: "अधिकतम 16",
         ready: "तैयार",
-        school_label: "क्रू का नाम (वैकल्पिक):",
-        crew_default: "गली क्रू",
         house_label: "टीम चुनें:",
         team_word: "टीम",
         team_blaze: "ब्लेज़",
@@ -1292,8 +1460,6 @@
         name_label: "✎ अपना नाम लिखें:",
         name_placeholder: "अपना नाम दर्ज करें",
         name_tap_hint: "अपना नाम बदलने के लिए टैप करें",
-        school_label: "🏫 स्कूल का नाम (वैकल्पिक):",
-        school_placeholder: "गली क्रू (डिफ़ॉल्ट)",
         house_label: "सदन (हाउस):",
         rank_label: "रैंक:",
         weapon_label: "मुख्य पेन:",
@@ -1306,6 +1472,21 @@
         rule_footer: "नियम #1: डेस्क से नीचे गिरा पेन आउट माना जाएगा!",
         avatar_khiladi: "खिलाड़ी",
         avatar_attested: "● प्रमाणित"
+      },
+      tables: {
+        title: "अपनी टेबल चुनो",
+        random: "कोई भी",
+        random_sub: "कोई भी खुली टेबल",
+        a: "कक्षा 7",
+        b: "लंच ब्रेक",
+        c: "कक्षा 8",
+        d: "स्टाफ़ रूम",
+        e: "स्कूल हॉल",
+        lock: "स्टेज {n} जीतो",
+        locked_toast: "यह टेबल खोलने के लिए स्टोरी का स्टेज {n} जीतो!",
+        more: "और टेबलें",
+        new_tag: "नई टेबल खुली!",
+        new_sub: "फ़्री ड्यूल और पास एंड प्ले में चुनो।",
       },
       vs: {
         "header_sub": "अखाड़ा",
@@ -1322,7 +1503,7 @@
         "p2": "खिलाड़ी 2",
         "p1_side": "P1 • तुम",
         "p1_side_pp": "P1 • पहली फ्लिक",
-        "p2_side": "बॉट • गॉन्टलेट प्रतिद्वंद्वी",
+        "p2_side": "बॉट • स्टोरी प्रतिद्वंद्वी",
         "p2_side_pp": "P2 • वही फ़ोन",
         "m_mass": "वज़न",
         "m_agility": "फ्लिक स्पीड",
@@ -1412,9 +1593,9 @@
         "r4_t": "हर राउंड बारी बदलती है",
         "r4_d": "हर राउंड की पहली फ्लिक दूसरे खिलाड़ी की होती है।",
         "s_danger": "खतरा क्षेत्र",
-        "s_danger_d": "तुम्हारा XP, बैज, खुले पेन और गॉन्टलेट प्रगति सब मिट जाएगी। यह वापस नहीं आएगा।",
+        "s_danger_d": "तुम्हारा XP, बैज, खुले पेन और स्टोरी प्रगति सब मिट जाएगी। यह वापस नहीं आएगा।",
         "s_reset": "सारी प्रगति रीसेट करें",
-        "reset_confirm": "⚠️ सारी प्रगति रीसेट करनी है?\n\nXP, बैज, खुले पेन, गॉन्टलेट प्रगति, आर्केड लेवल और स्टार, डेली स्ट्रीक और इनाम सब मिट जाएगा। यह वापस नहीं आएगा।",
+        "reset_confirm": "⚠️ सारी प्रगति रीसेट करनी है?\n\nXP, बैज, खुले पेन, स्टोरी प्रगति, आर्केड लेवल और स्टार, डेली स्ट्रीक और इनाम सब मिट जाएगा। यह वापस नहीं आएगा।",
         "reset_done": "✅ प्रगति रीसेट हो गई। गेम अब फिर से शुरू होगा।",
         "tiers": {
           "rookie": "नौसिखिया",
@@ -1474,27 +1655,27 @@
           },
           "MONITOR_DETHRONED": {
             "t": "उभरता खिलाड़ी",
-            "s": "गॉन्टलेट स्टेज 3 पार",
-            "d": "आदित्य को हराकर गॉन्टलेट में असली एंट्री ली।",
-            "h": "गॉन्टलेट स्टेज 3 जीतो"
+            "s": "स्टोरी स्टेज 3 पार",
+            "d": "आदित्य को हराकर स्टोरी में असली एंट्री ली।",
+            "h": "स्टोरी स्टेज 3 जीतो"
           },
           "INTERSECTION_HERO": {
             "t": "आधे रास्ते का हीरो",
-            "s": "गॉन्टलेट स्टेज 6 पार",
-            "d": "छह प्रतिद्वंद्वी हार चुके। गॉन्टलेट अब तुमसे डरने लगा है।",
-            "h": "गॉन्टलेट स्टेज 6 जीतो"
+            "s": "स्टोरी स्टेज 6 पार",
+            "d": "छह प्रतिद्वंद्वी हार चुके। पूरी क्लास अब तुमसे डरने लगी है।",
+            "h": "स्टोरी स्टेज 6 जीतो"
           },
           "SENIOR_SLAYER": {
             "t": "दिग्गज शिकारी",
-            "s": "गॉन्टलेट स्टेज 9 पार",
+            "s": "स्टोरी स्टेज 9 पार",
             "d": "रास्ते के सबसे भारी खिलाड़ियों में से एक को गिराया।",
-            "h": "गॉन्टलेट स्टेज 9 जीतो"
+            "h": "स्टोरी स्टेज 9 जीतो"
           },
           "SCHOOL_LEGEND": {
             "t": "डेस्क लेजेंड",
             "s": "फाइनल बॉस हराया",
-            "d": "गॉन्टलेट के सारे 11 स्टेज जीते और फाइनल में देव को हराया।",
-            "h": "गॉन्टलेट स्टेज 11 जीतो"
+            "d": "स्टोरी के सारे 11 स्टेज जीते और फाइनल में देव को हराया।",
+            "h": "स्टोरी स्टेज 11 जीतो"
           },
           "SPIN_MASTER": {
             "t": "कट-शॉट मास्टर",
@@ -1552,17 +1733,27 @@
         double_banner_you: "तुम फिर से फ़्लिक करो!"
       },
       gt: {
-        header_sub: "गॉन्टलेट",
-        mode: "सोलो कैंपेन // 11 प्रतिद्वंदी",
+        s2_chip: "• S2 जल्द",
+        home_soon_sub: "नए राइवल • नए अखाड़े • नए पेन",
+        soon_tag: "अपडेट",
+        season_next: "सीज़न 02",
+        coming_soon: "जल्द आ रहा",
+        soon_sub: "नए राइवल, नए डेस्क, नए पेन",
+        star1: "जीतो",
+        star2: "3-0 से जीतो",
+        star3: "HARD पर 3-0 से जीतो",
+        header_sub: "स्टोरी मोड",
+        mode: "11 प्रतिद्वंदी • एक-एक करके",
         stage: "स्टेज",
-        title: "गॉन्टलेट",
+        title: "स्टोरी",
+        how: "स्टेज जीतो, अगला प्रतिद्वंदी खुलेगा।",
         cleared: "जीते",
         loadout: "लोडआउट:",
         loadout_sub: "अगली लड़ाई के लिए तुम्हारा पेन",
         swap: "बदलो",
-        uncharted: "अनजान",
+        uncharted: "बंद",
         replay: "फिर से",
-        active: "सक्रिय स्टेज // अभी लड़ो",
+        active: "तुम्हारी अगली लड़ाई",
         final_boss: "आख़िरी बॉस",
         rival: "डेस्क प्रतिद्वंदी",
         rival_stats: "प्रतिद्वंदी की ताक़त",
@@ -1580,6 +1771,9 @@
         final_k: "आख़िरी जंग"
       },
       pp: {
+        more_soon: "और पेन",
+        coming_soon: "जल्द आ रहे",
+        win_stage: "स्टेज {n} जीतो",
         header_sub: "पेन",
         slot: "स्लॉट",
         armory_ready: "हथियार तैयार",
@@ -1605,6 +1799,10 @@
         empty: "अभी कुछ नहीं"
       },
       hq: {
+        revenge: "बदला लो! 🔥",
+        next_reward: "अगला इनाम",
+        next_pen: "{pen}: {n} स्टेज और!",
+        next_pen_1: "{pen}: बस 1 स्टेज और!",
         header_sub: "मुख्यालय",
         ready_tag: "लड़ने को तैयार",
         equipped: "तुम्हारा पेन",
@@ -1621,15 +1819,15 @@
         friend_title: "दोस्त से मुक़ाबला",
         friend_sub: "एक फ़ोन पर बारी-बारी फ़्लिक करो।",
         friend_foot: "एक ही स्क्रीन",
-        tour_title: "टूर्नामेंट",
+        tour_title: "स्टोरी",
         tour_sub: "11 प्रतिद्वंदियों को एक-एक कर हराओ, चैंपियन बनो।",
-        tour_foot: "गॉन्टलेट",
+        tour_foot: "स्टेज देखो",
         honors_title: "सम्मान",
         honors_sub: "तुम्हारे बैज, ट्रॉफ़ी और रिकॉर्ड।",
         honors_foot: "कैबिनेट देखो",
         instant_pill: "बॉट से",
         instant_title: "तुरंत बैटल",
-        instant_sub: "बॉट से जल्दी मैच। आसान, सामान्य या कठिन चुनो।",
+        instant_sub: "बॉट से अभ्यास मैच। आसान, सामान्य या कठिन चुनो। सिर्फ़ XP और मेडल।",
         instant_foot: "प्रतिद्वंदी खोजो",
         quests_title: "क्वेस्ट",
         complete: "पूरे",
@@ -1641,7 +1839,7 @@
         in_progress: "जारी है",
         nav_hq: "मुख्यालय",
         nav_pens: "पेन",
-        nav_gauntlet: "गॉन्टलेट",
+        nav_gauntlet: "स्टोरी",
         nav_honors: "सम्मान",
         nav_arena: "अखाड़ा"
       },
@@ -1671,6 +1869,7 @@
         trophy_btn: "देखें 🏆"
       },
       setup: {
+        free_label: "फ्री ड्यूल • अभ्यास",
         hub_btn: "होम",
         tab_single: "कंप्यूटर से खेलें",
         tab_pass: "2 खिलाड़ी (दोस्त)",
@@ -1682,7 +1881,41 @@
         start_duel_1p: "मैच शुरू करें ▶",
         start_duel_2p: "2-खिलाड़ी मैच शुरू करें ▶"
       },
+      share: {
+        btn: "शेयर करो",
+        k_pen: "नया पेन मिला",
+        k_medal: "नया मेडल",
+        sub_score: "{name} को {a}-{b} से हराया",
+        footer: "फ्लिक मारो। डेस्क जीतो!",
+        text: "पेन फाइट: डेस्क वॉर्स में आओ, मुझे हराकर दिखाओ!",
+      },
+      gift: {
+        kicker: "हर चौथी जीत",
+        title: "सरप्राइज़! 🎁",
+        tiffin_kicker: "रोज़ का टिफ़िन",
+        tiffin_title: "टिफ़िन खुला! 🍱",
+        skin: "पेन स्किन",
+        frame: "अवतार फ्रेम",
+        sub: "यह हमेशा तुम्हारा। आर्केड → इनाम में कभी भी बदलो।",
+        use_skin: "अभी लगाओ!",
+        use_frame: "अभी लगाओ!",
+      },
+      reveal: {
+        new_pen: "नया पेन!",
+        kicker: "स्टेज {n} जीत लिया",
+        box: "पेंसिल बॉक्स",
+        speed: "स्पीड",
+        weight: "वज़न",
+        grip: "पकड़",
+        use_now: "अभी इस्तेमाल करो",
+        later: "बाद में",
+        tap_skip: "छोड़ने के लिए टैप करो"
+      },
       hud: {
+        impact_ko: "धड़ाम!",
+        impact_oneshot: "एक ही वार!",
+        impact_fall: "अरे नहीं!",
+        impact_hit: "ठक!",
         ko_you: "आपको पॉइंट मिला!",
         ko_rival: "विरोधी को पॉइंट मिला!",
         ko_p1: "खिलाड़ी 1 को पॉइंट मिला!",
@@ -1754,7 +1987,7 @@
         duels: "जीत / मुकाबले",
         win_rate: "जीत %",
         best_streak: "सबसे लंबी जीत",
-        gauntlet: "गौंटलेट पार",
+        gauntlet: "स्टोरी स्टेज जीते",
         badges: "बैज",
         pp_duels: "पास एंड प्ले",
         equipped: "लगा हुआ पेन",
@@ -1765,7 +1998,7 @@
         rival_intel: "विरोधी की जानकारी",
         rival_pen: "विरोधी का पेन",
         scout_tip: "सलाह",
-        role_bot: "गौंटलेट विरोधी",
+        role_bot: "स्टोरी विरोधी",
         role_boss: "आख़िरी बॉस",
         role_p2: "आपका दोस्त • एक ही फ़ोन",
         tip_mass: "भारी पेन। सीधे धकेलना मुश्किल: किनारे के पास, साइड से मारें।",
@@ -1783,11 +2016,18 @@
         tag: { 1: "डेस्क पर नए। फ़्लिक सीखें।", 2: "कोना आपका, निशाना किनारे पर।", 3: "तेज़, ज़िद्दी, हिलाना मुश्किल।", 4: "अब गली आपका नाम जानती है।", 5: "हर डेस्क एक अखाड़ा है।", 6: "सटीक शॉट, साफ़ नॉकआउट।", 7: "आख़िरी इंच पर भी टिके रहते हैं।", 8: "बड़े पेन, बड़ी टक्कर।", 9: "डेस्क की हर चाल देख चुके।", 10: "शहर के हर अखाड़े के राजा।", 11: "डेस्क वॉर्स का आख़िरी बॉस।" }
       },
       rs: {
+        streak_line: "लगातार {n} जीत 🔥",
+        so_close: "बस 1 राउंड से रह गए! फिर कोशिश करो",
+        next_time: "अगली बार पक्का!",
+        revenge_done: "बदला पूरा!",
+        revenge_sub: "जिसने हराया था, उसे हरा दिया!",
+        xp_to_rank: "अगले रैंक तक सिर्फ़ {n} XP!",
         final: "फ़ाइनल",
         rounds: "राउंड दर राउंड",
         loot_stamp: "★ मैच का इनाम ★",
         loot_title: "इनाम",
         level_up: "लेवल अप!",
+        promoted: "प्रमोशन!",
         streak: "लगातार जीत",
         record: "जीत / मुकाबले",
         new_badges: "नए बैज मिले",
@@ -1811,9 +2051,9 @@
         max: "सबसे ऊँची रैंक",
         next: "अगला विरोधी",
         next_named: "अगला: {name}",
-        to_gauntlet: "गौंटलेट",
+        to_gauntlet: "स्टोरी",
         rematch: "दोबारा लड़ें",
-        rematch_lost: "बदला लें",
+        rematch_lost: "फिर से!",
         rank: { 1: "नौसिखिया", 2: "कॉर्नर फ्लिकर", 3: "स्ट्रीट फाइटर", 4: "गली दावेदार", 5: "डेस्क पहलवान", 6: "इंक स्लिंगर", 7: "किनारे का उस्ताद", 8: "भारी चैलेंजर", 9: "ट्राइमैक्स दिग्गज", 10: "अखाड़ा मास्टर", 11: "डेस्क वॉर्स लेजेंड" }
       },
       result: {
@@ -2154,16 +2394,19 @@
   const RIVAL_DIALOGUES = {
     1: {
       english: {
+        intro: "Today your pen breaks!",
         taunt: "First time on the corner desk? Don't blink!",
         win: "Whoa, that flick had serious heat! Respect.",
         lose: "Haha! Back to the warmup bench, rookie!"
       },
       hinglish: {
+        intro: "Aaj tera pen tootega!",
         taunt: "Pehli baar corner desk par aaye ho? Blink mat karna!",
         win: "Arre baap re, kya tagda flick mara! Maan gaye.",
         lose: "Haha! Pehle hath garam kar ke aao, rookie!"
       },
       hindi: {
+        intro: "आज तेरा पेन टूटेगा!",
         taunt: "पहली बार कॉर्नर डेस्क पर आए हो? पलक मत झपकाना!",
         win: "अरे वाह, क्या ज़ोरदार फ्लिक मारा! मान गए।",
         lose: "हाहा! पहले हाथ गर्म करके आओ, नए खिलाड़ी!"
@@ -2171,16 +2414,19 @@
     },
     2: {
       english: {
+        intro: "This desk is my turf. Ready to fly off it?",
         taunt: "My grip never slips. Watch your cap fly!",
         win: "Okay, you actually read the bounce well.",
         lose: "Too light! That pen barely nudged mine."
       },
       hinglish: {
+        intro: "Yeh desk mera ilaaka hai. Udne ko tayyar?",
         taunt: "Mera grip kabhi nahi phisalta. Apna cap bachao!",
         win: "Thik hai yaar, bounce achha padha tumne.",
         lose: "Bahut halka shot tha! Mera pen hila bhi nahi."
       },
       hindi: {
+        intro: "यह डेस्क मेरा इलाका है। उड़ने को तैयार?",
         taunt: "मेरी पकड़ कभी नहीं फिसलती। अपना ढक्कन बचाना!",
         win: "ठीक है, तुमने उछाल अच्छा समझा।",
         lose: "बहुत हल्का शॉट था! मेरा पेन हिला भी नहीं।"
@@ -2188,16 +2434,19 @@
     },
     3: {
       english: {
+        intro: "I never miss. Let's see if you can say that.",
         taunt: "Nobody crosses this lane without paying a point!",
         win: "Clean angle! You earned this lane.",
         lose: "Out of bounds already? Try aiming next time!"
       },
       hinglish: {
+        intro: "Mera nishana kabhi nahi chookta. Tumhara?",
         taunt: "Is gali se bina point diye koi nahi guzarta!",
         win: "Kya clean angle tha! Lane tumhari hui.",
         lose: "Itni jaldi desk se bahar? Agli baar aim karke marna!"
       },
       hindi: {
+        intro: "मेरा निशाना कभी नहीं चूकता। तुम्हारा?",
         taunt: "इस गली से बिना पॉइंट दिए कोई नहीं गुज़रता!",
         win: "क्या सटीक एंगल था! यह गली तुम्हारी हुई।",
         lose: "इतनी जल्दी डेस्क से बाहर? अगली बार निशाना लगाकर मारना!"
@@ -2205,16 +2454,19 @@
     },
     4: {
       english: {
+        intro: "Fast hands, faster flicks. Keep up!",
         taunt: "Heavy metal vs plastic? This ends in two shots!",
         win: "Wait—how did you knock my heavy rig off?!",
         lose: "Pure weight wins every clash. Sit down!"
       },
       hinglish: {
+        intro: "Tez haath, aur tez flick. Peeche mat reh jaana!",
         taunt: "Heavy metal ke saamne halka pen? Do shot mein khatam!",
         win: "Ruko—mera itna bhaari pen kaise gira diya?!",
         lose: "Wazan ka khel hai boss! Agli baar bhaari pen laana."
       },
       hindi: {
+        intro: "तेज़ हाथ, और तेज़ फ्लिक। पीछे मत रह जाना!",
         taunt: "भारी पेन के सामने हल्का पेन? दो शॉट में खेल खत्म!",
         win: "रुको—मेरा इतना भारी पेन कैसे गिरा दिया?!",
         lose: "वज़न का खेल है दोस्त! अगली बार भारी पेन लाना।"
@@ -2222,16 +2474,19 @@
     },
     5: {
       english: {
+        intro: "Half the class has fallen to me. You're next.",
         taunt: "I spin from the corners. You won't even see it!",
         win: "You countered my curveball! Didn't see that coming.",
         lose: "Spin beats speed every single day!"
       },
       hinglish: {
+        intro: "Aadhi class ko hara chuka hoon. Ab tumhari baari.",
         taunt: "Main corner se spin maarta hoon. Pata bhi nahi chalega!",
         win: "Mera spin bhi kaat diya! Yeh unexpected tha.",
         lose: "Speed nahi, spin chalta hai yahan!"
       },
       hindi: {
+        intro: "आधी क्लास को हरा चुका हूँ। अब तुम्हारी बारी।",
         taunt: "मैं कोने से स्पिन मारता हूँ। पता भी नहीं चलेगा!",
         win: "मेरा स्पिन भी काट दिया! यह उम्मीद नहीं थी।",
         lose: "रफ़्तार नहीं, यहाँ स्पिन चलता है!"
@@ -2239,16 +2494,19 @@
     },
     6: {
       english: {
+        intro: "Big rank, big ego? Let's flatten both.",
         taunt: "Welcome to the mid-bracket. No mercy from here!",
         win: "Alright, you're legit. Keep climbing!",
         lose: "Mid-bracket is too hot for you right now!"
       },
       hinglish: {
-        taunt: "Ab asli gauntlet shuru hua hai. Koi reham nahi!",
+        intro: "Bada rank, bada ghamand? Dono utaar dunga.",
+        taunt: "Ab asli tournament shuru hua hai. Koi reham nahi!",
         win: "Chalo, tum mein dum toh hai. Aage badho!",
         lose: "Abhi tumhare bas ka nahi hai yeh level!"
       },
       hindi: {
+        intro: "बड़ा रैंक, बड़ा घमंड? दोनों उतार दूँगा।",
         taunt: "अब असली मुकाबला शुरू हुआ है। कोई रहम नहीं!",
         win: "चलो, तुममें दम तो है। आगे बढ़ो!",
         lose: "अभी तुम्हारे बस का नहीं है यह स्तर!"
@@ -2256,16 +2514,19 @@
     },
     7: {
       english: {
+        intro: "Blink once and you're off the desk.",
         taunt: "Fast hands, faster flicks. Try keeping up!",
         win: "My speed got out-read by one clean snipe!",
         lose: "Blink and you're off the edge!"
       },
       hinglish: {
+        intro: "Ek palak jhapki aur tum desk se bahar.",
         taunt: "Tez haath, tez flick. Pakad ke dikhao!",
         win: "Ek clean snipe ne meri saari speed dho di!",
         lose: "Palak jhapki aur tumhara pen desk ke bahar!"
       },
       hindi: {
+        intro: "एक पलक झपकी और तुम डेस्क से बाहर।",
         taunt: "तेज़ हाथ, तेज़ फ्लिक। पकड़कर दिखाओ!",
         win: "एक सटीक शॉट ने मेरी सारी रफ़्तार रोक दी!",
         lose: "पलक झपकी और तुम्हारा पेन डेस्क के बाहर!"
@@ -2273,16 +2534,19 @@
     },
     8: {
       english: {
+        intro: "No one gets past me to the upper tier.",
         taunt: "I guard the upper tier. Only real snipers pass!",
         win: "Nerves of steel! Upper tier is yours.",
         lose: "Close, but the edge always claims the sloppy shot."
       },
       hinglish: {
+        intro: "Upper tier tak koi mujhse aage nahi gaya.",
         taunt: "Upper tier ka darwaza main guard karta hoon!",
         win: "Patthar jaisa jigra hai! Upper tier tumhara hua.",
         lose: "Kareeb aaye the, par galti ki maafi nahi!"
       },
       hindi: {
+        intro: "ऊपरी स्तर तक कोई मुझसे आगे नहीं गया।",
         taunt: "ऊपरी स्तर का दरवाज़ा मैं संभालता हूँ!",
         win: "कमाल का हौसला! ऊपरी स्तर तुम्हारा हुआ।",
         lose: "करीब आए थे, पर यहाँ गलती की माफ़ी नहीं!"
@@ -2290,16 +2554,19 @@
     },
     9: {
       english: {
+        intro: "Feel the Trimax. Brace yourself!",
         taunt: "Trimax power! One direct hit and you're airborne.",
         win: "You tanked a Trimax clash and flipped me?!",
         lose: "That's what Trimax torque feels like!"
       },
       hinglish: {
+        intro: "Trimax ki takkar ke liye tayyar ho jao!",
         taunt: "Trimax ki takkar! Ek seedha hit aur seedha bahar.",
         win: "Trimax ki takkar jhel kar mujhe hi uda diya?!",
         lose: "Isko kehte hain Trimax ka jhatka!"
       },
       hindi: {
+        intro: "ट्राइमैक्स की टक्कर के लिए तैयार हो जाओ!",
         taunt: "ट्राइमैक्स की टक्कर! एक सीधा वार और सीधे बाहर।",
         win: "ट्राइमैक्स की टक्कर झेलकर मुझे ही उड़ा दिया?!",
         lose: "इसे कहते हैं ट्राइमैक्स का झटका!"
@@ -2307,16 +2574,19 @@
     },
     10: {
       english: {
+        intro: "This is where your story ends.",
         taunt: "One step from the crown—and I'm locking the gate!",
         win: "Gate's open. Go take the crown from the Boss!",
         lose: "So close to the finale, yet so far!"
       },
       hinglish: {
+        intro: "Tumhari kahani yahin khatam hogi.",
         taunt: "Taaj se bas ek kadam door—aur main gate band kar raha hoon!",
         win: "Gate khul gaya. Jao Boss se taaj chheen lo!",
         lose: "Finale ke itne kareeb aakar haar gaye!"
       },
       hindi: {
+        intro: "तुम्हारी कहानी यहीं खत्म होगी।",
         taunt: "ताज से बस एक कदम दूर—और मैं दरवाज़ा बंद कर रहा हूँ!",
         win: "दरवाज़ा खुल गया। जाओ बॉस से ताज छीन लो!",
         lose: "फाइनल के इतने करीब आकर हार गए!"
@@ -2324,16 +2594,19 @@
     },
     11: {
       english: {
+        intro: "So you made it to the Boss. Too bad.",
         taunt: "I'm the Desk Wars Boss. Show me your best flick!",
         win: "Unbelievable! The desk has a new undisputed Legend!",
         lose: "The crown stays right here. Come back stronger!"
       },
       hinglish: {
+        intro: "Toh Boss tak pahunch gaye? Afsos.",
         taunt: "Main hoon Desk Wars ka Boss. Apna best shot dikhao!",
         win: "Kamaal kar diya! Ab is desk ka naya Legend tum ho!",
         lose: "Taaj yahin rahega. Aur tez hokar wapas aana!"
       },
       hindi: {
+        intro: "तो बॉस तक पहुँच गए? अफ़सोस।",
         taunt: "मैं हूँ डेस्क वॉर्स का बॉस। अपना सबसे बेहतरीन शॉट दिखाओ!",
         win: "कमाल कर दिया! अब इस डेस्क के नए चैंपियन तुम हो!",
         lose: "ताज यहीं रहेगा। और मज़बूत होकर वापस आना!"

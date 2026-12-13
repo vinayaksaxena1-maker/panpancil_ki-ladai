@@ -162,3 +162,28 @@
 .gt-weapon__img { width: 48px; height: 48px; flex: none; object-fit: cover; border-radius: 6px; border: 2px solid var(--hq-primary); box-shadow: 2px 2px 0 var(--hq-lowest); background: #111; }
 .gt-pen-thumb { width: 32px; height: 32px; flex: none; object-fit: cover; border-radius: 5px; border: 2px solid currentColor; background: #111; }
 .gt-muted--pen, .gt-final__pen { display: flex; align-items: center; gap: 8px; min-width: 0; }
+
+/* Reward plan feature 7: the 3 star goals on the active Gauntlet card, the next goal on cleared cards */
+.gt-goals { list-style: none; margin: 10px 0 4px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.gt-goals li { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 4px; background: rgba(0, 0, 0, 0.35); }
+.gt-goals__stars { flex: none; min-width: 40px; color: var(--hq-mustard); font-size: 13px; letter-spacing: 1px; }
+.gt-goals__txt { flex: 1 1 auto; min-width: 0; font-size: 11px; color: var(--hq-on-variant); }
+.gt-goals .pf-icon { flex: none; font-size: 18px; color: var(--hq-outline); }
+.gt-goals li.is-done .gt-goals__txt { color: #fff; }
+.gt-goals li.is-done .pf-icon { color: #4ade80; font-variation-settings: 'FILL' 1; }
+.gt-nextgoal { margin-top: 4px; font-size: 10px; color: var(--hq-on-variant); }
+.gt-nextgoal span { color: var(--hq-mustard); }
+
+/* Season 2 teaser at the end of the Gauntlet path */
+.gt-soon { position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 8px;
+  border: 2px dashed var(--hq-mustard); transform: rotate(1deg);
+  background: repeating-linear-gradient(-45deg, var(--hq-container) 0 10px, var(--hq-lowest) 10px 20px); box-shadow: 3px 3px 0 var(--hq-lowest); }
+.gt-soon__icon { flex: none; width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; border-radius: 9999px;
+  background: var(--hq-mustard); color: var(--hq-ink); font-size: 30px !important; }
+.gt-soon__txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.gt-soon__k { color: var(--hq-mustard); font-size: 11px; letter-spacing: 0.08em; }
+.gt-soon__t { color: #fff; font-size: 26px; line-height: 28px; font-style: italic; }
+.gt-soon__s { color: var(--hq-on-variant); font-size: 11px; line-height: 14px; }
+
+/* Story screen: one plain line under the title that says how Story works */
+.gt-banner .gt-how { margin: 0; font-family: var(--hq-body); font-weight: 700; font-size: 13px; line-height: 17px; color: #271900; }

@@ -1,0 +1,52 @@
+/* Gift reveal (js/gift_reveal.js) - reward plan feature 8. Builds on css/pen_reveal.css (.pr-*):
+   a red gift box (surprise every 4th Story win) or a steel tiffin (first Daily win of the day). */
+.gr-root { --gr-color: #ffd23f; }
+.gr-stage { perspective: none; }
+
+/* ---- gift box ---- */
+.gr-box { position: absolute; left: 50%; bottom: 8%; width: 150px; height: 130px; transform: translateX(-50%); }
+.gr-box > span { position: absolute; display: none; }
+.gr-box--gift .gr-box__body, .gr-box--gift .gr-box__lid, .gr-box--gift .gr-box__ribbon { display: block; }
+.gr-box__body { left: 8px; right: 8px; top: 34px; bottom: 0; border: 3px solid #121212; border-radius: 6px; background: linear-gradient(90deg, #d7263d 0 42%, #ffd23f 42% 58%, #d7263d 58%); box-shadow: 5px 5px 0 #121212; }
+.gr-box__lid { left: 0; right: 0; top: 14px; height: 28px; border: 3px solid #121212; border-radius: 6px; background: linear-gradient(90deg, #ff3b54 0 42%, #ffd23f 42% 58%, #ff3b54 58%); box-shadow: 4px 4px 0 #121212; z-index: 2; }
+.gr-box__ribbon { left: 50%; top: -6px; width: 56px; height: 26px; margin-left: -28px; z-index: 3;
+  background: radial-gradient(ellipse at 25% 60%, #ffd23f 0 45%, transparent 47%), radial-gradient(ellipse at 75% 60%, #ffd23f 0 45%, transparent 47%); filter: drop-shadow(2px 2px 0 #121212); }
+.gr-root.is-open .gr-box--gift .gr-box__lid, .gr-root.is-open .gr-box--gift .gr-box__ribbon { animation: gr-lid .45s cubic-bezier(.3, .9, .4, 1.2) forwards; }
+
+/* ---- tiffin (3-tier steel dabba) ---- */
+.gr-box--tiffin .gr-tiffin__tier, .gr-box--tiffin .gr-tiffin__lid, .gr-box--tiffin .gr-tiffin__handle { display: block; }
+.gr-tiffin__tier { left: 22px; right: 22px; height: 40px; border: 3px solid #121212; border-radius: 10px; box-shadow: 4px 4px 0 #121212;
+  background: linear-gradient(90deg, #8d97a3, #e9edf2 35%, #b6bec8 60%, #7d8793); }
+.gr-tiffin__tier:nth-of-type(4) { bottom: 0; }
+.gr-tiffin__tier:nth-of-type(5) { bottom: 42px; }
+.gr-tiffin__lid { left: 16px; right: 16px; bottom: 84px; height: 22px; border: 3px solid #121212; border-radius: 14px 14px 6px 6px; z-index: 2;
+  background: linear-gradient(90deg, #8d97a3, #f4f6f9 35%, #b6bec8 60%, #7d8793); box-shadow: 4px 4px 0 #121212; }
+.gr-tiffin__handle { left: 50%; bottom: 104px; width: 54px; height: 26px; margin-left: -27px; border: 4px solid #121212; border-bottom: 0; border-radius: 28px 28px 0 0; z-index: 3; }
+.gr-root.is-open .gr-tiffin__lid, .gr-root.is-open .gr-tiffin__handle { animation: gr-lid .45s cubic-bezier(.3, .9, .4, 1.2) forwards; }
+
+.gr-root.is-shake .gr-box { animation: pr-shake .8s ease-in-out; }
+
+/* ---- the item: a pen in the skin colour, or an avatar frame ring ---- */
+.gr-item { position: absolute; left: 50%; bottom: 30%; width: 180px; height: 120px; transform: translate(-50%, 60px) scale(.3); opacity: 0; z-index: 1; display: flex; align-items: center; justify-content: center; }
+.gr-root.is-pen .gr-item { animation: gr-rise .6s cubic-bezier(.2, .9, .3, 1.2) forwards; }
+.gr-item > span { display: none; }
+.gr-root.is-skin .gr-item__pen { display: block; position: relative; width: 170px; height: 26px; border: 3px solid #121212; border-radius: 14px 4px 4px 14px; transform: rotate(-18deg);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .45), transparent 45%), var(--gr-color); box-shadow: 5px 5px 0 #121212; }
+.gr-item__pen i { position: absolute; right: -24px; top: 4px; width: 0; height: 0; border-top: 9px solid transparent; border-bottom: 9px solid transparent; border-left: 22px solid #e9e3d0; filter: drop-shadow(2px 0 0 #121212); }
+.gr-root.is-frame .gr-item__ring { display: block; width: 104px; height: 104px; border-radius: 50%; border: 10px solid var(--gr-color); background: #2a2a2a;
+  box-shadow: 0 0 0 3px #121212, 6px 6px 0 3px #121212, 0 0 30px var(--gr-color); }
+
+.gr-info { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; opacity: 0; transform: translateY(10px); transition: opacity .3s, transform .3s; }
+.gr-root.is-info .gr-info { opacity: 1; transform: none; }
+.gr-name { font-weight: 900; font-style: italic; text-transform: uppercase; font-size: 24px; line-height: 28px; color: var(--gr-color); -webkit-text-stroke: 1px #121212; paint-order: stroke fill; text-shadow: 3px 3px 0 #121212; }
+.gr-sub { max-width: 300px; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 13px; line-height: 18px; color: #e9e3d0; }
+
+@keyframes gr-lid { 0% { transform: none; } 50% { transform: translate(-10px, -70px) rotate(-16deg); } 100% { transform: translate(-60px, -30px) rotate(-38deg); opacity: .85; } }
+@keyframes gr-rise { 0% { opacity: 0; transform: translate(-50%, 60px) scale(.3); } 70% { opacity: 1; transform: translate(-50%, -18px) scale(1.12); } 100% { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .gr-root.is-shake .gr-box, .gr-root.is-open .gr-box > span, .gr-root.is-pen .gr-item { animation: none; }
+  .gr-root.is-pen .gr-item { opacity: 1; transform: translate(-50%, 0); }
+}
+/* the tiffin is taller than the gift box: the item rises above it */
+.gr-root.is-tiffin .gr-item { bottom: 52%; }

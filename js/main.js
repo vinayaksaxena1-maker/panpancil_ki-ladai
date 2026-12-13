@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import RAPIER from 'rapier';
 // The 5 arenas (js/arena/): createDeskMesh/updateBlackboardDisplay come from arena_game.js, which re-exports desk.js
-import { createDeskMesh, updateBlackboardDisplay, createDeskObstacleMesh, DESK_OBSTACLE_SIZES, attachArena, switchArenaForMode, updateArena, applyCameraView, startMatchIntro } from './arena/arena_game.js?v=g6';
+import { createDeskMesh, updateBlackboardDisplay, createDeskObstacleMesh, DESK_OBSTACLE_SIZES, attachArena, switchArenaForMode, updateArena, applyCameraView, startMatchIntro, shakeCamera, spawnSparks } from './arena/arena_game.js?v=tb1';
 import { PEN_CONFIGS, createPenMesh, applyPenSkin } from './pens.js?v=skin1';
 import { synth } from './sound.js?v=s6';
-import { ProgressionEngine, CAMPAIGN_STAGES, BADGES, LEVELS } from './progression.js?v=gmg_st2';
-import { storage } from './storage.js?v=gfx1';
+import { ProgressionEngine, CAMPAIGN_STAGES, BADGES, LEVELS } from './progression.js?v=fd1';
+import { storage } from './storage.js?v=st3';
 import { MatchRules, MatchState } from './rules.js?v=c2';
-import { PCOpponentController } from './bot.js?v=c4';
+import { PCOpponentController } from './bot.js?v=a40';
 
 // Table dimensions (meters) - Vertical Student Duel Desk (0.70m x 1.00m)
 const DESK_WIDTH = 0.70;      // 70 cm width (X-axis, East-West)
@@ -372,6 +372,8 @@ class GameEngine {
   setGameMode(mode) {
     if (!['bot', 'pass_and_play'].includes(mode)) return;
     this.clearTimers();
+    // Story's stage limit on the bot (Step 0-B) applies only when launchStageMatch sets this again
+    this.storyMatch = false;
     // A new match: the arena for this Story stage, or the next one in the A-E rotation (other modes)
     switchArenaForMode(this, mode);
     this.playerUsedSpin = false;
@@ -659,6 +661,9 @@ class GameEngine {
     this._settlingStarted = false;
     this.roundTurnCount = (this.roundTurnCount || 0) + 1;
     if (this.matchStats) this.matchStats.flicks++; // every flick (player + rival) counts for SWIFT_FINISH
+    // Reward plan feature 7: "ONE SHOT!" needs to know who flicked and how often the player flicked this round
+    this._lastFlickSide = side;
+    if (side === 'player') this.roundPlayerFlicks = (this.roundPlayerFlicks || 0) + 1;
 
     // Apply Opening Break Grip to target pen on Turn 1
     const defendingPen = side === 'player' ? this.opponentPen : this.playerPen;
@@ -706,6 +711,7 @@ class GameEngine {
       this._settlingStarted = false;
       this.roundTurnCount = (this.roundTurnCount || 0) + 1;
       if (this.matchStats) this.matchStats.flicks++; // every flick (player + rival) counts for SWIFT_FINISH
+      this._lastFlickSide = 'opponent';
       this.applyOpeningBreakGrip(this.playerPen);
       this.rules.onFlickExecuted('opponent');
       this.updateTurnBadge();
@@ -771,7 +777,7 @@ class GameEngine {
       this.playerPen.isFallen = true;
       if (this.matchStats) this.matchStats.playerFell = true;
       synth.playThud();
-      this.onPenFell();
+      this.onPenFell('player');
       this.playerPen.body.setLinvel(new RAPIER.Vector3(0, -1.5, 0), true);
       this.playerPen.body.setAngvel(new RAPIER.Vector3(0, 0, 0), true);
     }
@@ -779,7 +785,7 @@ class GameEngine {
     if (this.isSimulating && !this.opponentPen.isFallen && this.isPenOffDesk(this.opponentPen)) {
       this.opponentPen.isFallen = true;
       synth.playThud();
-      this.onPenFell();
+      this.onPenFell('opponent');
       this.opponentPen.body.setLinvel(new RAPIER.Vector3(0, -1.5, 0), true);
       this.opponentPen.body.setAngvel(new RAPIER.Vector3(0, 0, 0), true);
     }
@@ -883,7 +889,7 @@ class GameEngine {
           isWin,
           score: outcome.score,
           difficulty: this.difficulty || 'normal',
-          mode: this.rules.mode,
+          mode: this.freeDuel ? 'free_duel' : this.rules.mode,
           stageId: this.currentStageId || this.progression.currentStageId || 1,
           playerPen: this.playerPenConfigKey || 'reynolds045',
           hasSpinFlick: this.playerUsedSpin || false,
@@ -904,7 +910,7 @@ class GameEngine {
           if (window.matchResultController) {
             window.matchResultController.show({
               isWin,
-              mode: this.rules.mode,
+              mode: this.freeDuel ? 'free_duel' : this.rules.mode,
               score: outcome.score,
               roundHistory: this.rules.roundHistory,
               progResult,
@@ -1007,7 +1013,7 @@ class GameEngine {
         isWin,
         score: outcome.score,
         difficulty: this.difficulty || 'normal',
-        mode: this.rules.mode,
+        mode: this.freeDuel ? 'free_duel' : this.rules.mode,
         stageId: this.currentStageId || this.progression.currentStageId || 1,
         playerPen: this.playerPenConfigKey || 'reynolds045',
         hasSpinFlick: this.playerUsedSpin || false,
@@ -1026,7 +1032,7 @@ class GameEngine {
         if (window.matchResultController) {
           window.matchResultController.show({
             isWin,
-            mode: this.rules.mode,
+            mode: this.freeDuel ? 'free_duel' : this.rules.mode,
             score: outcome.score,
             roundHistory: this.rules.roundHistory,
             progResult,
@@ -1223,6 +1229,7 @@ class GameEngine {
     this.playerPen.isFallen = false;
     this.opponentPen.isFallen = false;
     this.roundTurnCount = 0;
+    this.roundPlayerFlicks = 0;
     this._hitArm = null;
     this.restoreNormalGrip();
 
@@ -1302,10 +1309,22 @@ class GameEngine {
     }
   }
 
-  // A pen just left the desk: buzz, and play the next moment in slow motion.
+  // A pen just left the desk: buzz, a big comic word + camera shake (Feature 1), and play the next
+  // moment in slow motion. who = 'player' | 'opponent' (whose pen fell).
   // Slow-mo only slows how fast fixed physics steps are consumed (same 120 Hz steps), so the result is identical.
-  onPenFell() {
+  onPenFell(who) {
     if (window.pfHaptic) window.pfHaptic('ko');
+    // Pass & Play: both pens belong to players, so "OH NO!" only for the bot match player's own pen
+    const mine = who === 'player' && this.rules && this.rules.mode !== 'pass_and_play';
+    const tr = (k, fb) => { const v = typeof window.t === 'function' ? window.t(k) : k; return v && v !== k ? v : fb; };
+    // Reward plan feature 7: the rival knocked off with the player's very first flick of the round
+    const oneShot = who === 'opponent' && this.rules && this.rules.mode === 'bot' &&
+      this._lastFlickSide === 'player' && this.roundPlayerFlicks === 1 && !(this.playerPen && this.playerPen.isFallen);
+    if (window.hudController && typeof window.hudController.showImpactWord === 'function') {
+      window.hudController.showImpactWord(mine ? tr('hud.impact_fall', 'OH NO!')
+        : (oneShot ? tr('hud.impact_oneshot', 'ONE SHOT!') : tr('hud.impact_ko', 'DHADAAM!')), 'big');
+    }
+    shakeCamera(0.012, 300);
     if (window.pfPref && window.pfPref('slowmo') === false) return;
     if (!this.slowMoUntil) this.slowMoUntil = performance.now() + 1100;
   }
@@ -1335,6 +1354,15 @@ class GameEngine {
     if (relSpeed > 0.18) {
       synth.playClack(Math.min(relSpeed / 1.2, 1.5));
       if (window.pfHaptic) window.pfHaptic('clack', Math.min(relSpeed / 1.2, 1.5));
+      // Feature 1: a hard hit gets a small "THAK!" and sparks where the pens met
+      if (relSpeed > 0.9) {
+        const pp = this.playerPen.body.translation(), op = this.opponentPen.body.translation();
+        spawnSparks({ x: (pp.x + op.x) / 2, y: (pp.y + op.y) / 2, z: (pp.z + op.z) / 2 });
+        if (window.hudController && typeof window.hudController.showImpactWord === 'function') {
+          const w = typeof window.t === 'function' ? window.t('hud.impact_hit') : '';
+          window.hudController.showImpactWord(w && w !== 'hud.impact_hit' ? w : 'THAK!', 'small');
+        }
+      }
       this.collisionSoundCooldown = true;
       this._lastClackAt = now;
     }
@@ -1512,6 +1540,7 @@ class GameEngine {
     // Menu over the desk: skip physics and 3D drawing (saves battery and heat on phones).
     // lastTime is kept current so the first frame back does not jump.
     if (this.isSceneHidden(timestamp)) {
+      fpsMeter.tick(this, timestamp, true);
       this.lastTime = timestamp;
       this.accumulator = 0;
       if (this.slowMoUntil) this.slowMoUntil = 0;
@@ -1532,6 +1561,7 @@ class GameEngine {
     if (window.hudController && typeof window.hudController.isPaused === 'function' && window.hudController.isPaused()) {
       updateArena(this, dt);
       this.renderer.render(this.scene, this.camera);
+      fpsMeter.tick(this, timestamp, false);
       return;
     }
 
@@ -1553,8 +1583,78 @@ class GameEngine {
 
     updateArena(this, dt);   // after the pens moved: their LOW blob shadows follow them
     this.renderer.render(this.scene, this.camera);
+    fpsMeter.tick(this, timestamp, false);
   }
 }
+
+// Step 0-D: hidden FPS meter for phone testing. Off unless turned on by ?fps=1 in the URL,
+// localStorage.pfFps = '1', or 5 quick taps on the "OFFLINE READY" line on the Home screen
+// (the way to turn it on/off inside the Android app). Shows frames per second, the slowest frame
+// in the last half second, draw calls, triangles and the render size; "3D PAUSED" while a menu covers it.
+const fpsMeter = {
+  el: null, on: false, frames: 0, worst: 0, last: 0, from: 0, checkedAt: 0,
+  enabled() {
+    try {
+      return /[?&]fps=1\b/.test(location.search) || localStorage.getItem('pfFps') === '1';
+    } catch (e) { return false; }
+  },
+  ensureEl() {
+    if (this.el) return this.el;
+    const el = document.createElement('div');
+    el.id = 'pf-fps-meter';
+    el.setAttribute('aria-hidden', 'true');
+    el.style.cssText = 'position:fixed;right:4px;top:42%;z-index:99999;pointer-events:none;' +
+      'font:600 11px/1.3 monospace;color:#9effa0;background:rgba(0,0,0,0.72);padding:3px 6px;' +
+      'border-radius:4px;white-space:pre;';
+    document.body.appendChild(el);
+    this.el = el;
+    return el;
+  },
+  // called every animation frame; hidden = a full-screen menu covers the desk
+  tick(engine, now, hidden) {
+    if (now - this.checkedAt > 1000) {
+      this.checkedAt = now;
+      const want = this.enabled();
+      if (want !== this.on) {
+        this.on = want;
+        if (want) { this.ensureEl().style.display = ''; this.from = now; this.frames = 0; this.worst = 0; }
+        else if (this.el) this.el.style.display = 'none';
+      }
+    }
+    if (!this.on) return;
+    if (this.last) this.worst = Math.max(this.worst, now - this.last);
+    this.last = now;
+    this.frames++;
+    if (now - this.from < 500) return;
+    const fps = Math.round(this.frames * 1000 / (now - this.from));
+    if (hidden) {
+      this.el.textContent = 'FPS ' + fps + '  3D PAUSED (menu)';
+    } else {
+      const r = engine.renderer;
+      const info = r && r.info ? r.info.render : { calls: 0, triangles: 0 };
+      const size = r ? r.getDrawingBufferSize(new THREE.Vector2()) : { x: 0, y: 0 };
+      this.el.textContent = 'FPS ' + fps + '  worst ' + Math.round(this.worst) + 'ms\n' +
+        'draws ' + info.calls + '  tris ' + Math.round(info.triangles / 1000) + 'k\n' +
+        size.x + 'x' + size.y + ' @' + (r ? r.getPixelRatio().toFixed(2) : '?');
+    }
+    this.from = now; this.frames = 0; this.worst = 0;
+  }
+};
+window.pfFpsMeter = fpsMeter;
+// 5 taps within 3 s on the Home "OFFLINE READY" line turns the meter on/off (saved)
+document.addEventListener('click', (ev) => {
+  const foot = ev.target && ev.target.closest && ev.target.closest('.home-foot');
+  if (!foot) return;
+  const now = performance.now();
+  fpsMeter._taps = (fpsMeter._taps || []).filter(t => now - t < 3000);
+  fpsMeter._taps.push(now);
+  if (fpsMeter._taps.length >= 5) {
+    fpsMeter._taps = [];
+    try { localStorage.setItem('pfFps', localStorage.getItem('pfFps') === '1' ? '0' : '1'); } catch (e) {}
+    fpsMeter.checkedAt = 0;
+    if (window.pfHaptic) window.pfHaptic('tap');
+  }
+});
 
 function bootGame() {
   if (!window.gameEngine) {

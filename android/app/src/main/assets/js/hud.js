@@ -158,6 +158,8 @@
       cacheDOMElements();
       if (!DOM.hudOverlay) return;
       DOM.hudOverlay.style.display = 'flex';
+      // Pass & Play: P1 is not the profile's player, so no team stripe (css/hud.css)
+      DOM.hudOverlay.classList.toggle('is-2p', isPassPlay());
       const shield = document.getElementById('menu-backdrop-shield');
       if (shield) shield.style.opacity = '0';
       state.visible = true;
@@ -190,6 +192,32 @@
       hudController.stopTimer();
       if (hudController.hideRivalTaunt) hudController.hideRivalTaunt();
       emit('hide');
+    },
+
+    /**
+     * Feature 1 (KO moment): a big comic word over the desk for ~0.6 s ("DHADAAM!", "OH NO!", "THAK!").
+     * size: 'big' (a pen fell) or 'small' (hard hit). One word at a time: a new one replaces the old.
+     * A small word never replaces a big one that is still showing.
+     */
+    showImpactWord: function(text, size) {
+      if (!text) return;
+      cacheDOMElements();
+      const host = DOM.hudOverlay || document.body;
+      let el = document.getElementById('hud-impact');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'hud-impact';
+        el.className = 'hud-impact';
+        el.setAttribute('aria-hidden', 'true');
+        el.addEventListener('animationend', function() { el.classList.remove('is-on', 'is-big', 'is-small'); });
+        host.appendChild(el);
+      }
+      const big = size !== 'small';
+      if (!big && el.classList.contains('is-on') && el.classList.contains('is-big')) return;
+      el.textContent = text;
+      el.classList.remove('is-on', 'is-big', 'is-small');
+      void el.offsetWidth; // restart the animation
+      el.classList.add('is-on', big ? 'is-big' : 'is-small');
     },
 
     /**

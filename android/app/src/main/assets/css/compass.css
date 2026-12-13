@@ -119,3 +119,16 @@
 .pp-pill--locked { background: transparent; color: var(--hq-pink); padding: 0; }
 .pp-card__stat { color: var(--hq-primary); white-space: nowrap; }
 .pp-empty { grid-column: 1 / -1; text-align: center; color: var(--hq-on-variant); padding: 16px 0; }
+
+/* Reward plan feature 7: locked pens are dark shadows with a "?" (the photos have backgrounds, so a pure
+   black silhouette would be a black box; a dark, blurred shape reads as "mystery pen" instead) */
+.pp-card.is-locked .pp-card__img img.pp-silhouette { filter: grayscale(1) brightness(0.22) contrast(1.4) blur(1.5px); }
+.pp-card__lock { flex-direction: column; gap: 0; }
+.pp-card__q { font-family: var(--hq-display, 'Arial Black', sans-serif); font-weight: 900; font-style: italic; font-size: 34px; line-height: 1; color: rgba(255, 255, 255, 0.85); text-shadow: 2px 2px 0 #000; }
+.pp-card__lock .pf-icon { font-size: 18px; }
+
+/* "More pens coming soon" card at the end of the Pen Pouch grid */
+.pp-card--soon { outline: 2px dashed var(--hq-mustard); opacity: 0.85; cursor: default;
+  background: repeating-linear-gradient(-45deg, var(--hq-container) 0 8px, var(--hq-lowest) 8px 16px) !important; }
+.pp-card--soon .pp-card__img .pf-icon { font-size: 44px; color: var(--hq-mustard); }
+.pp-card--soon .pp-card__sub { color: var(--hq-mustard); }

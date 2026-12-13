@@ -41,21 +41,21 @@
       desc: "Your pen did not leave the desk in any round of the match.",
       how: "Win without your pen ever falling off" },
     { id: "MONITOR_DETHRONED", icon: "🎯", tone: "mustard", rarity: "common",
-      title: "Rising Rival", sub: "Gauntlet stage 3 cleared",
-      desc: "Beat Aditya and broke into the Gauntlet for real.",
-      how: "Win Gauntlet stage 3", progress: stageProg(3) },
+      title: "Rising Rival", sub: "Story stage 3 cleared",
+      desc: "Beat Aditya and broke into the Story for real.",
+      how: "Win Story stage 3", progress: stageProg(3) },
     { id: "INTERSECTION_HERO", icon: "⚔️", tone: "teal", rarity: "rare",
-      title: "Halfway Hero", sub: "Gauntlet stage 6 cleared",
-      desc: "Six rivals down. The Gauntlet is starting to fear your flick.",
-      how: "Win Gauntlet stage 6", progress: stageProg(6) },
+      title: "Halfway Hero", sub: "Story stage 6 cleared",
+      desc: "Six rivals down. The whole class is starting to fear your flick.",
+      how: "Win Story stage 6", progress: stageProg(6) },
     { id: "SENIOR_SLAYER", icon: "⚡", tone: "red", rarity: "epic",
-      title: "Giant Slayer", sub: "Gauntlet stage 9 cleared",
+      title: "Giant Slayer", sub: "Story stage 9 cleared",
       desc: "Took down one of the heaviest hitters on the path.",
-      how: "Win Gauntlet stage 9", progress: stageProg(9) },
+      how: "Win Story stage 9", progress: stageProg(9) },
     { id: "SCHOOL_LEGEND", icon: "👑", tone: "mustard", rarity: "legend",
       title: "Desk Legend", sub: "Final boss defeated",
-      desc: "Cleared all 11 Gauntlet stages and beat Dev in the final.",
-      how: "Win Gauntlet stage 11", progress: stageProg(11) },
+      desc: "Cleared all 11 Story stages and beat Dev in the final.",
+      how: "Win Story stage 11", progress: stageProg(11) },
     { id: "SPIN_MASTER", icon: "🌪️", tone: "teal", rarity: "rare",
       title: "Cut-Shot Master", sub: "Curved the flick",
       desc: "Won a match with a spinning flick that bent around the desk.",
@@ -395,7 +395,7 @@
     },
 
     resetCareerData: function() {
-      const confirmed = confirm(T('hb.reset_confirm', '⚠️ RESET ALL PROGRESS?\n\nYour XP, badges, unlocked pens, Gauntlet progress, Arcade levels and stars, Daily streak and rewards will be deleted. This cannot be undone.'));
+      const confirmed = confirm(T('hb.reset_confirm', '⚠️ RESET ALL PROGRESS?\n\nYour XP, badges, unlocked pens, Story progress, Arcade levels and stars, Daily streak and rewards will be deleted. This cannot be undone.'));
       if (!confirmed) return;
       // Everything the player has earned: Story, Arcade, Daily streak, rewards/achievements/game prefs,
       // and the old v1 Story save (storage.js would otherwise rebuild XP and badges from it on the next load).

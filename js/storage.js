@@ -181,6 +181,17 @@ export class StorageManager {
       state.progression.passAndPlayCount = Math.max(0, Number(parsed.progression.passAndPlayCount) || 0);
       state.progression.pensUsed = Array.isArray(parsed.progression.pensUsed) ? parsed.progression.pensUsed : ['reynolds045'];
       state.progression.unlockedBadges = Array.isArray(parsed.progression.unlockedBadges) ? parsed.progression.unlockedBadges : [];
+      // Story stars + claimed star milestones: copied over explicitly. Before 2026-12-13 the defaults ({} / [])
+      // below won the merge, so every app start reset the stars to 1 per cleared stage.
+      const rawStars = parsed.progression.stageStars;
+      state.progression.stageStars = {};
+      if (rawStars && typeof rawStars === 'object' && !Array.isArray(rawStars)) {
+        for (const k of Object.keys(rawStars)) {
+          const id = Number(k), n = Number(rawStars[k]);
+          if (id >= 1 && id <= 11 && n >= 0) state.progression.stageStars[id] = Math.min(3, Math.floor(n));
+        }
+      }
+      state.progression.claimedStarMilestones = Array.isArray(parsed.progression.claimedStarMilestones) ? parsed.progression.claimedStarMilestones : [];
       state.progression = Object.assign({}, parsed.progression, state.progression);
     }
 

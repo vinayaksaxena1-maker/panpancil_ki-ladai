@@ -5,6 +5,7 @@
  *        vibe   : true/false   phone vibration
  *        aim    : 'auto' | 'on' | 'off'   aim guide line (main.js draws it, pfAimGuideOn decides)
  *        slowmo : true/false   KO slow motion (main.js)
+ *        lowfx  : true/false   fewer effects: half the sparks/confetti, no screen shake (arena_game.js)
  *      UI: a "GAMEPLAY" block added to Honors -> Settings.
  *   2. window.pfHaptic(kind, strength)  — navigator.vibrate patterns (Android WebView needs the VIBRATE permission).
  *   3. Achievements for Arcade + Daily (Story badges stay in progression.js, which is locked).
@@ -24,9 +25,12 @@
   function read() {
     let s = {};
     try { s = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { s = {}; }
-    s.prefs = Object.assign({ vibe: true, aim: 'auto', slowmo: true }, s.prefs || {});
+    s.prefs = Object.assign({ vibe: true, aim: 'auto', slowmo: true, lowfx: false }, s.prefs || {});
     s.ach = s.ach || {};
     s.reward = Object.assign({ frame: 'auto', title: 'auto', skin: 'none' }, s.reward || {});
+    // Reward plan feature 8: skins / frames won as a surprise gift or from the daily tiffin (no money, ever)
+    s.reward.bonusSkins = Array.isArray(s.reward.bonusSkins) ? s.reward.bonusSkins : [];
+    s.reward.bonusFrames = Array.isArray(s.reward.bonusFrames) ? s.reward.bonusFrames : [];
     return s;
   }
   function write(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
@@ -39,6 +43,16 @@
     write(s);
     syncSettingsUI();
   }
+
+  // ---------- 1b. Revenge (reward plan feature 6) ----------
+  // The last Story stage the player lost; its FIGHT buttons read "REVENGE!" until that stage is won.
+  window.pfRevengeStage = function () { const r = read().revenge; return (r && r.stage) ? Number(r.stage) : 0; };
+  window.pfSetRevenge = function (stage) {
+    const n = parseInt(stage, 10);
+    if (!(n >= 1 && n <= 11)) return;
+    const s = read(); s.revenge = { stage: n }; write(s);
+  };
+  window.pfClearRevenge = function () { const s = read(); delete s.revenge; write(s); };
 
   // ---------- 2. Haptics ----------
   const PATTERNS = { ko: [45, 35, 70], win: [30, 50, 30, 50, 90], lose: [140], tap: 12 };
@@ -129,10 +143,49 @@
     { id: 'gold',  at: 100, color: '#ffd700' },
     { id: 'neon',  at: 160, color: '#1efbda' }
   ];
+  // open = enough stars, or won as a gift (feature 8)
+  function skinOpen(x, stars, s) { return stars >= x.at || (s || read()).reward.bonusSkins.indexOf(x.id) >= 0; }
+  function frameOpen(x, stars, s) { return stars >= x.at || (s || read()).reward.bonusFrames.indexOf(x.id) >= 0; }
   window.pfPenSkin = function () {
-    const id = read().reward.skin;
-    const sk = SKINS.find(function (x) { return x.id === id; });
-    return (sk && sk.id !== 'none' && totalStars() >= sk.at) ? sk.id : null;
+    const s = read();
+    const sk = SKINS.find(function (x) { return x.id === s.reward.skin; });
+    return (sk && sk.id !== 'none' && skinOpen(sk, totalStars(), s)) ? sk.id : null;
+  };
+
+  // ---------- 4b. Surprise gift + daily tiffin (reward plan feature 8) ----------
+  // Counted, not random: every 4th Story win gives the next locked skin (then frame). The daily tiffin
+  // (first Daily win of the day) gives the next locked frame (then skin). Returns { kind, id, color } or null.
+  const SURPRISE_EVERY = 4;
+  function nextLocked(list, kind, s, stars) {
+    const open = kind === 'skin' ? skinOpen : frameOpen;
+    const x = list.find(function (r) { return r.id !== 'none' && !open(r, stars, s); });
+    return x ? { kind: kind, id: x.id, color: x.color } : null;
+  }
+  function giveGift(order) {
+    const s = read(), stars = totalStars();
+    let g = null;
+    for (let i = 0; i < order.length && !g; i++) g = nextLocked(order[i] === 'skin' ? SKINS : FRAMES, order[i], s, stars);
+    if (!g) return null;
+    (g.kind === 'skin' ? s.reward.bonusSkins : s.reward.bonusFrames).push(g.id);
+    write(s);
+    return g;
+  }
+  window.pfRollSurprise = function () {
+    const s = read();
+    s.surpriseWins = (s.surpriseWins || 0) + 1;
+    write(s);
+    if (s.surpriseWins % SURPRISE_EVERY !== 0) return null;
+    return giveGift(['skin', 'frame']);
+  };
+  window.pfDailyTiffin = function () { return giveGift(['frame', 'skin']); };
+  // equip a gift: a skin goes on the player's pen, a frame around the avatar
+  window.pfEquipGift = function (g) {
+    if (!g) return;
+    const s = read();
+    s.reward[g.kind] = g.id;
+    write(s);
+    applyRewards();
+    if (g.kind === 'skin' && window.gameEngine && typeof window.gameEngine.applyPlayerSkin === 'function') window.gameEngine.applyPlayerSkin();
   };
   function bestUnlocked(list, stars) {
     let best = list[0];
@@ -142,7 +195,7 @@
   function currentFrame() {
     const s = read(), stars = totalStars();
     const pick = FRAMES.find(function (f) { return f.id === s.reward.frame; });
-    if (pick && pick.id !== 'auto' && stars >= pick.at) return pick;
+    if (pick && pick.id !== 'auto' && frameOpen(pick, stars, s)) return pick;
     return bestUnlocked(FRAMES, stars);
   }
   function currentTitle() {
@@ -243,6 +296,10 @@
       if (window.gameEngine && typeof window.gameEngine.applyPlayerSkin === 'function') window.gameEngine.applyPlayerSkin();
     });
   }
+  // "More coming soon" chip at the end of the frame / skin rows (not a button: nothing to pick)
+  function soonChip() {
+    return '<span class="ex-chip ex-chip--soon"><span class="pf-icon" aria-hidden="true">hourglass_top</span>' + T('extras.more_soon', 'MORE COMING SOON') + '</span>';
+  }
   function renderSheet() {
     const stars = totalStars(), s = read();
     sheet.querySelector('#ex-stars').textContent = '★ ' + stars + ' ' + T('extras.total_stars', 'TOTAL STARS (Arcade + Daily)');
@@ -253,16 +310,16 @@
         (x.name || T('extras.none', 'NONE')) + (locked ? ' <small>★' + x.at + '</small>' : '') + '</button>';
     }).join('');
     sheet.querySelector('#ex-frames').innerHTML = FRAMES.map(function (x) {
-      const locked = stars < x.at;
+      const locked = !frameOpen(x, stars, s);
       return '<button type="button" class="ex-chip ex-chip--frame hq-press' + (x.id === f.id ? ' is-on' : '') + '" data-kind="frame" data-reward="' + x.id + '"' + (locked ? ' disabled' : '') + '>' +
         '<i style="' + (x.color ? 'background:' + x.color : '') + '"></i>' + x.id.toUpperCase() + (locked ? ' <small>★' + x.at + '</small>' : '') + '</button>';
-    }).join('');
+    }).join('') + soonChip();
     const skinOn = window.pfPenSkin() || 'none';
     sheet.querySelector('#ex-skins').innerHTML = SKINS.map(function (x) {
-      const locked = stars < x.at;
+      const locked = !skinOpen(x, stars, s);
       return '<button type="button" class="ex-chip ex-chip--frame hq-press' + (x.id === skinOn ? ' is-on' : '') + '" data-kind="skin" data-reward="' + x.id + '"' + (locked ? ' disabled' : '') + '>' +
         '<i style="' + (x.color ? 'background:' + x.color : '') + '"></i>' + T('extras.skin_' + x.id, x.id.toUpperCase()) + (locked ? ' <small>★' + x.at + '</small>' : '') + '</button>';
-    }).join('');
+    }).join('') + soonChip();
     sheet.querySelector('#ex-ach').innerHTML = ACHIEVEMENTS.map(function (x) {
       const on = !!s.ach[x.id];
       return '<div class="ex-ach' + (on ? ' is-on' : '') + '"><span class="pf-icon" aria-hidden="true">' + (on ? x.icon : 'lock') + '</span>' +
@@ -289,6 +346,18 @@
         '<button type="button" id="ex-vibe" class="hb-toggle" aria-pressed="true" aria-label="Vibration on/off"><span></span></button></div>' +
       '<div class="ex-row"><span class="hq-label"><span class="pf-icon" aria-hidden="true">slow_motion_video</span><span data-i18n="extras.slowmo">KO SLOW-MO</span></span>' +
         '<button type="button" id="ex-slowmo" class="hb-toggle" aria-pressed="true" aria-label="Slow motion on/off"><span></span></button></div>' +
+      '<div class="ex-row"><span class="hq-label"><span class="pf-icon" aria-hidden="true">blur_off</span><span data-i18n="extras.lowfx">LESS EFFECTS</span></span>' +
+        '<button type="button" id="ex-lowfx" class="hb-toggle" aria-pressed="false" aria-label="Less effects on/off"><span></span></button></div>' +
+      '<p class="ex-note" data-i18n="extras.lowfx_note">Fewer sparks, no screen shake</p>' +
+      // Reward plan feature 3: change team (colour only; window.selectHouse saves profile.house)
+      '<span class="hb-set__label hq-label" data-i18n="extras.team">YOUR TEAM</span>' +
+      '<div class="hb-seg ex-team" id="ex-team">' +
+        '<button type="button" class="hb-seg__btn hq-label" data-house="Nehru Red" data-team="blaze"><i style="background:#ef4444"></i><span data-i18n="attendance.team_blaze">BLAZE</span></button>' +
+        '<button type="button" class="hb-seg__btn hq-label" data-house="Gandhi Green" data-team="venom"><i style="background:#22c55e"></i><span data-i18n="attendance.team_venom">VENOM</span></button>' +
+        '<button type="button" class="hb-seg__btn hq-label" data-house="Tagore Blue" data-team="storm"><i style="background:#3b82f6"></i><span data-i18n="attendance.team_storm">STORM</span></button>' +
+        '<button type="button" class="hb-seg__btn hq-label" data-house="Shastri Yellow" data-team="thunder"><i style="background:#eab308"></i><span data-i18n="attendance.team_thunder">THUNDER</span></button>' +
+      '</div>' +
+      '<p class="ex-note" data-i18n="extras.team_note">Only your colour changes. The game stays the same.</p>' +
       '<span class="hb-set__label hq-label" data-i18n="extras.aim">AIM GUIDE LINE</span>' +
       '<div class="hb-seg" id="ex-aim">' +
         '<button type="button" class="hb-seg__btn hq-label" data-aim="auto" data-i18n="extras.aim_auto">AUTO</button>' +
@@ -305,6 +374,14 @@
       if (on && window.pfHaptic) window.pfHaptic('ko');
     });
     sec.querySelector('#ex-slowmo').addEventListener('click', function () { setPref('slowmo', read().prefs.slowmo === false); });
+    sec.querySelector('#ex-lowfx').addEventListener('click', function () { setPref('lowfx', read().prefs.lowfx !== true); });
+    sec.querySelector('#ex-team').addEventListener('click', function (e) {
+      const b = e.target.closest('[data-house]');
+      if (!b || typeof window.selectHouse !== 'function') return;
+      window.selectHouse(b.getAttribute('data-house'));
+      if (window.pfHaptic) window.pfHaptic('tap');
+      syncSettingsUI();
+    });
     sec.querySelector('#ex-aim').addEventListener('click', function (e) {
       const b = e.target.closest('[data-aim]');
       if (b) setPref('aim', b.getAttribute('data-aim'));
@@ -316,6 +393,14 @@
     const v = document.getElementById('ex-vibe'), sm = document.getElementById('ex-slowmo');
     if (v) v.setAttribute('aria-pressed', String(p.vibe !== false));
     if (sm) sm.setAttribute('aria-pressed', String(p.slowmo !== false));
+    const lf = document.getElementById('ex-lowfx');
+    if (lf) lf.setAttribute('aria-pressed', String(p.lowfx === true));
+    const team = (typeof window.pfTeam === 'function') ? window.pfTeam().id : '';
+    document.querySelectorAll('#ex-team [data-team]').forEach(function (b) {
+      const on = b.getAttribute('data-team') === team;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
     document.querySelectorAll('#ex-aim [data-aim]').forEach(function (b) {
       b.classList.toggle('is-on', b.getAttribute('data-aim') === p.aim);
     });

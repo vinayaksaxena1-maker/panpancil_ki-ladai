@@ -79,7 +79,7 @@ Branch: <branch naam>   •   Commit: abhi nahi (user karega)
 > ⚠️ Yeh game ka balance aur speed badalta hai. Har hissa alag branch par ho, aur user phone par test karke hi merge kare.
 > Teeno hisse 🟢 hain: koi locked file nahi badlegi. `bot.js` waise hi rahega; sirf uski public API (`setDifficulty`, `setStageScale`) ko di jaane wali value badlegi.
 
-### 0-A. Menu khula ho to 3D game rokna (garmi aur battery) — 🟢
+### 0-A. Menu khula ho to 3D game rokna (garmi aur battery) — 🟢 ✅ DONE (branch perf/menu-pause, 968d79b)
 
 **Abhi kya hota hai:**
 - `js/main.js` ka `animate()` loop (lagbhag line 1484) har frame physics (`world.step`) aur 3D render (`renderer.render`) chalata hai.
@@ -107,7 +107,7 @@ Branch: <branch naam>   •   Commit: abhi nahi (user karega)
 
 > 🛑 **Approval gate:** yeh hissa poora hone par upar wale format mein "Check karo" report do, aur user ki "haan" ke baad hi agla hissa shuru karo.
 
-### 0-B. Story: shuru ke stage aasaan — 🟢 (balance badalta hai)
+### 0-B. Story: shuru ke stage aasaan — 🟢 (balance badalta hai) — ✅ DONE (branch balance/story-early-easy, commit user aakhir mein karega). XP: asli bot level
 
 **Abhi kya hota hai:**
 - Story mein bot ki mushkil Settings ki difficulty se aati hai, jo pehle se **NORMAL** hai (`js/storage.js` line 40).
@@ -152,7 +152,13 @@ Agar player ne EASY chuna hai, to har jagah EASY hi rahega.
 
 > 🛑 **Approval gate:** yeh hissa poora hone par upar wale format mein "Check karo" report do, aur user ki "haan" ke baad hi agla hissa shuru karo.
 
-### 0-C. Arcade: level 1 se 5 dheere-dheere mushkil — 🟢 (balance badalta hai)
+### 0-C. Arcade: poori mushkil ek seedhi line — 🟢 (balance badalta hai) — ✅ DONE (raasta B; commit user aakhir mein karega)
+
+> **Badla hua faisla (2026-12-13, user: "b karo"):** sirf level 1–5 theek karne se poora game theek nahi hota tha.
+> - Level 5→6 par bot ka poora type badal jaata tha, aur har boss par sakhti uchhalti thi.
+> - Isliye locked `js/bot.js` mein user ki ijaazat se `setSkill(0..2)` joda, jo beech ka bot level deta hai. Purane EASY, NORMAL aur HARD waise hi hain.
+> - Arcade ke 20 level aur Story ke 11 stage ab is beech wale level se ek seedhi line mein mushkil hote hain. Neeche ka purana tareeka ab lagu nahi hai.
+> - Poori jaankari: `handoff/change_notes/2026-12-13_step0C-arcade-warmup-curve.md`.
 
 **Abhi kya hota hai:**
 - `js/arcade.js` `levelInfo()` (lagbhag line 71). Warm-up (level 1–5) mein nishane ki sakhti ka step `1 → 4 → 6 → 9 → 11` jaata hai (1 sabse dheela, 11 sabse tez).
@@ -178,9 +184,9 @@ Agar player ne EASY chuna hai, to har jagah EASY hi rahega.
 
 > 🛑 **Approval gate:** yeh hissa poora hone par upar wale format mein "Check karo" report do, aur user ki "haan" ke baad hi agla hissa shuru karo.
 
-### 0-D. Phone par naapna (Antigravity) — fixes ke baad
+### 0-D. Phone par naapna (Antigravity) — fixes ke baad — ✅ meter DONE (commit user aakhir mein); phone naapna Antigravity ka baaki
 
-- [ ] **Pehle (Claude code karega):** asli game mein FPS meter nahi hai. Abhi wala meter sirf `sandbox/arena_sandbox.js` mein hai. `js/main.js` mein `?fps=1` URL param par ek chhota kona-label (fps + draw calls, har 0.5s update) jodo, jo bina param ke bilkul na dikhe. Android ke liye `localStorage.pfFps = '1'` se bhi chalu ho sake.
+- [x] **Pehle (Claude code karega):** ✅ bana diya. Chalu karne ka tareeka: `?fps=1`, `localStorage.pfFps='1'`, ya **Home par "OFFLINE READY" ko 3 second mein 5 baar tap** (phone app ke andar yahi aasaan hai; dobara 5 tap = band). Pehle: asli game mein FPS meter nahi tha. Abhi wala meter sirf `sandbox/arena_sandbox.js` mein hai. `js/main.js` mein `?fps=1` URL param par ek chhota kona-label (fps + draw calls, har 0.5s update) jodo, jo bina param ke bilkul na dikhe. Android ke liye `localStorage.pfFps = '1'` se bhi chalu ho sake.
 - [ ] Redmi 6 Pro aur Samsung A30, LOW graphics: har arena (A–E) ka FPS, upar wale meter se.
 - [ ] HIGH graphics par bhi wahi.
 - [ ] 10 minute lagaatar khelne ke baad phone kitna garam hua; notification shade normal speed se aaye.
@@ -218,7 +224,7 @@ Agar player ne EASY chuna hai, to har jagah EASY hi rahega.
 
 ---
 
-## 1. Knockout ka pal (match ke beech) — 🟢 — Step 0 ke baad sabse pehle
+## 1. Knockout ka pal (match ke beech) — 🟢 — ✅ DONE (commit user aakhir mein karega)
 
 ### Khiladi ko kya dikhega
 - Pen desk se girne lagta hai. Game pehle se aadha second slow-motion mein jaata hai aur phone vibrate hota hai.
@@ -256,7 +262,7 @@ Agar player ne EASY chuna hai, to har jagah EASY hi rahega.
 
 ---
 
-## 2. Pen Reveal screen + confetti — 🟢
+## 2. Pen Reveal screen + confetti — 🟢 — ✅ DONE (Claude ne test karke final kiya; commit user aakhir mein karega)
 
 ### Khiladi ko kya dikhega
 - Stage jeeta aur naya pen khula. Result card se **pehle** poori screen andheri hogi.
@@ -297,7 +303,7 @@ Agar player ne EASY chuna hai, to har jagah EASY hi rahega.
 
 ---
 
-## 3. Medal ka thappa — 🟢
+## 3. Medal ka thappa — 🟢 — ✅ DONE (Claude ne test karke final kiya; commit user aakhir mein karega)
 
 ### Khiladi ko kya dikhega
 - Result card par medal ek line mein nahi aayega. Woh upar se **stamp ki tarah thappa** maar kar chipkega, halke jhatke aur chalk ki dhool ke saath.
@@ -321,7 +327,7 @@ Agar player ne EASY chuna hai, to har jagah EASY hi rahega.
 
 ---
 
-## 4. Rank up: "PROMOTED!" — 🟢
+## 4. Rank up: "PROMOTED!" — 🟢 — ✅ DONE (Claude ne test karke final kiya; commit user aakhir mein karega)
 
 ### Khiladi ko kya dikhega
 - School ki ghanti bajegi. Board par chalk se **"PROMOTED!"** likha aayega.
@@ -345,7 +351,7 @@ Agar player ne EASY chuna hai, to har jagah EASY hi rahega.
 
 ---
 
-## 5. Celebration kitna bada, kab
+## 5. Celebration kitna bada, kab — ✅ DONE (Claude ne test karke final kiya; commit user aakhir mein karega)
 
 `celebrate.burst()` (feature 2 wali file) se:
 
@@ -364,7 +370,7 @@ Agar player ne EASY chuna hai, to har jagah EASY hi rahega.
 
 ---
 
-## 6. "Agla inaam" bar — 🟢
+## 6. "Agla inaam" bar — 🟢 — ✅ DONE (Claude ne test karke final kiya; commit user aakhir mein karega)
 
 ### Khiladi ko kya dikhega
 - HQ aur result card par ek patti, jaise: **"PILOT V5: 2 stage aur!"**, saath mein pen ki dhundhli (locked) photo.
@@ -392,7 +398,7 @@ Agar player ne EASY chuna hai, to har jagah EASY hi rahega.
 
 ---
 
-## 7. Locked pens kaale saaye jaise — 🟢
+## 7. Locked pens kaale saaye jaise — 🟢 — ✅ DONE (Claude ne test karke final kiya; commit user aakhir mein karega)
 
 ### Khiladi ko kya dikhega
 - Pen Pouch mein band pen **kaale saaye** jaise dikhenge, aur har ek par likha hoga **"Stage 5 jeeto"**.
@@ -408,7 +414,7 @@ Agar player ne EASY chuna hai, to har jagah EASY hi rahega.
 
 ---
 
-## 8. Rival ki personality aur "BADLA LO!" — 🟢
+## 8. Rival ki personality aur "BADLA LO!" — 🟢 — ✅ DONE (Claude ne test karke final kiya; commit user aakhir mein karega)
 
 ### Khiladi ko kya dikhega
 - Pehle se: match ke beech rival taunt karta hai, aur result par jeet ya haar ki line aati hai.
@@ -435,7 +441,7 @@ Agar player ne EASY chuna hai, to har jagah EASY hi rahega.
 
 ---
 
-## 9. 3 star ke lakshya saaf dikhana — 🟢 (dikhana) / 🔒 (niyam badalna)
+## 9. 3 star ke lakshya saaf dikhana — 🟢 (dikhana) / 🔒 (niyam badalna) — ✅ DONE (dikhana; niyam nahi badle)
 
 ### Khiladi ko kya dikhega
 Har Gauntlet card par 3 lakshya, aur poore hue wale par tick:
@@ -458,7 +464,7 @@ Har Gauntlet card par 3 lakshya, aur poore hue wale par tick:
 
 ---
 
-## 10. Streak aur "ONE SHOT!" — 🟢 (dikhana) / 🔒 (badge banana)
+## 10. Streak aur "ONE SHOT!" — 🟢 (dikhana) / 🔒 (badge banana) — ✅ DONE (dikhana; badge nahi banaya)
 
 ### Khiladi ko kya dikhega
 - Lagaatar jeet par result card par **"3 WIN STREAK 🔥"**.
@@ -478,7 +484,7 @@ Har Gauntlet card par 3 lakshya, aur poore hue wale par tick:
 
 ---
 
-## 11. Haar ke baad bhi hausla — 🟢 (text) / 🔒 (XP)
+## 11. Haar ke baad bhi hausla — 🟢 (text) / 🔒 (XP) — ✅ DONE (text; XP nahi badla)
 
 ### Khiladi ko kya dikhega
 - Haarne par: **"Bas 1 round se reh gaye! Phir try karo"**, aur bada **"PHIR SE"** button.
@@ -493,7 +499,7 @@ Har Gauntlet card par 3 lakshya, aur poore hue wale par tick:
 
 ---
 
-## 12. Kabhi-kabhi surprise — 🟢 (skin) / 🔒 (XP)
+## 12. Kabhi-kabhi surprise — 🟢 (skin) / 🔒 (XP) — ✅ DONE (skin/frame; XP nahi badla)
 
 ### Khiladi ko kya dikhega
 - Kabhi-kabhi (lagbhag har 4th jeet par) stage jeetne ke baad: **"SURPRISE! 🎁"**, aur ek pen skin turant khul jaaye.
@@ -514,7 +520,7 @@ Har Gauntlet card par 3 lakshya, aur poore hue wale par tick:
 
 ---
 
-## 13. Daily "tiffin box" — 🟢 (skin) / 🔒 (XP)
+## 13. Daily "tiffin box" — 🟢 (skin) / 🔒 (XP) — ✅ DONE (frame/skin; XP nahi badla)
 
 ### Khiladi ko kya dikhega
 - Daily challenge jeetne par ek **tiffin box** khulega, aur usme ek skin ya frame milega.
@@ -530,7 +536,7 @@ Har Gauntlet card par 3 lakshya, aur poore hue wale par tick:
 
 ---
 
-## 14. Share button — 🟢 (lekin Android code bhi badlega)
+## 14. Share button — 🟢 (lekin Android code bhi badlega) — ✅ DONE (Claude ne test karke final kiya; commit user aakhir mein karega)
 
 ### Khiladi ko kya dikhega
 - Naya pen ya medal milne par **"SHARE"** button. Phone ki share list khulegi (WhatsApp waghera), aur card ki photo jaayegi.
@@ -548,7 +554,7 @@ Har Gauntlet card par 3 lakshya, aur poore hue wale par tick:
 
 ---
 
-## 15. Sign-up: Crew name hatana — 🟢
+## 15. Sign-up: Crew name hatana — 🟢 — ✅ DONE (Claude ne test karke final kiya; commit user aakhir mein karega)
 
 User ka faisla (2026-12-13): **Crew name hatana hai, Team rakhni hai.**
 
@@ -576,7 +582,7 @@ User ka faisla (2026-12-13): **Crew name hatana hai, Team rakhni hai.**
 
 ---
 
-## 16. Team ko kaam ka banana — 🟢
+## 16. Team ko kaam ka banana — 🟢 — ✅ DONE (Claude ne test karke final kiya; commit user aakhir mein karega)
 
 ### Khiladi ko kya dikhega
 - Team ka rang (BLAZE laal, VENOM hara, STORM neela, THUNDER peela) dikhega:

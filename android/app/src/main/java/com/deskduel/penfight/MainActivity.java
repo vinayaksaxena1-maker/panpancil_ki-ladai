@@ -2,22 +2,28 @@ package com.deskduel.penfight;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.Base64;
 import android.util.Log;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.ConsoleMessage;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import androidx.core.content.FileProvider;
 import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewClientCompat;
+import java.io.File;
+import java.io.FileOutputStream;
 
 public class MainActivity extends Activity {
 
@@ -81,8 +87,36 @@ public class MainActivity extends Activity {
             }
         });
 
+        // Share card (js/share_card.js): window.AndroidShare.shareImage(base64Png, text)
+        mWebView.addJavascriptInterface(new AndroidShare(), "AndroidShare");
+
         // Load game via secure local appassets origin
         mWebView.loadUrl("https://appassets.androidplatform.net/assets/index.html");
+    }
+
+    // Reward plan feature 9: the page draws the share card, Android opens the share sheet.
+    // The picture goes to cache/share/ and out through a FileProvider (no storage permission needed).
+    private class AndroidShare {
+        @JavascriptInterface
+        public void shareImage(String base64Png, String text) {
+            try {
+                byte[] bytes = Base64.decode(base64Png, Base64.DEFAULT);
+                File dir = new File(getCacheDir(), "share");
+                if (!dir.exists() && !dir.mkdirs()) throw new IllegalStateException("no share dir");
+                File file = new File(dir, "pen-fight.png");
+                try (FileOutputStream out = new FileOutputStream(file)) { out.write(bytes); }
+                Uri uri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".share", file);
+                Intent send = new Intent(Intent.ACTION_SEND);
+                send.setType("image/png");
+                send.putExtra(Intent.EXTRA_STREAM, uri);
+                if (text != null && !text.isEmpty()) send.putExtra(Intent.EXTRA_TEXT, text);
+                send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                final Intent chooser = Intent.createChooser(send, null);
+                runOnUiThread(() -> startActivity(chooser));
+            } catch (Exception e) {
+                Log.e(TAG, "share failed", e);
+            }
+        }
     }
 
     private void hideSystemUI() {

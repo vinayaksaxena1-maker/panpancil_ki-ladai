@@ -398,7 +398,8 @@ export class ProgressionEngine {
         }
       }
 
-      // Evaluate Badges
+      // Evaluate Badges (the stage badges below are Story only: a Free Duel ('free_duel') vs the
+      // same rival is a practice match and gives XP + general medals, no stage progress)
       this._checkBadge('FIRST_BLOOD', newBadges);
 
       if (isCleanSweep) {
@@ -426,19 +427,19 @@ export class ProgressionEngine {
         this._checkBadge('IRON_DEFENSE', newBadges);
       }
 
-      if (stageId === 3) {
+      if (mode === 'bot' && stageId === 3) {
         this._checkBadge('MONITOR_DETHRONED', newBadges);
       }
 
-      if (stageId === 6) {
+      if (mode === 'bot' && stageId === 6) {
         this._checkBadge('INTERSECTION_HERO', newBadges);
       }
 
-      if (stageId === 9) {
+      if (mode === 'bot' && stageId === 9) {
         this._checkBadge('SENIOR_SLAYER', newBadges);
       }
 
-      if (stageId === 11) {
+      if (mode === 'bot' && stageId === 11) {
         this._checkBadge('SCHOOL_LEGEND', newBadges);
       }
 

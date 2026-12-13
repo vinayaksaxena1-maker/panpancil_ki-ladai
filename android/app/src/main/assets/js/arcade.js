@@ -1,7 +1,10 @@
 /**
- * js/arcade.js — ARCADE mode: pick EASY / NORMAL / HARD, then 20 levels that get harder one by one.
+ * js/arcade.js — ARCADE mode: pick EASY / NORMAL / HARD, then 40 levels that get harder one by one.
  *
- * - Each difficulty is its own track of 20 levels with its own unlocks (win level N -> N+1 opens).
+ * - Each difficulty is its own track of 40 levels with its own unlocks (win level N -> N+1 opens).
+ * - Levels 1-20 are the original climb (unchanged). Levels 21-40 = "PRO DESK" (Dec 2026): the bot keeps
+ *   its top level and sharpens a little more, and every level has desk obstacles (more of them later).
+ *   After 40 a "COMING SOON" tile (level 41) says more levels are on the way.
  * - Inside a track the bot gets harder as the level goes up:
  *     EASY   : easy bot all the way, aim/mistakes tighten from level 1 to 20
  *     NORMAL : levels 1-5 easy bot (warm-up), 6-20 normal bot, tightening inside each part
@@ -17,29 +20,53 @@
 
   const SAVE_KEY = 'penfight_arcade_v1';
   const PLAYER_PEN = 'reynolds045';
-  const MAX = 20;
+  const MAX = 40;
+  const PART1 = 20; // last level of the original climb; 21-40 = PRO DESK
   const DIFFS = ['easy', 'normal', 'hard'];
   const PEN_NAMES = {
-    nataraj621: 'NATARAJ 621', reynolds045: 'REYNOLDS 045', butterflow: 'CELLO BUTTERFLOW',
-    pilotV5: 'PILOT V5', trimax: 'REYNOLDS TRIMAX', apsaraPlatinum: 'APSARA PLATINUM'
+    nataraj621: 'NATARAJ 621', reynolds045: 'REYNOLDS 045', butterflow: 'BUTTERFLOW',
+    pilotV5: 'PILOT V5', trimax: 'TRIMAX GOLD', apsaraPlatinum: 'APSARA PLATINUM'
   };
   // Rival pen per level: light pens first, heavy pens at the end
   const LEVEL_PENS = [
     'nataraj621', 'reynolds045', 'nataraj621', 'reynolds045', 'butterflow',
     'pilotV5', 'nataraj621', 'butterflow', 'pilotV5', 'reynolds045',
     'butterflow', 'trimax', 'pilotV5', 'apsaraPlatinum', 'trimax',
-    'butterflow', 'apsaraPlatinum', 'trimax', 'apsaraPlatinum', 'trimax'
+    'butterflow', 'apsaraPlatinum', 'trimax', 'apsaraPlatinum', 'trimax',
+    // 21-40 PRO DESK: mostly heavy pens, a fast light one now and then
+    'pilotV5', 'trimax', 'butterflow', 'apsaraPlatinum', 'trimax',
+    'apsaraPlatinum', 'pilotV5', 'trimax', 'butterflow', 'trimax',
+    'trimax', 'apsaraPlatinum', 'pilotV5', 'trimax', 'trimax',
+    'apsaraPlatinum', 'trimax', 'butterflow', 'apsaraPlatinum', 'trimax'
   ];
-  const BOSS_PENS = ['trimax', 'apsaraPlatinum', 'trimax', 'trimax'];
+  const BOSS_PENS = ['trimax', 'apsaraPlatinum', 'trimax', 'trimax', 'apsaraPlatinum', 'trimax', 'apsaraPlatinum', 'trimax'];
   const BOSS_DESKS = [
     [{ kind: 'eraser', x: 0.20, z: 0.0, rot: 0.35 }],
     [{ kind: 'eraser', x: -0.20, z: 0.06, rot: -0.3 }, { kind: 'eraser', x: 0.20, z: -0.06, rot: 0.3 }],
     [{ kind: 'eraser', x: -0.21, z: 0.0, rot: 0.2 }, { kind: 'eraser', x: 0.21, z: 0.0, rot: -0.2 }, { kind: 'sharpener', x: 0.13, z: 0.12, rot: 0.5 }],
     [{ kind: 'eraser', x: -0.21, z: 0.05, rot: 0.25 }, { kind: 'eraser', x: 0.21, z: -0.05, rot: -0.25 },
+     { kind: 'sharpener', x: -0.13, z: -0.12, rot: 0.4 }, { kind: 'sharpener', x: 0.13, z: 0.12, rot: -0.4 }],
+    // PRO DESK bosses (25, 30, 35, 40)
+    [{ kind: 'eraser', x: -0.21, z: -0.05, rot: -0.25 }, { kind: 'sharpener', x: 0.14, z: 0.12, rot: 0.5 }, { kind: 'sharpener', x: -0.14, z: 0.12, rot: -0.5 }],
+    [{ kind: 'eraser', x: -0.21, z: 0.04, rot: 0.3 }, { kind: 'eraser', x: 0.21, z: -0.04, rot: -0.3 },
+     { kind: 'sharpener', x: 0.13, z: -0.13, rot: 0.6 }],
+    [{ kind: 'eraser', x: -0.21, z: -0.05, rot: -0.2 }, { kind: 'eraser', x: 0.21, z: 0.05, rot: 0.2 },
+     { kind: 'sharpener', x: -0.13, z: 0.12, rot: -0.4 }, { kind: 'sharpener', x: 0.13, z: -0.12, rot: 0.4 }],
+    [{ kind: 'eraser', x: -0.21, z: 0.05, rot: 0.25 }, { kind: 'eraser', x: 0.21, z: -0.05, rot: -0.25 },
      { kind: 'sharpener', x: -0.13, z: -0.12, rot: 0.4 }, { kind: 'sharpener', x: 0.13, z: 0.12, rot: -0.4 }]
   ];
+  // PRO DESK (21-40) normal levels: one obstacle at 21-29, two at 31-39 (beside the line between the spawns)
+  const PRO_ONE = [
+    { kind: 'eraser', x: 0.20, z: 0.0, rot: 0.35 }, { kind: 'eraser', x: -0.20, z: 0.04, rot: -0.3 },
+    { kind: 'sharpener', x: 0.14, z: 0.12, rot: 0.5 }, { kind: 'sharpener', x: -0.14, z: -0.12, rot: -0.4 }
+  ];
+  function proObstacles(n) {
+    const a = PRO_ONE[(n - 21) % 4];
+    if (n < 31) return [a];
+    return [a, PRO_ONE[(n - 21 + 3) % 4]];
+  }
 
-  // Own Arcade rival photos: assets/arcade_rivals/rival_01.jpg … rival_20.jpg (optional).
+  // Own Arcade rival photos: assets/arcade_rivals/rival_01.jpg … rival_40.jpg (optional).
   // Until they exist the Story rival photos are used. Probed once; one 404 at most if the folder is empty.
   const ARCADE_PHOTO_DIR = './assets/arcade_rivals/';
   const arcadePhotoOk = {};
@@ -51,7 +78,9 @@
       img.onerror = function () { arcadePhotoOk[n] = false; };
       img.src = arcadePhotoUrl(n);
     };
-    probe(1, function () { for (let n = 2; n <= 20; n++) probe(n); });
+    // one probe per block of 20 (1-20, PRO DESK 21-40): the rest are tried only when the first exists
+    probe(1, function () { for (let n = 2; n <= PART1; n++) probe(n); });
+    probe(PART1 + 1, function () { for (let n = PART1 + 2; n <= MAX; n++) probe(n); });
   }
   function rivalAvatar(n, photo) {
     if (n && arcadePhotoOk[n]) return arcadePhotoUrl(n);
@@ -64,20 +93,37 @@
     'CHINTU', 'GOLU', 'MONU', 'TINKU', 'BABLOO',
     'LUCKY', 'PAPPU', 'JUGNU', 'RINKU', 'CHIKU',
     'SONU', 'TITU', 'GUDDU', 'BITTU', 'PINTU',
-    'DABBU', 'MUNNA', 'SHERU', 'RAJU', 'TOOFAN'
+    'DABBU', 'MUNNA', 'SHERU', 'RAJU', 'TOOFAN',
+    'LALLU', 'BHOLA', 'KAKKU', 'NANDU', 'DHAMAKA',
+    'CHAMPU', 'GOGI', 'PUTTU', 'LADDOO', 'BIJLI',
+    'SANDY', 'CHOTU', 'BUNNY', 'MINTU', 'BAWANDAR',
+    'KAALU', 'JHATKA', 'HEERO', 'BADAL', 'SIKANDAR'
   ];
 
-  // Bot preset for level n of a track, and the aim scale step (1 = loosest, 11 = sharpest)
+  // Bot level for level n of a track (Step 0-C B: one smooth climb, no jumps):
+  //  skill  0 = Easy bot, 1 = Normal, 2 = Hard; in-between values mix two presets (bot.js setSkill).
+  //         EASY track stays on the Easy bot; NORMAL climbs Easy -> Normal over levels 1-20;
+  //         HARD climbs Normal -> Hard over levels 1-20 (level 20 = the full preset).
+  //  scale  aim step 1 (loosest) .. 11 (sharpest), climbing evenly over levels 1-20.
+  //  A BOSS (every 5th level) is one notch above the levels around it: skill +0.1, aim +3 (max 11),
+  //  plus its heavy pen and desk obstacles.
+  //  PRO DESK (21-40): skill climbs a little past the track top (Easy 0 -> 0.4, Normal 1 -> 1.4, Hard stays 2),
+  //  aim step 11 -> 14 (bot.js allows up to 14 for Arcade), and desk obstacles on every level.
   function levelInfo(track, n) {
-    const warm = track !== 'easy' && n <= 5;
-    const preset = track === 'easy' ? 'easy' : (warm ? (track === 'normal' ? 'easy' : 'normal') : track);
-    let scale;
-    if (track === 'easy') scale = 1 + Math.round((n - 1) * 10 / (MAX - 1));
-    else if (warm) scale = 1 + Math.round((n - 1) * 10 / 4);
-    else scale = 1 + Math.round((n - 6) * 10 / (MAX - 6));
-    // Every 5th level is a BOSS: sharpest aim of its part and a heavy pen
+    if (n > PART1) return proLevelInfo(track, n);
+    const d = (n - 1) / (PART1 - 1);
+    const base = track === 'hard' ? 1 : 0;
+    const top = track === 'easy' ? 0 : base + 1;
+    let skill = Math.min(top, base + (top - base) * d);
+    let scale = 1 + Math.round(d * 10);
     const boss = n % 5 === 0;
-    if (boss) scale = 11;
+    if (boss) {
+      skill = Math.min(top, skill + 0.1);
+      scale = Math.min(11, scale + 3);
+    }
+    skill = Math.round(skill * 1000) / 1000;
+    // the named level shown and used for XP / labels: the nearest preset
+    const preset = ['easy', 'normal', 'hard'][Math.round(skill)];
     // Boss desks get obstacles (eraser / sharpener). They sit beside the straight line between
     // the two spawn spots (|x| > 0.11), so aim is still possible; they change rebounds and slides.
     const obstacles = boss ? BOSS_DESKS[n / 5 - 1] : [];
@@ -85,9 +131,36 @@
       n: n,
       track: track,
       preset: preset,
+      skill: skill,
       scale: scale,
       boss: boss,
       obstacles: obstacles,
+      pen: boss ? BOSS_PENS[n / 5 - 1] : LEVEL_PENS[n - 1],
+      name: RIVAL_NAMES[n - 1],
+      photo: ((n - 1) % 11) + 1
+    };
+  }
+  function proLevelInfo(track, n) {
+    const d = (n - PART1 - 1) / (MAX - PART1 - 1);
+    const base = track === 'hard' ? 2 : (track === 'normal' ? 1 : 0);
+    const top = Math.min(2, base + 0.4);
+    let skill = base + (top - base) * d;
+    let scale = 11 + Math.round(d * 3);
+    const boss = n % 5 === 0;
+    if (boss) {
+      skill = Math.min(top, skill + 0.1);
+      scale = Math.min(14, scale + 1);
+    }
+    skill = Math.round(skill * 1000) / 1000;
+    return {
+      n: n,
+      track: track,
+      preset: ['easy', 'normal', 'hard'][Math.round(skill)],
+      skill: skill,
+      scale: scale,
+      boss: boss,
+      pro: true,
+      obstacles: boss ? BOSS_DESKS[n / 5 - 1] : proObstacles(n),
       pen: boss ? BOSS_PENS[n / 5 - 1] : LEVEL_PENS[n - 1],
       name: RIVAL_NAMES[n - 1],
       photo: ((n - 1) % 11) + 1
@@ -113,7 +186,9 @@
       const v = parseInt((t.stars || {})[n], 10);
       stars[n] = Math.max(1, Math.min(3, v || 1));
     });
-    return { unlocked: unlocked, cleared: cleared, stars: stars };
+    // Old saves (20-level Arcade): level 20 cleared means PRO DESK level 21 is open
+    const open = cleared.indexOf(PART1) !== -1 ? Math.max(unlocked, PART1 + 1) : unlocked;
+    return { unlocked: open, cleared: cleared, stars: stars };
   }
   function readSave() {
     let s = {};
@@ -216,6 +291,7 @@
     grid.addEventListener('click', function (e) {
       const tile = e.target.closest('.arc-tile');
       if (!tile) return;
+      if (tile.hasAttribute('data-soon')) { toast(T('arcade.soon_toast', 'More levels coming soon!')); return; }
       const n = parseInt(tile.getAttribute('data-level'), 10);
       const s = readSave();
       if (n > s.tracks[s.diff].unlocked) {
@@ -286,9 +362,14 @@
     let html = '';
     for (let n = 1; n <= MAX; n++) {
       const L = levelInfo(s.diff, n);
+      if (n === PART1 + 1) {
+        html += '<div class="arc-part" role="heading" aria-level="2"><span class="pf-icon" aria-hidden="true">bolt</span>' +
+          '<span class="hq-display">' + T('arcade.pro_title', 'PRO DESK') + '</span>' +
+          '<span class="hq-label">' + T('arcade.pro_sub', 'LEVELS 21-40 • OBSTACLES ON EVERY DESK') + '</span></div>';
+      }
       const locked = n > t.unlocked;
       const done = t.cleared.indexOf(n) !== -1;
-      const cls = 'arc-tile hq-press arc-tile--' + L.preset + (L.boss ? ' is-boss' : '') + (locked ? ' is-locked' : '') + (done ? ' is-done' : '') + (n === next && !locked ? ' is-next' : '');
+      const cls = 'arc-tile hq-press arc-tile--' + L.preset + (L.boss ? ' is-boss' : '') + (L.pro ? ' is-pro' : '') + (locked ? ' is-locked' : '') + (done ? ' is-done' : '') + (n === next && !locked ? ' is-next' : '');
       const icon = locked ? 'lock' : (n === next ? 'play_arrow' : 'radio_button_unchecked');
       const st = done ? t.stars[n] : 0;
       const label = T('arcade.level', 'LEVEL') + ' ' + n + ', ' + L.name + (locked ? ' (locked)' : (done ? ' (' + st + '/3 stars)' : ''));
@@ -300,6 +381,11 @@
               : '<span class="pf-icon arc-tile__icon" aria-hidden="true">' + icon + '</span>') +
         '</button>';
     }
+    // Level 41: more levels are on the way
+    html += '<button type="button" class="arc-tile arc-tile--soon hq-press" data-soon="1" aria-label="' + T('arcade.level', 'LEVEL') + ' ' + (MAX + 1) + ', ' + T('arcade.coming_soon', 'COMING SOON') + '">' +
+      '<span class="arc-tile__num hq-display">' + pad(MAX + 1) + '</span>' +
+      '<span class="arc-tile__name">' + T('arcade.coming_soon', 'COMING SOON') + '</span>' +
+      '<span class="pf-icon arc-tile__icon" aria-hidden="true">hourglass_top</span></button>';
     grid.innerHTML = html;
     if (typeof window.translateDOM === 'function') window.translateDOM();
   }
@@ -339,6 +425,7 @@
       track: track,
       level: n,
       preset: L.preset,
+      skill: L.skill,
       scale: L.scale,
       pen: L.pen,
       playerPen: PLAYER_PEN,
@@ -372,6 +459,8 @@
       const sv = JSON.parse(localStorage.getItem('penfight_save_v2') || 'null');
       if (sv && sv.profile) storyPens = { selectedPlayerPen: sv.profile.selectedPlayerPen, selectedOpponentPen: sv.profile.selectedOpponentPen };
     } catch (e) {}
+    ge.freeDuel = false;
+    ge.tableChoice = null;
     ge.arcadeLevel = cfg.level;
     ge.arcadeTrack = cfg.track;
     ge.currentStageId = cfg.photo;
@@ -384,6 +473,8 @@
     if (typeof ge.setDeskObstacles === 'function') ge.setDeskObstacles(cfg.obstacles || []);
     ge.setGameMode('bot');
     if (ge.botAI && typeof ge.botAI.setStageScale === 'function') ge.botAI.setStageScale(cfg.scale);
+    // in-between bot level (Arcade levels); Daily passes none and keeps the named preset
+    if (ge.botAI && typeof ge.botAI.setSkill === 'function' && cfg.skill != null) ge.botAI.setSkill(cfg.skill);
     ge.resetSandbox();
 
     hide();
@@ -410,7 +501,7 @@
   function exitMatchState() {
     const ge = window.gameEngine;
     if (ge && typeof ge.setDeskObstacles === 'function' && ge.deskObstacles && ge.deskObstacles.length) ge.setDeskObstacles([]);
-    if (ge) ge.warmupMatch = false;
+    if (ge) { ge.warmupMatch = false; ge.freeDuel = false; ge.tableChoice = null; }
     if (ge && ge.arcadeLevel) {
       ge.arcadeLevel = null;
       ge.arcadeTrack = null;
@@ -475,6 +566,7 @@
       hint: data.isWin && earned < 3,
       meta: diffLabel(track) + ' • VS ' + L.name,
       title: champ ? T('arcade.champ_title', 'ARCADE CHAMPION!')
+        : (data.isWin && n === PART1) ? T('arcade.pro_open', 'PRO DESK UNLOCKED!')
         : (data.isWin
           ? (L.boss ? T('arcade.boss_win', 'BOSS DEFEATED!') : T('arcade.win_title', 'LEVEL ' + n + ' CLEAR!', { n: n }))
           : T('arcade.lose_title', 'LEVEL ' + n + ' LOST', { n: n })),
