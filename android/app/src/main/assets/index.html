@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="./css/splash.css?v=e4">
   <link rel="stylesheet" href="./css/attendance.css?v=e4">
   <script src="./js/avatars.js?v=gmg_st2"></script>
-  <link rel="stylesheet" href="./css/menu.css?v=fl3">
+  <link rel="stylesheet" href="./css/menu.css?v=fl5">
   <link rel="stylesheet" href="./css/campaign.css?v=fl1">
   <link rel="stylesheet" href="./css/compass.css?v=s2a">
   <link rel="stylesheet" href="./css/match_setup.css?v=tb1">
@@ -1829,6 +1829,16 @@
           compassOverlay.classList.remove('compass-dismissed');
         });
         syncCompassBox(activeKey);
+        window.pfFlickOnce(document.getElementById('compass-pens-grid'));
+      };
+
+      // Pen cards flick in when Pens opens or the filter changes, but not again on every pen tap / equip
+      // (those re-draw the whole grid). .pf-settled turns the flick off (css/menu.css).
+      window.pfFlickOnce = function(grid) {
+        if (!grid) return;
+        grid.classList.remove('pf-settled');
+        clearTimeout(grid._pfSettle);
+        grid._pfSettle = setTimeout(() => grid.classList.add('pf-settled'), 700);
       };
 
       window.hideCompassBox = function() {
@@ -3516,6 +3526,7 @@
           b.classList.toggle('is-active', on);
           b.setAttribute('aria-selected', on ? 'true' : 'false');
         });
+        window.pfFlickOnce(document.getElementById('compass-pens-grid'));
         syncCompassBox(currentInspectedPenKey);
       };
 

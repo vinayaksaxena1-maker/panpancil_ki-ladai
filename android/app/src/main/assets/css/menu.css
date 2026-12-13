@@ -550,6 +550,12 @@
 .vs-arena > .vs-card--p2 { animation: pf-flick-in 340ms cubic-bezier(0.2, 0.9, 0.3, 1.2) 240ms backwards; }
 .vs-arena > .vs-burst { animation: pf-pop-in 280ms cubic-bezier(0.2, 0.9, 0.3, 1.4) 320ms backwards; }
 
+/* Arcade has 42 tiles: a side flick for all of them at once is too much, so they only pop up a little */
+.arc-grid > * { animation-name: pf-pop-in; animation-duration: 260ms; }
+
+/* A list that already flicked in stays still when it is drawn again (index.html window.pfFlickOnce) */
+.pf-settled > * { animation: none !important; }
+
 @media (prefers-reduced-motion: reduce) {
   .hq-screen .hq-stack > *, #main-menu-overlay .hq-stack > *, .hq-grid > *, .gt-path > *, .pp-grid > *, .home-modes > *, .arc-grid > *,
   .hb-view > *, .hb-list > *, .vs-arena > * { animation: none; }

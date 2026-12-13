@@ -85,3 +85,33 @@
 - [x] जल्दी बंद करके दोबारा खोलने पर flick फिर चला।
 - [x] बीच-animation के screenshots लिए।
 - [x] Android copy, `cmp` से मिलाया।
+
+## 4. Overdose जाँच (user: "flick over dose to nahi hai ya kahi bhi khuch overdose")
+**Claude ने naapa (375×812):**
+
+| Screen | flick वाले हिस्से | flick कब ख़त्म | हमेशा चलने वाली animation (दिखने वाली) |
+|---|---|---|---|
+| HQ | 9 | 0.46s | 3 (bounce, ping, pulse) |
+| Story | 12 | 0.54s | 3 |
+| Pens | 10 | 0.54s | 1 |
+| Honors | 21 | 0.66s | 1 |
+| Arena | 12 | 0.60s | 3 |
+| Home | — | — | 1 |
+
+**मिली दिक़्क़तें और fix:**
+1. **Pens:** हर pen tap पर पूरा grid दोबारा बनता था, तो सारे 7 cards फिर flick होते थे।
+   - अब `window.pfFlickOnce` (index.html) + `.pf-settled` (css/menu.css): flick सिर्फ़ screen खुलने और filter बदलने पर।
+   - जाँच: pen tap पर 0 animation। Filter पर 5, दोबारा खोलने पर 10।
+2. **Arcade:** Easy/Normal/Hard बदलने पर 42 tiles एक साथ बगल से उड़ती थीं।
+   - अब tiles सिर्फ़ हल्का नीचे से pop (`pf-pop-in`, 0.26s) होती हैं।
+   - जाँच: 42 tiles, सब 0.46s में ख़त्म।
+
+**ठीक पाया, नहीं बदला:**
+- Arena: tab/table/pen/difficulty tap पर कोई दोबारा flick नहीं।
+- Honors: tab बदलने पर sections का flick (view बदलता है, इसलिए ठीक है)।
+
+**versions:** `menu.css?v=fl5`। Android copy, `cmp` से मिलाया।
+
+**नहीं जाँचा:**
+- Match जीतने के बाद result screen पर celebrations की लाइन (KO, stars, नई table, level up, gift वगैरह) एक के बाद एक ज़्यादा तो नहीं।
+- Match के अंदर के effects।
